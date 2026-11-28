@@ -3,7 +3,8 @@
   "use strict";
   const H = window.HMGames, X = window.HMPro, { rr, txt, clamp, lerp, rand } = X;
   const add = (id, e, n, c, d, fn) => H.add({ id, e, n, c, d, pro: true }, fn);
-  const key = (g, fn) => g.on(window, "keydown", (e) => { const k = { ArrowLeft: "L", ArrowRight: "R", ArrowUp: "U", ArrowDown: "D", " ": "A", Spacebar: "A" }[e.key]; if (k) { e.preventDefault(); fn(k); } });
+  // キー（v1.12.0）：矢印/WASD で L/R/U/D、Z/J/Space で A、X/K で B
+  const key = (g, fn) => g.on(window, "keydown", (e) => { const r = window.HMKeys ? HMKeys.role(e) : null; const k = r ? { left: "L", right: "R", up: "U", down: "D", a: "A", b: "D" }[r] : { ArrowLeft: "L", ArrowRight: "R", ArrowUp: "U", ArrowDown: "D", " ": "A", Spacebar: "A" }[e.key]; if (k) { e.preventDefault(); if (!e.repeat || k === "L" || k === "R" || k === "U" || k === "D") fn(k); } });
   const glow = (c, col, b) => { c.shadowColor = col; c.shadowBlur = b; };
   const noGlow = (c) => { c.shadowBlur = 0; };
 

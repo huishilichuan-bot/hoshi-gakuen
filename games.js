@@ -118,8 +118,9 @@
     };
     ctrl.addEventListener("pointerdown", onDown);
     const onKey = (e) => {
-      const map = { ArrowLeft: "left", ArrowRight: "right", a: "left", d: "right", f: "lh", j: "rh", z: "lh", x: "rh" };
-      if (map[e.key]) { e.preventDefault(); input(map[e.key]); }
+      const map = { ArrowLeft: "left", ArrowRight: "right", a: "left", d: "right", f: "lh", j: "rh" };
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (map[k]) { e.preventDefault(); if (!e.repeat) input(map[k]); }
     };
     window.addEventListener("keydown", onKey);
 
@@ -506,8 +507,10 @@
     const onKey = (ev) => {
       const down = ev.type === "keydown";
       g.keys[ev.key.toLowerCase()] = down;
-      if (down && ev.key === " ") { ev.preventDefault(); playerAttack(false); }
-      if (down && ev.key.toLowerCase() === "e") playerAttack(true);
+      const r = window.HMKeys ? HMKeys.role(ev) : (ev.key === " " ? "a" : ev.key.toLowerCase() === "e" ? "c" : null);
+      if (r && r !== "enter") ev.preventDefault();
+      if (down && !ev.repeat && r === "a") playerAttack(false);
+      if (down && !ev.repeat && r === "c") playerAttack(true);
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("keyup", onKey);

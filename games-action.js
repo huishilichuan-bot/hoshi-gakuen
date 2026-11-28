@@ -70,7 +70,7 @@
     const setX = (clientX) => { const r = cv.getBoundingClientRect(); paddle.x = clamp(clientX - r.left - paddle.w / 2, 0, W - paddle.w); };
     g.on(cv, "pointerdown", (e) => { setX(e.clientX); launch(); });
     g.on(cv, "pointermove", (e) => { if (e.pointerType === "mouse" && !e.buttons) { setX(e.clientX); return; } setX(e.clientX); });
-    g.on(window, "keydown", (e) => { if (e.key === "ArrowLeft") paddle.x = clamp(paddle.x - 28, 0, W - paddle.w); if (e.key === "ArrowRight") paddle.x = clamp(paddle.x + 28, 0, W - paddle.w); if (e.key === " ") launch(); });
+    g.on(window, "keydown", (e) => { const r = window.HMKeys ? HMKeys.role(e) : ({ ArrowLeft: "left", ArrowRight: "right", " ": "a" }[e.key] || null); if (!r) return; if (r === "left") paddle.x = clamp(paddle.x - 28, 0, W - paddle.w); if (r === "right") paddle.x = clamp(paddle.x + 28, 0, W - paddle.w); if (r === "a" && !e.repeat) launch(); if (r !== "enter") e.preventDefault(); });
     const left = () => bricks.filter((b) => b.hp > 0).length;
     function step(dt) {
       t += dt;
@@ -313,7 +313,7 @@
     let sx = 0, sy = 0, down = false;
     g.on(boardEl, "pointerdown", (e) => { down = true; sx = e.clientX; sy = e.clientY; });
     g.on(window, "pointerup", (e) => { if (!down) return; down = false; const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; doMove(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 0 : 2) : dy < 0 ? 1 : 3); });
-    g.on(window, "keydown", (e) => { const m = { ArrowLeft: 0, ArrowUp: 1, ArrowRight: 2, ArrowDown: 3 }[e.key]; if (m != null) { e.preventDefault(); doMove(m); } });
+    g.on(window, "keydown", (e) => { const r = window.HMKeys ? HMKeys.role(e) : null; const m = r ? { left: 0, up: 1, right: 2, down: 3 }[r] : { ArrowLeft: 0, ArrowUp: 1, ArrowRight: 2, ArrowDown: 3 }[e.key]; if (m != null) { e.preventDefault(); doMove(m); } });
     g.debug = { move: doMove, canMove: () => canMove2048(b), forceWin: () => { b[0] = cfg.target / 2; b[1] = cfg.target / 2; b[2] = 0; b[3] = 0; doMove(0); }, state: () => ({ b, moves }) };
     render();
   };

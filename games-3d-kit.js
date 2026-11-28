@@ -316,7 +316,7 @@
       '<div class="r3d-hud"><div class="r3d-pos g3-big"></div><div class="r3d-lap g3-sub"></div><div class="r3d-time g3-sub2"></div><div class="r3d-mt g3-gauge" hidden><i></i></div></div>' +
       '<div class="g3-right" hidden></div>' +
       '<div class="r3d-cheer" hidden></div><div class="r3d-final" hidden></div><div class="r3d-cd"></div>' +
-      (def.help ? '<div class="g3-help">' + def.help + "</div>" : "") +
+      (def.help && !window.HMKeys ? '<div class="g3-help">' + def.help + "</div>" : "") +
       '<div class="r3d-pad"><div class="r3d-col left">' + arrowHtml + '</div><div class="r3d-col right g3-btns">' +
       btns.map((b) => '<button type="button" class="r3d-btn ' + (b.cls || "drift") + '" data-hold="' + b.k + '">' + b.label + "</button>").join("") +
       "</div></div></div>";
@@ -341,18 +341,16 @@
       const k = el.getAttribute("data-hold"), ids = new Set();
       const on = (e) => { e.preventDefault(); e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch (er) {} ids.add(e.pointerId); press(k); el.classList.add("on"); try { FX.ctx(); } catch (er) {} };
       const off = (e) => { ids.delete(e.pointerId); if (!ids.size) { release(k); el.classList.remove("on"); } };
-      el.addEventListener("pointerdown", on); el.addEventListener("pointerup", off); el.addEventListener("pointercancel", off); el.addEventListener("lostpointercapture", off);
+      el.addEventListener("pointerdown", on); el.addEventListener("pointerup", off); el.addEventListener("focus", () => { try { el.blur(); } catch (er) {} }); el.addEventListener("pointercancel", off); el.addEventListener("lostpointercapture", off);
       el.addEventListener("contextmenu", (e) => e.preventDefault());
     });
+    // キー（v1.12.0）：移動 矢印/WASD、メイン Z/J/Space、2つめ X/K/Shift、ボム・ひっさつ C/L/E。Enter はプレイ中は使わない
+    const KM = def.keyMap || {};
     const keyOf = (e) => {
-      const k = e.key, kl = k.length === 1 ? k.toLowerCase() : k;
-      if (k === "ArrowLeft" || kl === "a") return "left";
-      if (k === "ArrowRight" || kl === "d") return "right";
-      if (k === "ArrowUp" || kl === "w") return "up";
-      if (k === "ArrowDown" || kl === "s") return "down";
-      if (k === " " || k === "Shift" || k === "Enter") return "a";
-      if (kl === "x" || kl === "e") return "b";
-      if (kl === "c" || kl === "q") return "c";
+      const r = window.HMKeys ? HMKeys.role(e) : null;
+      if (!r) return null;
+      if (r === "left" || r === "right" || r === "up" || r === "down") return r;
+      if (r === "a" || r === "b" || r === "c") return r in KM ? KM[r] : r;
       return null;
     };
     const kd = (e) => { const k = keyOf(e); if (!k) return; e.preventDefault(); if (!e.repeat) press(k); };

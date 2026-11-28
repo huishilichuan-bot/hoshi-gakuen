@@ -180,7 +180,7 @@
     id: "starfighter", e: "🚀", n: "スターストライカー", c: "#4263eb", genre: "arcade", title: "スターストライカー",
     d: "3Dの宇宙をとぶシューティング！←↑↓→で自機を動かし、「ショット」長押しで連射。Pアイテムでパワーアップ、「ボム」で画面の敵弾を消せる。さいごの大きなボスをたおせば勝ち。",
     help: "←↑↓→ で移動（画面の右が右）<br>「ショット」（スペース）長押しで連射<br>「ボム」（X）：敵と敵の弾をまとめて消す（2回）",
-    arrows: "cross", buttons: [{ k: "a", label: "ショット", cls: "go big" }, { k: "b", label: "ボム", cls: "" }],
+    arrows: "cross", buttons: [{ k: "a", label: "ショット", cls: "go big" }, { k: "b", label: "ボム", cls: "" }], keyMap: { b: null, c: "b" },
     sky: 0x05061a, fog: false, far: 500, fov: 62, countdown: true, goText: "発進！",
     setup(ctx) {
       const { T, scene, camera, inp, S, FX } = ctx;

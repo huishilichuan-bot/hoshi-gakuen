@@ -626,6 +626,7 @@
       el.addEventListener("pointerdown", on);
       el.addEventListener("pointerup", off);
       el.addEventListener("pointercancel", off);
+      el.addEventListener("focus", () => { try { el.blur(); } catch (er) {} });
       st.unbind.push(() => { el.removeEventListener("pointerdown", on); el.removeEventListener("pointerup", off); el.removeEventListener("pointercancel", off); });
     }
     body.querySelectorAll("[data-hold]").forEach((el) => bindHold(el, el.getAttribute("data-hold")));
@@ -643,29 +644,39 @@
     };
     const onItem = (e) => { e.preventDefault(); useItem(); };
     if (itemBtn) {
+      itemBtn.addEventListener("focus", () => { try { itemBtn.blur(); } catch (er) {} });
       itemBtn.addEventListener("pointerdown", onItem);
       st.unbind.push(() => itemBtn.removeEventListener("pointerdown", onItem));
     }
 
+    // キー：移動は 矢印/WASD、ドリフトなど2つめの役割は K/X（Shift も）、アイテムは L/C（E も）。Space はレースでは何もしない（ページが動かないよう止めるだけ）
+    const KR = (e) => (window.HMKeys ? HMKeys.role(e) : null);
     const kd = (e) => {
-      const k = e.key, kl = k.length === 1 ? k.toLowerCase() : k;
-      if (k === "ArrowLeft" || kl === "a") keys.left = 1;
-      if (k === "ArrowRight" || kl === "d") keys.right = 1;
-      if (k === "ArrowUp" || kl === "w") keys.accel = 1;
-      if (k === "ArrowDown" || kl === "s") keys.brake = 1;
-      if (k === "Shift" || k === " ") { e.preventDefault(); keys.drift = 1; }
-      if ((kl === "x" || kl === "e") && !e.repeat) { e.preventDefault(); useItem(); }
+      const r = KR(e);
+      if (!r) return;
+      if (r === "left") keys.left = 1;
+      else if (r === "right") keys.right = 1;
+      else if (r === "up") keys.accel = 1;
+      else if (r === "down") keys.brake = 1;
+      else if (r === "b") keys.drift = 1;
+      else if (r === "c") { if (!e.repeat) useItem(); }
+      if (r !== "enter") e.preventDefault();
       syncInput();
     };
     const ku = (e) => {
-      const k = e.key, kl = k.length === 1 ? k.toLowerCase() : k;
-      if (k === "ArrowLeft" || kl === "a") keys.left = 0;
-      if (k === "ArrowRight" || kl === "d") keys.right = 0;
-      if (k === "ArrowUp" || kl === "w") keys.accel = 0;
-      if (k === "ArrowDown" || kl === "s") keys.brake = 0;
-      if (k === "Shift" || k === " ") keys.drift = 0;
+      const r = KR(e);
+      if (!r) return;
+      if (r === "left") keys.left = 0;
+      else if (r === "right") keys.right = 0;
+      else if (r === "up") keys.accel = 0;
+      else if (r === "down") keys.brake = 0;
+      else if (r === "b") keys.drift = 0;
+      if (r !== "enter") e.preventDefault();
       syncInput();
     };
+    // ウィンドウを離れたらキーを全部はなす（押しっぱなしで止まる・曲がり続けるのを防ぐ）
+    const kblur = () => { keys.left = keys.right = keys.accel = keys.brake = keys.drift = 0; syncInput(); };
+    window.addEventListener("blur", kblur); st.unbind.push(() => window.removeEventListener("blur", kblur));
     window.addEventListener("keydown", kd); window.addEventListener("keyup", ku);
     st.unbind.push(() => { window.removeEventListener("keydown", kd); window.removeEventListener("keyup", ku); });
 
@@ -783,7 +794,13 @@
       let steer = r.me ? playerSteer() : r.steer;
       const spd = Math.abs(r.speed);
       const actOn = !r.fin && isGo && (r.me ? input.drift : r.wantDrift);
-      const drifting = ACT === "drift" && actOn && Math.abs(steer) > 0.2 && r.speed > 7 && !r.air;
+      // ドリフト（v1.12.0）：ボタンを押したまま曲がり始めると、その向きに固定して滑る。押したまま曲がり方をキーで調整。はなすとミニターボ
+      let drifting = false;
+      if (ACT === "drift") {
+        const can = actOn && r.speed > 6 && !r.air;
+        if (r.drift && can) drifting = true;
+        else if (!r.drift && can && Math.abs(steer) > 0.2) { drifting = true; r.ddir = steer > 0 ? 1 : -1; }
+      }
       // ドリフト以外のボタン：スパート（スタミナを使う）・クラウチ（前かがみ）・ニトロ
       r.spurt = 0;
       if (ACT === "spurt") {
@@ -796,7 +813,11 @@
       }
       if (r.air) steer *= 0.35;
       if (drifting) {
-        r.drift = 1; r.charge += dt; r.slip += (steer * 0.9 - r.slip) * dt * 4;
+        const dd = r.ddir || 1, inSame = steer * dd;
+        r.drift = 1; r.charge += dt * (inSame > 0.2 ? 1 : 0.7);
+        // 固定した向きに曲がる：同じ向きのキーで小さく、はなすと普通、反対で大きく回る
+        r.dsteer = dd * (inSame > 0.2 ? 1 : inSame < -0.2 ? 0.25 : 0.62);
+        r.slip += (dd * 0.9 - r.slip) * dt * 4;
         if (r.me && Math.random() < dt * 10) {
           FX.SFX.drift();
           fx3.burst(new T.Vector3(r.x - Math.cos(r.yaw) * 0.5, r.y + 0.12, r.z + Math.sin(r.yaw) * 0.5), ["#cfd4e0", "#fff", "#ffd43b"], 4, 3, 0.28);
@@ -824,13 +845,15 @@
         }
       }
       r.speed -= r.speed * veh.drag * dt;
-      if (Math.abs(steer) > 0.2 && !r.drift && r.speed > 0) r.speed -= Math.abs(steer) * r.speed * 0.32 * dt;
+      if (Math.abs(steer) > 0.2 && !r.drift && r.speed > 0) r.speed -= Math.abs(steer) * r.speed * 0.2 * dt;
+      if (r.drift) steer = r.dsteer;
       if (r.speed > cap * inkMul) r.speed += (cap * inkMul - r.speed) * dt * 3;
       if (r.speed < -(veh.revMax || 7)) r.speed += (-(veh.revMax || 7) - r.speed) * dt * 4;
       if (r.hit > 0) r.speed *= 1 - dt * 0.8;
-      const turn = (r.drift ? veh.driftTurn : veh.turn) * (0.45 + 0.55 * Math.min(1, spd / 14)) * (ACT === "tuck" && r.spurt ? 0.6 : 1);
-      r.yaw += steer * turn * dt * (spd / Math.max(4, veh.max)) * (r.drift ? 1.15 : 1);
-      const yaw = r.yaw + r.slip * 0.35;
+      // ドリフト中の回り方は、ふつうより少しだけ強い（前は強すぎて壁に当たり、急に止まっていた）
+      const turn = (r.drift ? veh.turn + (veh.driftTurn - veh.turn) * 0.4 : veh.turn) * (0.45 + 0.55 * Math.min(1, spd / 14)) * (ACT === "tuck" && r.spurt ? 0.6 : 1);
+      r.yaw += steer * turn * dt * (spd / Math.max(4, veh.max));
+      const yaw = r.yaw - r.slip * 0.3; // ドリフト中は向きより少し外側へ滑る（前は内側へ急に曲がって壁に当たっていた）
       r.x += Math.sin(yaw) * r.speed * dt;
       r.z += Math.cos(yaw) * r.speed * dt;
       r.t = nearestT(curve, r.x, r.z, r.t, segs);
@@ -1088,7 +1111,9 @@
       st.fps = fpsE;
     }
     st.raf = requestAnimationFrame(loop);
-    st.scene = scene; window.__R3D = st;
+    st.scene = scene; window.__R3D = st; st.act = ACT;
+    st.aimErr = (r, ahead) => { r = r || me; sampleAt(curve, r.t + (ahead || 12) / curveLen, tmpP, tmpT); let e = Math.atan2(tmpP.x - r.x, tmpP.z - r.z) - r.yaw; while (e > Math.PI) e -= Math.PI * 2; while (e < -Math.PI) e += Math.PI * 2; return e; };
+    st.rightSign = () => { const cr = camRightXZ(camera); return screenSteer(1, me.yaw, cr.x, cr.z) > 0 ? 1 : -1; };
     return st;
   }
 
