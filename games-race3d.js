@@ -40,6 +40,8 @@
     loadP = import(THREE_URL).then((m) => { THREE = m; return m; });
     return loadP;
   }
+  // CPU の速さの差（v1.12.2）：強い順に 1位(top) → 最下位(top-0.20) まで段階的に。プレイヤーは top 以上を出せば1位をねらえる
+  function paceTop(diff) { return { easy: 0.90, normal: 0.97, hard: 1.0, ultra: 1.03 }[diff] || 0.97; }
   function skillOf(diff) { return { easy: 0.78, normal: 0.93, hard: 1.0, ultra: 1.05 }[diff] || 0.92; }
   function clampLaps(n) { n = +n; return n === 3 ? 3 : 2; }
 
@@ -567,6 +569,10 @@
     const T0 = closed ? 0.995 : 0.03;
     const names = ["あおい", "みどり", "すみれ", "ひなた", "かい", "りん", "翔太"];
     const sk = skillOf(diff);
+    // CPUの強さを 7段階に（走るたびに、どの色の車が強いかはシャッフル）
+    const nCpu = Math.max(1, NR - 1), top = paceTop(diff), PSPAN = 0.20;
+    const order = Array.from({ length: nCpu }, (_, k) => k);
+    for (let k = order.length - 1; k > 0; k--) { const j = (Math.random() * (k + 1)) | 0; const tmp = order[k]; order[k] = order[j]; order[j] = tmp; }
     const racers = [];
     const p0 = curve.getPointAt(T0), t0v = curve.getTangentAt(T0);
     const side0 = new T.Vector3().set(0, 1, 0).cross(t0v).normalize();
@@ -588,6 +594,17 @@
         item: null, lap: 0, sector: 0, t: T0, place: i + 1, fin: 0,
         sk: meF ? 1 : (sk * (0.96 + (i * 0.012) % 0.08)), spin: 0, roll: 0, pitch: 0, lastStamp: 0
       });
+      if (!meF) {
+        const rk = order[i - 1] / Math.max(1, nCpu - 1); // 0=いちばん強い … 1=いちばん弱い
+        const rr = racers[racers.length - 1];
+        rr.pace = top - rk * PSPAN + (Math.random() - 0.5) * 0.012; // 最高速の倍率
+        rr.wob = 0.05 + rk * 0.5;            // ハンドルのふらつき（弱いほど大きい）
+        rr.wobF = 0.7 + Math.random() * 1.1; rr.wobP = Math.random() * 6.28;
+        rr.mis = 0.004 + rk * 0.05;          // 1秒あたりのミス率（弱いほど多い）
+        rr.rb = 0.4 + Math.random() * 0.9;   // ラバーバンドの効き方（車ごと）
+        rr.look = 0.8 + (1 - rk) * 0.35;     // 先読み（強いほどコーナーを先に読む）
+        rr.dr = 1 - rk * 0.9;                // ドリフトを使う率
+      }
     }
     const me = racers[0];
     const input = { steer: 0, accel: 0, brake: 0, drift: 0 };
@@ -840,6 +857,12 @@
       }
       let cap = r.boost > 0 ? veh.boostMax : veh.max;
       if (r.spurt && ACT !== "nitro") cap *= ACT === "tuck" ? 1.12 : 1.16;
+      if (!r.me && r.pace) {
+        // ラバーバンド：自分より大きく遅れたら少し速く、大きく先に行ったらほんの少し遅く（車ごとに効き方がちがう）
+        const gap = progress(me) - progress(r), span = closed ? 0.5 : 0.35;
+        const rb = Math.max(-0.025, Math.min(0.04, gap / span * 0.05)) * r.rb;
+        cap *= r.pace * (1 + rb);
+      }
       if (r.draft > 0) cap += 2.4 * r.draft;
       if (r.mud > 0) cap *= 0.62;
       const inkMul = r.ink > 0 && r.shield <= 0 ? 0.52 : 1;
@@ -951,11 +974,14 @@
     }
 
     function cpu(r, dt) {
-      sampleAt(curve, r.t + (11.7 / curveLen) * (R.look || 1) * r.sk, tmpP, tmpT);
+      sampleAt(curve, r.t + (11.7 / curveLen) * (R.look || 1) * r.sk * (r.look || 1), tmpP, tmpT);
       const want = Math.atan2(tmpP.x - r.x, tmpP.z - r.z);
       let err = want - r.yaw; while (err > Math.PI) err -= Math.PI * 2; while (err < -Math.PI) err += Math.PI * 2;
-      r.steer = Math.max(-1, Math.min(1, err * 1.6));
-      r.wantDrift = Math.abs(err) > 0.45 && r.speed > 10;
+      const wob = (r.wob || 0) * Math.sin(st.t * (r.wobF || 1) + (r.wobP || 0)) * 0.22;
+      r.steer = Math.max(-1, Math.min(1, err * 1.6 + wob));
+      r.wantDrift = Math.abs(err) > 0.45 && r.speed > 10 && (r.dr == null || ((st.t * 1.7 + (r.wobP || 0)) % 1) < 0.35 + 0.65 * r.dr);
+      // ミス：たまにコースをはみ出して失速（弱い車ほど多い）
+      if (st.go && !r.fin && r.mis && Math.random() < r.mis * dt) { r.hit = Math.max(r.hit, 0.45); r.speed *= 0.72; r.slip += (Math.random() < 0.5 ? -0.5 : 0.5); }
       if (ACT !== "drift") {
         const pr = progress(r), endish = closed ? (r.lap >= laps - 1 && (pr % 1) > 0.55) : pr > 0.62;
         r.wantDrift = ACT === "tuck" ? Math.abs(err) < 0.12 : ACT === "nitro" ? (r.nitro > 0.5 && Math.abs(err) < 0.2) : (endish && r.stam > 0.05) || r.stam > 0.97;
@@ -1121,6 +1147,7 @@
     st.raf = requestAnimationFrame(loop);
     st.scene = scene; window.__R3D = st; st.act = ACT;
     st.aimErr = (r, ahead) => { r = r || me; sampleAt(curve, r.t + (ahead || 12) / curveLen, tmpP, tmpT); let e = Math.atan2(tmpP.x - r.x, tmpP.z - r.z) - r.yaw; while (e > Math.PI) e -= Math.PI * 2; while (e < -Math.PI) e += Math.PI * 2; return e; };
+    st.progress = progress; st.closed = closed; st.laps = laps;
     st.warp = (t, lat, spd) => { // テスト用：コースの t の位置へ（lat は横ずれ）
       sampleAt(curve, t, tmpP, tmpT); const sx = tmpT.z, sz = -tmpT.x; const ln = Math.hypot(sx, sz) || 1;
       me.x = tmpP.x + sx / ln * (lat || 0); me.z = tmpP.z + sz / ln * (lat || 0); me.y = tmpP.y; me.yaw = Math.atan2(tmpT.x, tmpT.z); me.speed = spd == null ? 6 : spd; me.t = t; me._pt = t;
