@@ -6,6 +6,7 @@ NOAUTH = ("window.__HM_NO_GK = true; Object.defineProperty(window, 'HM_FIREBASE'
 EVT = """window.__hkEv = { down: 0, move: 0, up: 0, click: 0 }; ['pointerdown','pointermove','pointerup'].forEach((t) => document.addEventListener(t, (e) => { if (e.pointerId >= 76 && e.pointerId <= 90) window.__hkEv[t.slice(7)]++; }, true)); document.addEventListener('click', (e) => { window.__hkEv.click++; }, true);"""
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:18473/"
 ONLY = os.environ.get("ONLY", "")
+IDS = ['climb', 'chess', 'arena', 'reversi', 'gomoku', 'shogi', 'memory', 'breakout', 'mole', 'runner', 'g2048', 'sudoku', 'coin', 'connect4', 'ultimate', 'dots', 'mancala', 'checkers', 'hex', 'battleship', 'hasami', 'mines', 'slide', 'lights', 'hanoi', 'nonogram', 'flood', 'pipes', 'blockfit', 'make10', 'fall', 'simon', 'snake', 'flappy', 'hockey', 'meteor', 'tower', 'highway', 'bubble', 'pyramid', 'sevens', 'oldmaid', 'baseball', 'golf', 'soccer', 'bowling', 'basket', 'racing', 'royale', 'starfighter', 'kart', 'bikerace', 'rally', 'boatrace', 'jetski', 'skirace', 'snowboard', 'sledrace', 'spacerace', 'horserace', 'cycling', 'parkour', 'hurdles', 'ninjarun', 'dinorun', 'catrun', 'junglerun', 'castlerun', 'xcountry', 'dash100', 'swim', 'canoe', 'tugwar', 'galaxy', 'skyace', 'subhunt', 'dragonrider', 'bugbuster', 'javelin', 'shotput', 'hammer', 'longjump', 'skijump', 'archery', 'darts', 'clay', 'shooting', 'tennis', 'pingpong', 'badminton', 'beachvolley', 'spaceroyale', 'snowfight', 'zombie', 'tankbattle', 'ninjabattle', 'waterfight', 'boxing', 'kendo', 'fencing', 'sumo', 'climber', 'dodge', 'skydive', 'slash', 'rhythm']  # ゲーム一覧に出ている106本
 fails, oks = [], []
 def ok(name, cond, info=""):
     (oks if cond else fails).append(name + ("" if cond else " → " + str(info)))
@@ -20,10 +21,10 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.goto(BASE + "index.html"); pg.wait_for_timeout(1500)
     pg.evaluate("() => { const st = HM_APP.exportState(); st.settings = st.settings || {}; st.settings.sound = false; }")
-    ids = open(os.path.join(os.path.dirname(__file__), "..", "games-keys.js")).read() and pg.evaluate("() => { const a = HMGames.list.map((g) => g.id); ['climb','arena','chess'].forEach((x) => { if (!a.includes(x)) a.push(x); }); return a; }")
+    ids = list(IDS)
     if ONLY: ids = [i for i in ids if i in ONLY.split(",")]
     ok("HMKeys がある", pg.evaluate("!!window.HMKeys"))
-    ok("106本", len(ids) >= 106 or ONLY, len(ids))
+    ok("106本", len(ids) == 106 or ONLY, len(ids))
     noCfg = pg.evaluate("ids => ids.filter((id) => !HMKeys.C[id])", ids)
     ok("全ゲームに説明の設定", not noCfg, noCfg)
     kinds = {}

@@ -772,6 +772,7 @@
         while (err > Math.PI) err -= Math.PI * 2; while (err < -Math.PI) err += Math.PI * 2;
         r.yaw += err * 0.55;
         r.slip *= 0.4;
+        if (r.drift) { r.charge = 0; r.drift = 0; } // 壁に当たったらドリフトは終わり（ミニターボなし）
         const first = r.hit <= 0;
         if (first) {
           r.speed *= 0.78;
@@ -798,8 +799,10 @@
       let drifting = false;
       if (ACT === "drift") {
         const can = actOn && r.speed > 6 && !r.air;
-        if (r.drift && can) drifting = true;
-        else if (!r.drift && can && Math.abs(steer) > 0.2) { drifting = true; r.ddir = steer > 0 ? 1 : -1; }
+        // 反対へ 0.3 秒ハンドルを切り続けたら、そのドリフトは終わり（押したままなら反対向きの新しいドリフトになる）
+        if (r.drift) r.dOpp = steer * (r.ddir || 1) < -0.2 ? (r.dOpp || 0) + dt : 0;
+        if (r.drift && can && r.dOpp < 0.3) drifting = true;
+        else if (!r.drift && can && Math.abs(steer) > 0.2) { drifting = true; r.ddir = steer > 0 ? 1 : -1; r.dOpp = 0; }
       }
       // ドリフト以外のボタン：スパート（スタミナを使う）・クラウチ（前かがみ）・ニトロ
       r.spurt = 0;
