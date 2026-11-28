@@ -9,9 +9,11 @@
     const g = X.pro("climber", diff, "ジャンプクライマー"), W = g.W, Hh = g.H, c = g.c, d = g.d, DUR = 45;
     const cpuH = Math.round([260, 380, 500, 620][d] * rand(0.93, 1.07));
     const me = { x: W / 2, y: Hh - 120, vy: -700, tx: W / 2 }; let plats = [], cam = 0, best = 0, t = 0, endT = null, win = false, fallen = false;
-    for (let y = Hh - 60; y > -4000; y -= rand(62, 92) + d * 4) plats.push({ x: rand(30, W - 90), y, w: rand(56, 76), k: Math.random() < 0.15 + d * 0.04 ? "move" : Math.random() < 0.1 ? "spring" : "n", ph: rand(0, 6) });
+    const topY = -Math.max(4000, cpuH * 10 + 2500); /* CPUの線より上まで足場を作る（前は約455mで足場が終わり、hard/ultra のCPUの線が出てこず、勝てなかった） */
+    for (let y = Hh - 60; y > topY; y -= rand(62, 92) + d * 4) plats.push({ x: rand(30, W - 90), y, w: rand(56, 76), k: Math.random() < 0.15 + d * 0.04 ? "move" : Math.random() < 0.1 ? "spring" : "n", ph: rand(0, 6) });
     plats[0].x = W / 2 - 35; plats[0].k = "n";
     g.onDown = (o) => { me.tx = o.x; }; g.onMove = (o) => { me.tx = o.x; };
+    g.dbg = () => ({ me, plats, cpuH, best, t, endT, win, top: Math.round((Hh - 120 - Math.min(...plats.map((p) => p.y))) / 10), W, Hh });
     function update(dt) {
       t += dt; if (endT != null) { endT += dt; if (endT > 2 && !g.over) g.end(win, win ? "勝ち！ 高い！" : fallen ? "落っこちた…" : "CPUの勝ち…", ["あなた " + best + "m", "CPU " + cpuH + "m"], false, { v: best, unit: "m" }); return; }
       if (t < 3) return; const el = t - 3;
