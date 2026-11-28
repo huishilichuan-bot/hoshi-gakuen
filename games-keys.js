@@ -147,8 +147,8 @@
 .hk-labels .g3-cross .r3d-btn[data-kbd]::after{font-size:9px;padding:1px 4px;margin-top:2px}
 .hk-labels .g3-cross .r3d-btn.up[data-kbd]::after{top:auto;bottom:100%;margin:0 0 2px}
 .hk-cvl{position:fixed;z-index:6;pointer-events:none;transform:translate(-50%,-100%);white-space:nowrap;font:800 10px/1.2 system-ui,sans-serif;color:#fff;background:rgba(16,18,24,.62);padding:2px 6px;border-radius:7px}
-.hk-ring{position:fixed;z-index:39;pointer-events:none;border:3px solid #ffd43b;border-radius:10px;box-shadow:0 0 0 3px rgba(31,92,85,.55),0 0 14px rgba(255,212,59,.8);transition:all .08s ease-out}
-.hk-cross{position:fixed;z-index:39;pointer-events:none;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid #ff3b3b;border-radius:50%;box-shadow:0 0 0 2px #fff}
+.hk-ring{position:fixed;z-index:2147483000;pointer-events:none;border:3px solid #ffd43b;border-radius:10px;box-shadow:0 0 0 3px rgba(31,92,85,.55),0 0 14px rgba(255,212,59,.8);transition:all .08s ease-out}
+.hk-cross{position:fixed;z-index:2147483000;pointer-events:none;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid #ff3b3b;border-radius:50%;box-shadow:0 0 0 2px #fff}
 .hk-cross::before,.hk-cross::after{content:"";position:absolute;background:#ff3b3b;left:50%;top:50%}
 .hk-cross::before{width:2px;height:44px;margin:-22px 0 0 -1px}.hk-cross::after{width:44px;height:2px;margin:-1px 0 0 -22px}
 `;
@@ -358,7 +358,7 @@
 
   // ---- 盤・パズル・カード：カーソルで選んで決定 ----
   let nav = null, ring = null;
-  const visible = (el) => { const r = el.getBoundingClientRect(); if (r.width < 6 || r.height < 6) return false; if (r.bottom < 0 || r.top > innerHeight) return false; const cs = getComputedStyle(el); return cs.visibility !== "hidden" && cs.display !== "none" && cs.pointerEvents !== "none"; };
+  const visible = (el) => { const r = el.getBoundingClientRect(); if (r.width + r.height < 10 || r.width < 1 && r.height < 1) return false; if (r.bottom < 0 || r.top > innerHeight) return false; const cs = getComputedStyle(el); return cs.visibility !== "hidden" && cs.display !== "none" && cs.pointerEvents !== "none"; };
   function navItems() {
     const body = $("#gl-body"); if (!body) return [];
     const sel = "button,[data-e],[data-i],[data-k],[data-c],[data-cell],[data-idx],[data-x],[data-r],[data-col],[data-pos],[data-id],[role=button],.cell,td";
