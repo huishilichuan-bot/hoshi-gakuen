@@ -340,8 +340,13 @@
     // スタート／ゴール：チェッカーライン＋細いゲート＋GOAL看板
     const g0 = at(closed ? 0 : FIN_T, 0);
     const check = new T.Mesh(new T.PlaneGeometry(RW * 2, 1.6), new T.MeshBasicMaterial({ map: checkerTex(T) }));
-    check.rotation.x = -Math.PI / 2; check.position.set(g0.p.x, g0.p.y + 0.07, g0.p.z);
-    check.rotation.z = -g0.yaw; scene.add(check);
+    // ライン：道の向きに直角にして、坂でも路面にぴったり（前は rotation.z の向きが逆で斜めになり、坂では端が地面にめり込んでいた）
+    const layOnRoad = (mesh, g) => {
+      const x = g.side.clone().normalize(), y = g.tan.clone().normalize().negate(), z = new T.Vector3().crossVectors(x, y);
+      mesh.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z));
+      mesh.position.set(g.p.x, g.p.y, g.p.z).addScaledVector(z, 0.07);
+    };
+    layOnRoad(check, g0); check.material.polygonOffset = true; check.material.polygonOffsetFactor = -2; check.material.polygonOffsetUnits = -2; scene.add(check);
     const postM = new T.MeshLambertMaterial({ color: 0x2b2155 });
     const posts = [];
     [-1, 1].forEach((s) => {
@@ -361,7 +366,7 @@
       // 一方通行のコースはスタート位置にも白いライン
       const s0 = at(0.012, 0);
       const sl = new T.Mesh(new T.PlaneGeometry(RW * 2, 0.5), new T.MeshBasicMaterial({ color: 0xffffff }));
-      sl.rotation.x = -Math.PI / 2; sl.rotation.z = -s0.yaw; sl.position.set(s0.p.x, s0.p.y + 0.07, s0.p.z); scene.add(sl);
+      layOnRoad(sl, s0); sl.material.polygonOffset = true; sl.material.polygonOffsetFactor = -2; sl.material.polygonOffsetUnits = -2; scene.add(sl);
     }
     return { check, ban, posts };
   }
@@ -1116,6 +1121,10 @@
     st.raf = requestAnimationFrame(loop);
     st.scene = scene; window.__R3D = st; st.act = ACT;
     st.aimErr = (r, ahead) => { r = r || me; sampleAt(curve, r.t + (ahead || 12) / curveLen, tmpP, tmpT); let e = Math.atan2(tmpP.x - r.x, tmpP.z - r.z) - r.yaw; while (e > Math.PI) e -= Math.PI * 2; while (e < -Math.PI) e += Math.PI * 2; return e; };
+    st.warp = (t, lat, spd) => { // テスト用：コースの t の位置へ（lat は横ずれ）
+      sampleAt(curve, t, tmpP, tmpT); const sx = tmpT.z, sz = -tmpT.x; const ln = Math.hypot(sx, sz) || 1;
+      me.x = tmpP.x + sx / ln * (lat || 0); me.z = tmpP.z + sz / ln * (lat || 0); me.y = tmpP.y; me.yaw = Math.atan2(tmpT.x, tmpT.z); me.speed = spd == null ? 6 : spd; me.t = t; me._pt = t;
+    };
     st.rightSign = () => { const cr = camRightXZ(camera); return screenSteer(1, me.yaw, cr.x, cr.z) > 0 ? 1 : -1; };
     return st;
   }
