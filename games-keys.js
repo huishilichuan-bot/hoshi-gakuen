@@ -116,7 +116,14 @@
   BOARD_IDS.forEach((id) => { if (!C[id]) C[id] = BOARD; });
   C.sudoku = { kind: "nav", rows: [R(LBL.move, "マスをえらぶ"), R(LBL.a + " / Enter", "決定"), R("1〜9", "数字を入れる")], touch: "タップでえらぶ" };
   C.mines = { kind: "nav", rows: [R(LBL.move, "マスをえらぶ"), R(LBL.a + " / Enter", "決定（ひらく・旗は切りかえボタン）")], touch: "タップでえらぶ" };
-  const CVL = { fight: [[1 / 6, LBL.b], [0.5, LBL.a], [5 / 6, LBL.c]], alt: [[0.25, "F"], [0.75, "J"]], sumo: [[1 / 6, "F"], [0.5, LBL.b], [5 / 6, "J"]] };
+  // キャンバスに描いたボタンの下にキー名を出す位置（x, y はキャンバスの割合。y を略すと下端）
+  const CVL = {
+    fight: [[1 / 6, LBL.b], [0.5, LBL.a], [5 / 6, LBL.c]],
+    alt: [[0.25, "F"], [0.75, "J"]],
+    sumo: [[1 / 6, "F"], [0.5, LBL.b], [5 / 6, "J"]],
+    stick: [[0.8, 0.97, LBL.a]],           // 右下の「うつ／発射／手裏剣」
+    run: [[0.2, 0.95, "↓ / S"]]            // 左下の「スライド」
+  };
   const cfgOf = (id) => C[id] || BOARD;
 
   // ---- 見た目 ----
@@ -146,7 +153,8 @@
 .hk-labels .g3-cross .r3d-btn.arrow{min-height:52px}
 .hk-labels .g3-cross .r3d-btn[data-kbd]::after{font-size:9px;padding:1px 4px;margin-top:2px}
 .hk-labels .g3-cross .r3d-btn.up[data-kbd]::after{top:auto;bottom:100%;margin:0 0 2px}
-.hk-cvl{position:fixed;z-index:6;pointer-events:none;transform:translate(-50%,-100%);white-space:nowrap;font:800 10px/1.2 system-ui,sans-serif;color:#fff;background:rgba(16,18,24,.62);padding:2px 6px;border-radius:7px}
+.hk-cvl{position:fixed;z-index:30;pointer-events:none;transform:translate(-50%,-100%);white-space:nowrap;font:800 10px/1.2 system-ui,sans-serif;color:#fff;background:rgba(16,18,24,.62);padding:2px 6px;border-radius:7px}
+.hk-cvl.below{transform:translate(-50%,0)}
 .hk-ring{position:fixed;z-index:2147483000;pointer-events:none;border:3px solid #ffd43b;border-radius:10px;box-shadow:0 0 0 3px rgba(31,92,85,.55),0 0 14px rgba(255,212,59,.8);transition:all .08s ease-out}
 .hk-cross{position:fixed;z-index:2147483000;pointer-events:none;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid #ff3b3b;border-radius:50%;box-shadow:0 0 0 2px #fff}
 .hk-cross::before,.hk-cross::after{content:"";position:absolute;background:#ff3b3b;left:50%;top:50%}
@@ -237,9 +245,9 @@
     const list = cur && CVL[cur.cfg.kind];
     if (!list || !inGame()) { cvl.forEach((e) => e.remove()); cvl = []; return; }
     const cv = canvasEl(); if (!cv) return;
-    if (!cvl.length) cvl = list.map(([fx, t]) => { const e = document.createElement("div"); e.className = "hk-cvl"; e.textContent = t; e.dataset.fx = fx; layer().appendChild(e); return e; });
+    if (!cvl.length) cvl = list.map((row) => { const fx = row[0], t = row[row.length - 1], fy = row.length > 2 ? row[1] : 1; const e = document.createElement("div"); e.className = "hk-cvl" + (fy < 1 ? " below" : ""); e.textContent = t; e.dataset.fx = fx; e.dataset.fy = fy; layer().appendChild(e); return e; });
     const r = cv.getBoundingClientRect();
-    cvl.forEach((e) => { e.style.left = r.left + (+e.dataset.fx) * r.width + "px"; e.style.top = r.bottom - 3 + "px"; e.style.display = r.width > 10 ? "block" : "none"; });
+    cvl.forEach((e) => { const fy = +e.dataset.fy; e.style.left = r.left + (+e.dataset.fx) * r.width + "px"; e.style.top = (fy < 1 ? r.top + fy * r.height + 3 : r.bottom - 3) + "px"; e.style.display = r.width > 10 ? "block" : "none"; });
   }
   // ---- 合成ポインター（タップだけのゲーム用）----
   const canvasEl = () => {
