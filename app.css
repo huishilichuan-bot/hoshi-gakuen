@@ -1557,7 +1557,7 @@ html.rmotion .mode-sel, html.rmotion .ms-slot { animation: none; }
 .r3d-btn.go { min-width: 88px; min-height: 64px; background: linear-gradient(135deg, #69db7c, #2f9e44); color: #052e10; font-size: 17px; }
 .r3d-btn.stop { min-width: 88px; min-height: 52px; background: linear-gradient(135deg, #ffa8a8, #e03131); color: #fff; }
 .r3d-btn.drift { background: linear-gradient(135deg, #ffe066, #ff922b); }
-.r3d-btn.item { background: linear-gradient(135deg, #74c0fc, #4dabf7); color: #102a43; }
+.r3d-btn.item { background: linear-gradient(135deg, #74c0fc, #4dabf7); color: #102a43; overflow: visible; display: inline-block; text-align: center; padding: 0 12px; transition: none; } /* ストアの .item（overflow:hidden）が当たって、下のキー名が切れていた */
 .r3d-btn.on { filter: brightness(1.2); transform: scale(.96); box-shadow: 0 1px 0 rgba(0,0,0,.22); }
 .ms-lab { font-size: 12px; font-weight: 800; color: #5c5f77; margin-right: 4px; align-self: center; }
 /* 3Dミニゲーム共通（games-3d-kit.js） */

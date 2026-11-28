@@ -1,11 +1,11 @@
 {
- "passed": 63,
- "total": 63,
+ "passed": 87,
+ "total": 87,
  "results": [
   [
-   "VERSION が 1.11.3",
+   "VERSION が 1.12.1",
    true,
-   "1.11.3"
+   "1.12.1"
   ],
   [
    "ガチャ回数が残っている（再現用）",
@@ -311,6 +311,126 @@
    "ガチャ回数は data-gacha のときだけ減る",
    true,
    "9"
+  ],
+  [
+   "racing: アイテム/必殺/ボム/ニトロのボタンを検出",
+   true,
+   "[{'t': 'アイテム', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn item', 'id': ''}]"
+  ],
+  [
+   "racing: そのボタンの下にキー名「C / L」が出ている（切れていない）",
+   true,
+   "[{'t': 'アイテム', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn item', 'id': ''}]"
+  ],
+  [
+   "kart: アイテム/必殺/ボム/ニトロのボタンを検出",
+   true,
+   "[{'t': 'アイテム', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn item', 'id': ''}]"
+  ],
+  [
+   "kart: そのボタンの下にキー名「C / L」が出ている（切れていない）",
+   true,
+   "[{'t': 'アイテム', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn item', 'id': ''}]"
+  ],
+  [
+   "bikerace: アイテム/必殺/ボム/ニトロのボタンを検出",
+   true,
+   "[{'t': 'アイテム', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn item', 'id': ''}]"
+  ],
+  [
+   "bikerace: そのボタンの下にキー名「C / L」が出ている（切れていない）",
+   true,
+   "[{'t': 'アイテム', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn item', 'id': ''}]"
+  ],
+  [
+   "rally: アイテム/必殺/ボム/ニトロのボタンを検出",
+   true,
+   "[{'t': 'アイテム', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn item', 'id': ''}]"
+  ],
+  [
+   "rally: そのボタンの下にキー名「C / L」が出ている（切れていない）",
+   true,
+   "[{'t': 'アイテム', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn item', 'id': ''}]"
+  ],
+  [
+   "boatrace: アイテム/必殺/ボム/ニトロのボタンを検出",
+   true,
+   "[{'t': 'アイテム', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn item', 'id': ''}]"
+  ],
+  [
+   "boatrace: そのボタンの下にキー名「C / L」が出ている（切れていない）",
+   true,
+   "[{'t': 'アイテム', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn item', 'id': ''}]"
+  ],
+  [
+   "jetski: アイテム/必殺/ボム/ニトロのボタンを検出",
+   true,
+   "[{'t': 'アイテム', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn item', 'id': ''}]"
+  ],
+  [
+   "jetski: そのボタンの下にキー名「C / L」が出ている（切れていない）",
+   true,
+   "[{'t': 'アイテム', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn item', 'id': ''}]"
+  ],
+  [
+   "snowboard: アイテム/必殺/ボム/ニトロのボタンを検出",
+   true,
+   "[{'t': 'アイテム', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn item', 'id': ''}]"
+  ],
+  [
+   "snowboard: そのボタンの下にキー名「C / L」が出ている（切れていない）",
+   true,
+   "[{'t': 'アイテム', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn item', 'id': ''}]"
+  ],
+  [
+   "sledrace: アイテム/必殺/ボム/ニトロのボタンを検出",
+   true,
+   "[{'t': 'アイテム', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn item', 'id': ''}]"
+  ],
+  [
+   "sledrace: そのボタンの下にキー名「C / L」が出ている（切れていない）",
+   true,
+   "[{'t': 'アイテム', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn item', 'id': ''}]"
+  ],
+  [
+   "spacerace: アイテム/必殺/ボム/ニトロのボタンを検出",
+   true,
+   "[{'t': 'アイテム', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn item', 'id': ''}]"
+  ],
+  [
+   "spacerace: そのボタンの下にキー名「C / L」が出ている（切れていない）",
+   true,
+   "[{'t': 'アイテム', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn item', 'id': ''}]"
+  ],
+  [
+   "highway: アイテム/必殺/ボム/ニトロのボタンを検出",
+   true,
+   "[{'t': 'ニトロ', 'kbd': 'X / K', 'ok': True, 'why': '', 'cls': 'r3d-btn drift', 'id': ''}]"
+  ],
+  [
+   "highway: そのボタンの下にキー名「X / K」が出ている（切れていない）",
+   true,
+   "[{'t': 'ニトロ', 'kbd': 'X / K', 'ok': True, 'why': '', 'cls': 'r3d-btn drift', 'id': ''}]"
+  ],
+  [
+   "starfighter: アイテム/必殺/ボム/ニトロのボタンを検出",
+   true,
+   "[{'t': 'ボム', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn drift', 'id': ''}]"
+  ],
+  [
+   "starfighter: そのボタンの下にキー名「C / L」が出ている（切れていない）",
+   true,
+   "[{'t': 'ボム', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn drift', 'id': ''}]"
+  ],
+  [
+   "arena: アイテム/必殺/ボム/ニトロのボタンを検出",
+   true,
+   "[{'t': '必殺', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'ar-super', 'id': 'ar-super'}]"
+  ],
+  [
+   "arena: そのボタンの下にキー名「C / L」が出ている（切れていない）",
+   true,
+   "[{'t': '必殺', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'ar-super', 'id': 'ar-super'}]"
   ],
   [
    "ページ全体でJSエラーなし",

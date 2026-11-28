@@ -29,7 +29,7 @@ def ok(name, cond, info=""):
 
 try:
     with sync_playwright() as p:
-        br = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+        br = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
         ctx = br.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         ctx.add_init_script(NOAUTH)
         pg = ctx.new_page()
@@ -103,7 +103,7 @@ try:
         seed()
         dismiss()
         ver = E("HM_APP.version")
-        ok("VERSION が 1.12.1", ver == "1.12.1", ver)
+        ok("VERSION が 1.12.2", ver == "1.12.2", ver)
         ok("ガチャ回数が残っている（再現用）", E("HM_APP.pullsLeft()") >= 1, E("HM_APP.pullsLeft()"))
         ok("ホームにテスト入口がある", pg.locator('[data-act="mode-kj"]').count() == 1 and pg.locator('[data-act="mode-color"]').count() == 1 and pg.locator('[data-act="mode-exam"]').count() == 1)
 
@@ -289,6 +289,41 @@ try:
         if gacha_on():
             E("document.getElementById('gacha-show') && document.getElementById('gacha-show').remove()")
         ok("ガチャ回数は data-gacha のときだけ減る", E("HM_APP.pullsLeft()") == pulls0 - 1, E("HM_APP.pullsLeft()"))
+
+        # ---- v1.12.2: アイテム・必殺・ボム・ニトロのボタンの下にキー名が出ること（切れていないこと）----
+        ITEM_JS = r"""() => {
+  const body = document.querySelector('#gl-body'); if (!body) return [];
+  const re = /アイテム|必殺|ひっさつ|ボム|ニトロ|bomb|special|super/i;
+  const out = [];
+  body.querySelectorAll('button,[data-item],[data-hold],#ar-super,#ar-fire').forEach((b) => {
+    const t = (b.textContent || '').replace(/\s+/g, ' ').trim();
+    const isItem = b.hasAttribute('data-item') || re.test(t) || /super|bomb/i.test(b.id + ' ' + b.className);
+    if (!isItem) return;
+    const r = b.getBoundingClientRect(); if (r.width < 8 || r.height < 8) return;
+    const kbd = b.getAttribute('data-kbd') || '';
+    // ラベルは下端の3px下・高さ12px。祖先の overflow で切られていないか
+    const lab = { l: r.left + r.width / 2 - 14, r: r.left + r.width / 2 + 14, t: r.bottom + 3, b: r.bottom + 15 };
+    let clipped = false;
+    for (let e = b.parentElement; e && e !== document.body; e = e.parentElement) {
+      const cs = getComputedStyle(e); if (cs.overflow === 'visible' && cs.overflowY === 'visible') continue;
+      const q = e.getBoundingClientRect();
+      if (lab.b > q.bottom + 0.5 || lab.t < q.top) { clipped = true; break; }
+    }
+    const own = getComputedStyle(b).overflow !== 'visible';
+    let ok = !!kbd && !clipped && !own, why = !kbd ? 'キー名なし' : clipped ? '祖先で切れる' : own ? 'ボタン自身がoverflow' : '';
+    out.push({ t: t.slice(0, 14), kbd, ok, why, cls: b.className.toString().slice(0, 30), id: b.id });
+  });
+  return out;
+}"""
+        ITEM_GAMES = {"racing": "C / L", "kart": "C / L", "bikerace": "C / L", "rally": "C / L", "boatrace": "C / L", "jetski": "C / L", "snowboard": "C / L", "sledrace": "C / L", "spacerace": "C / L", "highway": "X / K", "starfighter": "C / L", "arena": "C / L"}
+        pg.set_viewport_size({"width": 393, "height": 852})
+        for gid, want in ITEM_GAMES.items():
+            E("id => { GF.closeLayer(); if (id === 'arena') GFGames.openArena('normal'); else GCGames.open[id]('normal'); }", gid)
+            pg.wait_for_timeout(2500)
+            bs = E(ITEM_JS)
+            ok(f"{gid}: アイテム/必殺/ボム/ニトロのボタンを検出", len(bs) >= 1, bs)
+            ok(f"{gid}: そのボタンの下にキー名「{want}」が出ている（切れていない）", len(bs) >= 1 and all(b["ok"] for b in bs) and any(b["kbd"] == want for b in bs), bs)
+        E("GF.closeLayer()")
 
         js_err = [e for e in errors if "Failed to load" not in e and "net::" not in e]
         ok("ページ全体でJSエラーなし", not js_err, js_err[:5])
