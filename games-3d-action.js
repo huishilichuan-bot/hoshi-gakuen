@@ -765,7 +765,8 @@
       // ---- 状態 ----
       const p = new T.Vector3(0, H0, -50), v = new T.Vector3(0, 0, 0);
       let phase = "fall", score = 0, chain = 0, passed = 0, openAt = 0, landD = -1, tEnd = 0, fallV = 8, windA = rnd(0, Math.PI * 2), sayLow = false;
-      const camL = new T.Vector3();
+      const camL = new T.Vector3(), tmpA = new T.Vector3(), tmpB = new T.Vector3(), tmpC = new T.Vector3(); let topE = 0;
+      const tgtMark = document.createElement("div"); tgtMark.style.cssText = "position:absolute;z-index:6;display:none;pointer-events:none;transform:translate(-50%,-50%);font-weight:900;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.7);text-align:center;font-size:13px"; tgtMark.innerHTML = '<div style="font-size:30px;line-height:1;color:#ffe066">▲</div><div>的</div>'; ctx.st.body.querySelector(".r3d").appendChild(tgtMark);
       camera.position.set(0, H0 + 9, -60); camera.lookAt(p);
       function hud() {
         const alt = Math.max(0, Math.round(p.y));
@@ -810,7 +811,19 @@
             if (p.y <= 0.9) { p.y = 0.9; land(); }
             diver.g.rotation.set(0, Math.PI, -v.x * 0.02); diver.armL.rotation.set(-2.8, 0, -0.2); diver.armR.rotation.set(-2.8, 0, 0.2); diver.legL.rotation.set(0, 0, 0); diver.legR.rotation.set(0, 0, 0); diver.legL.userData.knee.rotation.x = 0.2; diver.legR.userData.knee.rotation.x = 0.2;
             diver.g.position.set(p.x, p.y - 0.9, p.z); canopy.visible = true; canopy.position.set(p.x, p.y + 0.4, p.z); canopy.scale.setScalar(Math.min(1, canopy.scale.x + dt * 2.5) || 0.1); canopy.rotation.z = v.x * 0.03; canopy.rotation.x = -v.z * 0.03;
-            camera.position.lerp(new T.Vector3(p.x, p.y + 8, p.z - 15), Math.min(1, dt * 3)); camL.lerp(new T.Vector3(lerp(p.x, 0, 0.3), p.y - 14, lerp(p.z, 0, 0.3) + 8), Math.min(1, dt * 3)); camera.lookAt(camL);
+            // パラシュートをひらいたら、カメラをなめらかに真上へ（画面の上＝+z、右＝-x のまま）。的にまっすぐ合わせやすい
+            topE = Math.min(1, topE + dt / 1.1); const e = topE * topE * (3 - 2 * topE);
+            const hA = clamp(24 + p.y * 0.1, 26, 52);
+            tmpA.set(p.x, p.y + 8, p.z - 15); tmpB.set(p.x, p.y + hA, p.z - 0.01);
+            camera.position.lerp(tmpC.copy(tmpA).lerp(tmpB, e), Math.min(1, dt * 6));
+            tmpA.set(lerp(p.x, 0, 0.3), p.y - 14, lerp(p.z, 0, 0.3) + 8); tmpB.set(p.x, p.y - 40, p.z);
+            camL.lerp(tmpC.copy(tmpA).lerp(tmpB, e), Math.min(1, dt * 6));
+            camera.up.set(0, 1 - e, e).normalize(); camera.lookAt(camL);
+            cm.material.transparent = true; cm.material.opacity = 1 - 0.7 * e; cm.material.depthWrite = e < 0.5;
+            // 的の方向（画面のはしにはみ出したときだけ矢印で教える）
+            { tmpC.set(0, 0.5, 0).project(camera); const bw = ctx.st.body.clientWidth, bh = ctx.st.body.clientHeight; let sx = tmpC.x, sy = tmpC.y; const behind = tmpC.z > 1; if (behind) { sx = -sx; sy = -sy; }
+              const off = behind || Math.abs(sx) > 0.88 || Math.abs(sy) > 0.8;
+              if (e > 0.6 && off) { const m = Math.max(Math.abs(sx) / 0.88, Math.abs(sy) / 0.8, 1e-3); sx /= m; sy /= m; tgtMark.style.display = "block"; tgtMark.style.left = (bw * (0.5 + sx / 2)) + "px"; tgtMark.style.top = (bh * (0.5 - sy / 2)) + "px"; tgtMark.firstChild.style.transform = "rotate(" + Math.atan2(sx, sy) + "rad)"; } else tgtMark.style.display = "none"; }
             streaks.visible = false;
           } else if (phase === "landed") {
             tEnd += dt; canopy.position.y = Math.max(0.3, canopy.position.y - dt * 3); canopy.scale.y = Math.max(0.15, canopy.scale.y - dt);
