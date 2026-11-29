@@ -127,7 +127,7 @@ try:
     # ガチャを引く（演出）
     E("(()=>{const s=HM_APP.state(); s.gk=Object.assign(s.gk||{},{partner:'himuro'});})()")
     pg.click('.tab[data-tab="gacha"]'); pg.wait_for_timeout(300)
-    ok("相棒タブを表示（v1.1.0）", pg.locator(".gk-pv").count() == 1 and pg.locator(".gk-oc").count() >= 8)
+    ok("相棒タブを表示（v1.1.0）", pg.locator(".gk-pv").count() == 1 and pg.locator(".gk-zukan").count() == 1 and pg.locator(".gk-oc").count() == 0)
     pg.screenshot(path=f"{SHOT}/09-partner.png")
     ok("ゲーム側の有利はすべて0", E("Object.entries(GF.advantage()).filter(([k,v])=>typeof v==='number' && k!=='level' && v!==0).length") == 0)
     # 報告

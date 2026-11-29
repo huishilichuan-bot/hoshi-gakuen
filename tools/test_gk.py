@@ -71,28 +71,29 @@ def run(p, devname, short, pick):
     ok(f"[{short}] ライバル勝利 +100（＋10連続+50）", E("HMGK.bal()") - b0 == 10 + 100 + (50 if tgt % 10 == 0 else 0), E("HMGK.bal()") - b0); shot("09b-rival-win")
     pg.click('#gk-ov [data-gk="ovclose"]'); pg.wait_for_timeout(800)
     ok(f"[{short}] 今週は勝利済み", E("HMGK.rivalRec().won") == 1)
-    # きせかえ：コインで交換 → 着がえ
+    # きせかえは廃止。相棒はすがたLvの絵のみ。コイン残高はそのまま
     E("(()=>{HMGK.G().coins.e+=1000;HM_APP.save();})()"); E("HM_APP.setTab('gacha')"); pg.wait_for_timeout(600); shot("10-partner-tab")
     bb = E("HMGK.bal()")
-    pg.click('.gk-oc[data-o="summer"]'); pg.wait_for_selector(".gk-buy", timeout=5000); pg.wait_for_timeout(500); shot("11-buy")
-    pg.click('[data-gk="buyok"]'); pg.wait_for_timeout(900)
-    ok(f"[{short}] 夏服を300で交換して着る", bb - E("HMGK.bal()") == 300 and E(f"HMGK.wearing('{pick}')") == "summer", bb - E("HMGK.bal()"))
-    E("(()=>{const x=document.querySelector('.sheet-close'); if(x) x.click();})()"); pg.wait_for_timeout(400)
-    pg.click('.gk-oc[data-o="base"]'); pg.wait_for_timeout(400)
-    ok(f"[{short}] もってる服に自由に着がえ", E(f"HMGK.wearing('{pick}')") == "base")
-    pg.click('.gk-oc[data-o="summer"]'); pg.wait_for_timeout(500); shot("12-wear-summer")
-    ok(f"[{short}] 着がえはお金がかからない", bb - E("HMGK.bal()") == 300)
+    ok(f"[{short}] きせかえ店がない", pg.locator(".gk-oc, .gk-outfits, .gk-buy").count() == 0)
+    src = E("document.querySelector('.gk-card-stage .gk-body') && document.querySelector('.gk-card-stage .gk-body').getAttribute('src')")
+    ok(f"[{short}] 相棒はすがたLvの絵", bool(src) and "/look/" in src and src.endswith(".webp"), src)
+    ok(f"[{short}] コイン残高は減っていない", E("HMGK.bal()") == bb, E("HMGK.bal()"))
+    E(f"(()=>{{const g=HMGK.G(); g.owned={{'{pick}':['summer']}}; g.wear={{'{pick}':'summer'}}; HM_APP.save(); HM_APP.render();}})()")
+    pg.wait_for_timeout(400)
+    src2 = E("document.querySelector('.gk-card-stage .gk-body') && document.querySelector('.gk-card-stage .gk-body').getAttribute('src')")
+    cleaned = E("(()=>{const g=HMGK.G(); return !('owned' in g) && !('wear' in g);})()")
+    ok(f"[{short}] 古い衣装データは捨ててすがた絵のまま", cleaned and src2 and "/look/" in src2, f"clean={cleaned} src={src2}")
     # ストーリー：仲良し度 Lv4 で第1話
     ok(f"[{short}] 第1話はロック中", pg.locator(".gk-st.lock").count() == 3)
     E(f"(()=>{{HMGK.G().bond['{pick}']=305;HM_APP.save();HM_APP.render();}})()"); pg.wait_for_timeout(500)
     ok(f"[{short}] Lv4 で第1話が開く", pg.locator(".gk-st.lock").count() == 2)
     pg.click('.gk-st[data-gk="story"]'); pg.wait_for_selector(".gk-story", timeout=5000); pg.wait_for_timeout(2600); shot("13-story")
     E("(()=>{const x=document.querySelector('.sheet-close'); if(x) x.click();})()"); pg.wait_for_timeout(400)
-    # Lv5 で星の制服が無料
+    # Lv5 でも衣装の報酬は出ない（仲良し度そのものは残す）
     E(f"(()=>{{HMGK.G().bond['{pick}']=400;HM_APP.save();HM_APP.render();}})()"); pg.wait_for_timeout(500)
-    ok(f"[{short}] Lv5 で星の制服が無料", pg.locator('.gk-oc[data-o="staruni"][data-gk="wear"]').count() == 1)
-    pg.click('.gk-oc[data-o="staruni"]'); pg.wait_for_timeout(500)
-    pg.evaluate("window.scrollTo(0,0)"); shot("14-staruni")
+    body = pg.inner_text(".gk-pv")
+    ok(f"[{short}] Lv5 に衣装の報酬が出ない", "星の制服（無料" not in body and "星座のマント" not in body and pg.locator(".gk-oc").count() == 0)
+    pg.evaluate("window.scrollTo(0,0)"); shot("14-bond-lv5")
     # 相棒の変更
     other = "shota" if pick != "shota" else "mirai"
     E("window.scrollTo(0, document.body.scrollHeight)"); pg.wait_for_timeout(300)

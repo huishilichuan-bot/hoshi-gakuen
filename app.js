@@ -8,7 +8,7 @@
     const fs = Math.max(9, Math.min(11, 76 / w)), sx = Math.min(1, 76 / (w * fs));
     return ' style="font-size:' + fs.toFixed(1) + 'px' + (sx < 0.99 ? ';--sx:' + sx.toFixed(3) : '') + '"';
   }
-  const VERSION = "1.15.5";
+  const VERSION = "1.15.6";
   // 記録はプロフィールごとに分けて保存：ゲスト＝"hoshigakuen"、アカウント＝"hoshigakuen:u:<uid>"（ログアウトで消す）
   const GUEST_KEY = "hoshigakuen";
   let KEY = GUEST_KEY;
@@ -69,7 +69,7 @@
     { id: "s1000", n: "星の王", ok: (c) => c.total >= 1000, how: "⭐を合計1000こ" },
     { id: "r1", n: "顔見知り", ok: (c) => c.maxR >= 1, how: "相棒の仲良し度 Lv2" },
     { id: "r2", n: "声が聞こえる仲", ok: (c) => c.maxR >= 2, how: "相棒の仲良し度 Lv3" },
-    { id: "r3", n: "星の制服の持ち主", ok: (c) => c.maxR >= 3, how: "相棒の仲良し度 Lv5" },
+    { id: "r3", n: "信頼できる仲", ok: (c) => c.maxR >= 3, how: "相棒の仲良し度 Lv5" },
     { id: "r4", n: "心強い味方", ok: (c) => c.maxR >= 4, how: "相棒の仲良し度 Lv7" },
     { id: "r5", n: "かけがえのない存在", ok: (c) => c.maxR >= 5, how: "相棒の仲良し度 Lv9" },
     { id: "r6", n: "最高の相棒", ok: (c) => c.maxR >= 6, how: "相棒の仲良し度 Lv10" },

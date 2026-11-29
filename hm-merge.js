@@ -106,8 +106,8 @@
     out.coins = { e: max(obj(x.coins).e, obj(y.coins).e), s: max(obj(x.coins).s, obj(y.coins).s) };
     out.correct = max(x.correct, y.correct);
     out.bond = {}; for (const k of new Set([...Object.keys(obj(x.bond)), ...Object.keys(obj(y.bond))])) out.bond[k] = max(obj(x.bond)[k], obj(y.bond)[k]);
-    out.owned = {}; for (const k of new Set([...Object.keys(obj(x.owned)), ...Object.keys(obj(y.owned))])) out.owned[k] = [...new Set([...arr(obj(x.owned)[k]), ...arr(obj(y.owned)[k])])];
-    out.wear = Object.assign({}, obj(od.wear), obj(nw.wear));
+    delete out.owned;
+    delete out.wear;
     out.seen = Object.assign({}, obj(x.seen), obj(y.seen));
     out.rival = {}; for (const k of new Set([...Object.keys(obj(x.rival)), ...Object.keys(obj(y.rival))])) { const p = obj(obj(x.rival)[k]), q = obj(obj(y.rival)[k]); out.rival[k] = { best: max(p.best, q.best), won: p.won || q.won ? 1 : 0 }; }
     const lx = obj(x.login), ly = obj(y.login);

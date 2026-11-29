@@ -1,4 +1,4 @@
-/* ほしの学園 — 相棒（8人）・コイン・きせかえ・仲良し度・ログインのあいさつ・ライバル・ストーリー・学園の空 */
+/* ほしの学園 — 相棒（8人）・コイン・仲良し度・ログインのあいさつ・ライバル・ストーリー・学園の空 */
 (() => {
   "use strict";
   const D = window.HMGK_DATA || { CHARS: [] };
@@ -9,10 +9,7 @@
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const fmtN = (n) => Number(n || 0).toLocaleString("ja-JP");
   const byId = (id) => CHARS.find((c) => c.id === id) || null;
-  const img = (id) => "./img/gk/" + id + ".webp";
-  const faceImg = (id) => "./img/gk/" + id + "-face.webp";
-
-  // 学習単元の合格数に応じた「すがた」段階（きせかえ・仲良し度とは別。全相棒で同じレベル）
+  // 学習単元の合格数に応じた「すがた」段階（仲良し度とは別。全相棒で同じレベル）
   const LOOK = {
     per: 50, max: 10,
     names: ["ねぼすけ", "よれたシャツ", "きてみた制服", "きちんと通学", "決まりはじめ", "自信のまなざし", "赤いジャージ", "星のきざし", "星の制服", "星の英雄"],
@@ -54,27 +51,9 @@
   const TITLES = ["はじめまして", "顔見知り", "知り合い", "なかよし", "信頼できる仲", "息ぴったり", "心強い味方", "大切な仲間", "かけがえのない存在", "最高の相棒"];
   const STORY_LV = [4, 7, 10];
   const UNLOCKS = [
-    [2, "💬", "新しいセリフ"], [3, "🔊", "声で話してくれる"], [4, "📖", "ストーリー 第1話"], [5, "⭐", "星の制服（無料でもらえる）"],
-    [7, "📖", "ストーリー 第2話"], [10, "📖", "ストーリー 第3話"], [10, "😊", "最高の笑顔"], [10, "🌌", "特別衣装「星座のマント」"],
+    [2, "💬", "新しいセリフ"], [3, "🔊", "声で話してくれる"], [4, "📖", "ストーリー 第1話"],
+    [7, "📖", "ストーリー 第2話"], [10, "📖", "ストーリー 第3話"], [10, "😊", "最高の笑顔"],
   ];
-  // きせかえ（ガチャなし・コインで直接交換。持っている衣装はいつでも自由に着がえられる）
-  const OUTFITS = [
-    { id: "base", n: "いつもの服", cat: "base", price: 0, fx: ["✨"], d: "いつものすがた" },
-    { id: "casual", n: "私服", cat: "normal", price: 300, fx: ["☕", "🎧", "✨"], d: "休日の街あるきコーデ" },
-    { id: "summer", n: "夏服", cat: "normal", price: 300, fx: ["🌻", "☀️", "🫧"], d: "半そでTシャツとひざ丈ハーフパンツの夏コーデ" },
-    { id: "winter", n: "冬服", cat: "normal", price: 300, fx: ["❄️", "⛄", "✨"], d: "あったかいコートとマフラー" },
-    { id: "jersey", n: "ジャージ", cat: "normal", price: 300, fx: ["⚽", "🏅", "💨"], d: "体育祭の学園ジャージ" },
-    { id: "yukata", n: "浴衣", cat: "special", price: 800, fx: ["🎆", "🏮", "🎐"], d: "夏祭りの浴衣と花火" },
-    { id: "party", n: "パーティー服", cat: "special", price: 800, fx: ["🎉", "🎈", "✨"], d: "学園パーティーのおめかし" },
-    { id: "staruni", n: "星の制服", cat: "special", price: 800, freeLv: 5, fx: ["⭐", "🌟", "💫"], d: "星の紋章つきの特別な制服（仲良し度Lv5で無料）" },
-    { id: "sakura", n: "桜の春コーデ", cat: "season", price: 1500, months: [3, 4, 5], fx: ["🌸", "🌸", "✨"], d: "春だけの限定・桜色のコート" },
-    { id: "tanabata", n: "天の川の甚平", cat: "season", price: 1500, months: [6, 7, 8], fx: ["🎋", "🌠", "✨"], d: "夏だけの限定・七夕の甚平" },
-    { id: "tsukimi", n: "お月見の羽織", cat: "season", price: 1500, months: [9, 10, 11], fx: ["🌕", "🍡", "🍂"], d: "秋だけの限定・月夜の羽織" },
-    { id: "seiya", n: "聖夜のケープ", cat: "season", price: 1500, months: [12, 1, 2], fx: ["❄️", "🎄", "🌟"], d: "冬だけの限定・あたたかいケープ" },
-    { id: "best", n: "星座のマント", cat: "bond", price: 0, freeLv: 10, fx: ["🌌", "💖", "🌟"], d: "最高の相棒だけの特別衣装（仲良し度Lv10）" },
-  ];
-  const CAT_N = { base: "", normal: "ふつうの衣装", special: "特別な衣装", season: "季節限定", bond: "仲良し限定" };
-  const outfitById = (id) => OUTFITS.find((o) => o.id === id) || OUTFITS[0];
 
   // ---------- 保存（state.gk） ----------
   function G() {
@@ -82,10 +61,14 @@
     let g = st.gk;
     if (!g || typeof g !== "object") g = st.gk = {};
     if (!g.coins || typeof g.coins !== "object") g.coins = { e: 0, s: 0 };
-    for (const k of ["owned", "wear", "bond", "rival", "seen"]) if (!g[k] || typeof g[k] !== "object" || Array.isArray(g[k])) g[k] = {};
+    let outfitDirty = false;
+    if ("owned" in g) { delete g.owned; outfitDirty = true; }
+    if ("wear" in g) { delete g.wear; outfitDirty = true; }
+    for (const k of ["bond", "rival", "seen"]) if (!g[k] || typeof g[k] !== "object" || Array.isArray(g[k])) g[k] = {};
     if (!g.login || typeof g.login !== "object") g.login = { last: "", streak: 0, best: 0 };
     g.correct = +g.correct || 0;
     if (g.partner && !byId(g.partner)) g.partner = null;
+    if (outfitDirty) setTimeout(() => { try { A().save(); } catch (e) {} }, 0);
     return g;
   }
   const bal = () => { const g = G(); return Math.max(0, (+g.coins.e || 0) - (+g.coins.s || 0)); };
@@ -98,20 +81,11 @@
   const today = () => A().today();
   const dateOf = (k) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
   const keyOf = (dt) => A().dkey(dt.getTime());
-  const month = () => dateOf(today()).getMonth() + 1;
   function weekKey() { const d = dateOf(today()); const wd = (d.getDay() + 6) % 7; d.setDate(d.getDate() - wd); return keyOf(d); }
   function weekLeft() { const d = dateOf(today()); return 7 - ((d.getDay() + 6) % 7); }
   const userLv = () => { const c = G().correct; return c < 300 ? 0 : c < 1500 ? 1 : 2; };
   const rivalTarget = () => [10, 15, 20][userLv()];
   const rivalRec = () => { const g = G(), k = weekKey(); return (g.rival[k] = g.rival[k] || { best: 0, won: 0 }); };
-  function owned(cid, oid) {
-    const o = outfitById(oid);
-    if (o.id === "base") return true;
-    if (o.freeLv && lvOf(cid) >= o.freeLv) return true;
-    return (G().owned[cid] || []).includes(oid);
-  }
-  const wearing = (cid) => { const w = G().wear[cid]; return w && owned(cid, w) ? w : "base"; };
-  const inSeason = (o) => !o.months || o.months.includes(month());
   const nick = () => String((S().settings || {}).nick || "").trim();
   function fill(c, t, extra) {
     return String(t).replace(/\{y\}/g, c.you(nick())).replace(/\{d\}/g, (extra && extra.d) || G().login.streak || 1).replace(/\{c\}/g, (extra && extra.c) || 0).replace(/\{t\}/g, rivalTarget());
@@ -157,14 +131,18 @@
     const src = lookFaceSrc(c.id, lv || lookLv());
     return '<span class="gk-face ' + (cls || "") + '" style="width:' + size + "px;height:" + size + "px;--gc:" + c.color + '"><img src="' + src + '" alt="' + esc(c.name) + '" loading="lazy" decoding="async"></span>';
   }
-  function fxSpans(o, n) { let h = '<span class="gk-fx" aria-hidden="true">'; for (let i = 0; i < n; i++) h += '<i style="--i:' + i + ";--x:" + ((i * 37) % 100) + "%;--d:" + (4 + (i % 4) * 1.3).toFixed(1) + 's">' + o.fx[i % o.fx.length] + "</i>"; return h + "</span>"; }
+  function fxSpans(fx, n) {
+    fx = fx && fx.length ? fx : ["✨"];
+    let h = '<span class="gk-fx" aria-hidden="true">';
+    for (let i = 0; i < n; i++) h += '<i style="--i:' + i + ";--x:" + ((i * 37) % 100) + "%;--d:" + (4 + (i % 4) * 1.3).toFixed(1) + 's">' + fx[i % fx.length] + "</i>";
+    return h + "</span>";
+  }
   function stage(c, opt) {
     opt = opt || {};
-    const oid = opt.outfit || wearing(c.id), o = outfitById(oid), lv = lvOf(c.id), best = lv >= R.maxLv && (oid === "best" || opt.best);
-    const useLook = oid === "base";
-    const src = useLook ? lookSrc(c.id, opt.look || lookLv()) : img(c.id);
-    return '<div class="gk-stage o-' + o.id + (best ? " best" : "") + (useLook ? " look" + (opt.look || lookLv()) : "") + (opt.cls ? " " + opt.cls : "") + '" style="--gc:' + c.color + '">' + '<span class="gk-aura"></span>' + fxSpans(o, opt.fxn || 8) +
-      '<img class="gk-body" src="' + src + '" alt="' + esc(c.name) + '" decoding="async"' + (opt.eager ? "" : ' loading="lazy"') + ">" + (o.id !== "base" ? '<span class="gk-coord">' + esc(o.n) + "</span>" : "") + "</div>";
+    const lv = opt.look || lookLv();
+    const src = lookSrc(c.id, lv);
+    return '<div class="gk-stage look' + lv + (opt.cls ? " " + opt.cls : "") + '" style="--gc:' + c.color + '">' + '<span class="gk-aura"></span>' + fxSpans(["✨"], opt.fxn || 8) +
+      '<img class="gk-body" src="' + src + '" alt="' + esc(c.name) + '" decoding="async"' + (opt.eager ? "" : ' loading="lazy"') + "></div>";
   }
   function hearts(cid, small) {
     const lv = lvOf(cid), p = lvProg(cid);
@@ -198,27 +176,13 @@
   // ---------- 相棒タブ ----------
   function view() {
     const c = partner();
-    if (!c) return '<div class="gk-pv"><p class="muted">相棒をえらぶと、ここで着がえやストーリーが見られるよ。</p><button type="button" class="btn primary block" data-gk="intro">相棒をえらぶ</button></div>';
+    if (!c) return '<div class="gk-pv"><p class="muted">相棒をえらぶと、ここですがたやストーリーが見られるよ。</p><button type="button" class="btn primary block" data-gk="intro">相棒をえらぶ</button></div>';
     const lv = lvOf(c.id);
     let h = '<div class="gk-pv"><section class="gk-card" style="--gc:' + c.color + '"><div class="gk-card-top">' + coinChip() + '<button type="button" class="gk-chip" data-gk="rules">❔ コインのため方</button></div>' +
       '<div class="gk-card-stage">' + stage(c, { eager: true, fxn: 10 }) + "</div>" +
       '<div class="gk-card-info"><div class="gk-name lg"><b>' + esc(c.name) + "</b><small>" + esc(c.kana) + " ・ " + esc(c.roleN) + '</small></div><div class="gk-tag">' + esc(c.tag) + "</div>" + hearts(c.id) + lookBarHtml(c.id) +
       '<div class="gk-say" id="gk-say">「' + esc(line(c, lv >= 2 ? "tap2" : "tap1")) + "」</div>" +
       '<div class="gk-row-btns"><button type="button" class="btn sm ghost" data-gk="talk">💬 話しかける</button>' + (lv >= 3 ? '<button type="button" class="btn sm ghost" data-gk="voice">' + (G().voice === 0 ? "🔇 声：オフ" : "🔊 声：オン") + "</button>" : "") + '<button type="button" class="btn sm ghost" data-gk="prof" data-c="' + c.id + '">📝 プロフィール</button></div></div></section>';
-    // きせかえ
-    h += '<div class="sec">きせかえ <span class="muted small">持っている服はいつでも着がえられるよ</span></div><div class="gk-outfits">';
-    for (const o of OUTFITS) {
-      const have = owned(c.id, o.id), on = wearing(c.id) === o.id, season = o.cat === "season", avail = inSeason(o);
-      if (season && !avail && !have) continue;
-      let st = "";
-      if (on) st = '<span class="gk-ost on">着ている</span>';
-      else if (have) st = '<span class="gk-ost have">着がえる</span>';
-      else if (o.freeLv) st = '<span class="gk-ost lock">Lv' + o.freeLv + "で無料</span>";
-      else st = '<span class="gk-ost buy' + (bal() >= o.price ? "" : " short") + '">🪙 ' + fmtN(o.price) + "</span>";
-      h += '<button type="button" class="gk-oc o-' + o.id + (on ? " on" : "") + (have ? " have" : "") + '" data-gk="' + (have ? "wear" : o.freeLv ? "lockinfo" : "buy") + '" data-o="' + o.id + '">' +
-        '<span class="gk-oc-prev">' + fxSpans(o, 3) + face(46, "", c.id) + "</span><b>" + esc(o.n) + "</b>" + (CAT_N[o.cat] ? '<small class="gk-cat c-' + o.cat + '">' + CAT_N[o.cat] + (season ? " " + o.months.join("・") + "月" : "") + "</small>" : "<small>&nbsp;</small>") + st + "</button>";
-    }
-    h += "</div>";
     h += lookZukan(c.id);
     // ストーリー
     h += '<div class="sec">' + esc(c.call) + "のストーリー</div><div class=\"gk-stories\">";
@@ -249,7 +213,7 @@
   function lookSheet(cid, lv) {
     const c = byId(cid) || partner();
     if (!c || lv < 1 || lv > lookLv()) return;
-    A().openSheet('<div class="gk-looksheet" style="--gc:' + c.color + '">' + stage(c, { eager: true, fxn: 8, outfit: "base", look: lv, cls: "prof" }) +
+    A().openSheet('<div class="gk-looksheet" style="--gc:' + c.color + '">' + stage(c, { eager: true, fxn: 8, look: lv, cls: "prof" }) +
       "<h2>すがた <b>Lv" + lv + "</b></h2><p>" + esc(lookName(c.id, lv)) + "</p></div>", { label: "すがた Lv" + lv });
   }
 
@@ -304,8 +268,7 @@
   }
   function levelUp(c, lv) {
     const un = UNLOCKS.filter((u) => u[0] === lv);
-    if (lv === 5) toastSafe("⭐ 「星の制服」をもらった！");
-    overlay('<div class="gk-lv" style="--gc:' + c.color + '"><div class="gk-lv-h">💖 仲良し度 Lv' + lv + "！</div>" + '<div class="gk-lv-t">' + esc(titleOf(lv)) + "</div>" + stage(c, { eager: true, fxn: 10, best: lv >= 10, outfit: lv >= 10 ? "best" : undefined }) +
+    overlay('<div class="gk-lv" style="--gc:' + c.color + '"><div class="gk-lv-h">💖 仲良し度 Lv' + lv + "！</div>" + '<div class="gk-lv-t">' + esc(titleOf(lv)) + "</div>" + stage(c, { eager: true, fxn: 10 }) +
       '<div class="gk-lv-say">「' + esc(line(c, lv >= 10 ? "best" : "lvup")) + "」</div>" + (un.length ? '<div class="gk-lv-un">' + un.map((u) => "<span>" + u[1] + " " + esc(u[2]) + "</span>").join("") + "</div>" : "") +
       '<button type="button" class="btn primary block" data-gk="ovclose">やったね！</button></div>', "lv");
     try { A().sound("fanfare"); } catch (e) {}
@@ -400,7 +363,7 @@
   function rulesSheet() {
     A().openSheet('<div class="gk-rules"><h2>🪙 コインのため方</h2><ul>' +
       ["正解するたび +" + R.correct, "5問連続で正解 +" + R.c5 + "（ボーナス）", "10問連続で正解 +" + R.c10 + "（ボーナス）", "その日はじめて開いたとき +" + R.daily, "7日連続で開いたとき +" + R.week7, "翔太との週間勝負に勝つ +" + R.rivalWin].map((x) => "<li>" + esc(x) + "</li>").join("") +
-      '</ul><h2>👗 きせかえ</h2><ul><li>ふつうの衣装（私服・夏服・冬服・ジャージ） 300</li><li>特別な衣装（浴衣・パーティー服・星の制服） 800</li><li>季節限定の衣装 1500</li><li>ガチャはなし。ほしい服を選んで交換できるよ</li></ul>' +
+      '</ul>' +
       '<h2>✨ すがた</h2><ul><li>学習の単元を合格すると、カウントが増える</li><li>50 クリアごとに、すがたが 1 段階アップ</li><li>Lv10 は 450 クリア</li></ul>' +
       '<h2>💖 仲良し度</h2><ul><li>相棒といっしょに正解 +' + R.bondCorrect + "</li><li>10問連続で正解 +" + R.bondC10 + "</li><li>" + R.perLv + "ごとにレベルアップ（最高Lv" + R.maxLv + "）</li></ul>" +
       '<h2>🔥 翔太との週間勝負</h2><ul><li>月曜〜日曜の「最高連続正解」で勝負</li><li>今週の目標：連続正解 ' + rivalTarget() + " 問</li><li>勝つと +" + R.rivalWin + " コイン</li></ul></div>", { label: "コインのため方" });
@@ -412,25 +375,6 @@
       '<div class="gk-rv-n"><div><small>今週の最高連続正解</small><b>' + r.best + '</b></div><div><small>翔太の目標</small><b>' + t + '</b></div><div><small>のこり</small><b>' + weekLeft() + "日</b></div></div>" +
       '<span class="gk-rbar lg"><i style="width:' + Math.round(Math.min(1, r.best / t) * 100) + '%"></i></span><p class="small muted">勝つと 🪙 +' + R.rivalWin + "。毎週月曜日に新しい勝負が始まるよ。</p></div>", { label: "週間勝負" });
   }
-  function buySheet(oid) {
-    const c = partner(), o = outfitById(oid), ok = bal() >= o.price;
-    A().openSheet('<div class="gk-buy" style="--gc:' + c.color + '">' + stage(c, { eager: true, fxn: 10, outfit: o.id, cls: "prof" }) + "<h2>" + esc(o.n) + "</h2><p class=\"muted\">" + esc(o.d) + "</p>" +
-      '<div class="gk-buy-p">🪙 ' + fmtN(o.price) + ' <small>（いま ' + fmtN(bal()) + "）</small></div>" +
-      (ok ? '<button type="button" class="btn primary block" data-gk="buyok" data-o="' + o.id + '">交換して着がえる</button>' : '<div class="gk-buy-short">あと 🪙 ' + fmtN(o.price - bal()) + " で交換できるよ。正解してためよう！</div>") + "</div>", { label: o.n });
-  }
-  function buy(oid) {
-    const c = partner(), o = outfitById(oid), g = G();
-    if (!c || owned(c.id, oid) || bal() < o.price || !inSeason(o) || o.freeLv) return false;
-    g.coins.s = (+g.coins.s || 0) + o.price;
-    (g.owned[c.id] = g.owned[c.id] || []).push(oid);
-    g.wear[c.id] = oid; A().save();
-    A().closeSheet(true); A().render();
-    try { A().sound("fanfare"); } catch (e) {}
-    const lnn = pick(["似合ってる？", "どうかな…？", "ありがとう！ 大切にするね。"]);
-    cheer(c, o.n + "、" + lnn, true);
-    return true;
-  }
-
   // ---------- クリック（画面のどこでも data-gk で受ける） ----------
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-gk]"); if (!b) return;
@@ -444,10 +388,7 @@
       say(c, t);
     } else if (act === "talk" && c) { const t = line(c, lvOf(c.id) >= 2 && Math.random() < 0.6 ? "tap2" : "tap1"); const el = document.getElementById("gk-say"); if (el) el.textContent = "「" + t + "」"; say(c, t); }
     else if (act === "voice") { G().voice = G().voice === 0 ? 1 : 0; A().save(); A().render(); }
-    else if (act === "wear" && c) { G().wear[c.id] = b.dataset.o; A().save(); A().render(); try { A().sound("tap"); } catch (x) {} }
-    else if (act === "buy") buySheet(b.dataset.o);
-    else if (act === "buyok") buy(b.dataset.o);
-    else if (act === "lockinfo") toastSafe(b.dataset.need ? "仲良し度 Lv" + b.dataset.need + " で読めるよ" : "仲良し度 Lv" + outfitById(b.dataset.o).freeLv + " でもらえるよ");
+    else if (act === "lockinfo") toastSafe("仲良し度 Lv" + b.dataset.need + " で読めるよ");
     else if (act === "story") storySheet(+b.dataset.ch);
     else if (act === "prof") profSheet(b.dataset.c);
     else if (act === "pick") { A().closeSheet(true); setPartner(b.dataset.c); }
@@ -487,9 +428,9 @@
     };
     checking = true; setTimeout(go, 450);
   }
-  // 古い「なかま（もりっこ等）」の称号やきせかえの解放：仲良し度の最高レベルで決める
+  // 古い「なかま（もりっこ等）」の称号：仲良し度の最高レベルで決める
   function maxRank() { const lv = Math.max(1, ...CHARS.map((c) => lvOf(c.id))); return lv >= 10 ? 6 : lv >= 9 ? 5 : lv >= 7 ? 4 : lv >= 5 ? 3 : lv >= 3 ? 2 : lv >= 2 ? 1 : 0; }
 
-  window.HMGK = { CHARS, OUTFITS, R, TITLES, LOOK, G, bal, partner, lvOf, bondOf, titleOf, skyLv, rivalTarget, rivalRec, weekKey, owned, wearing, inSeason,
-    passedSections, lookLv, lookName, lookProg, homeHero, view, face, onAnswer, sumLine, afterRender, intro, greet, maxRank, buy, setPartner: (id) => setPartner(id), closeOverlay };
+  window.HMGK = { CHARS, R, TITLES, LOOK, G, bal, partner, lvOf, bondOf, titleOf, skyLv, rivalTarget, rivalRec, weekKey,
+    passedSections, lookLv, lookName, lookProg, homeHero, view, face, onAnswer, sumLine, afterRender, intro, greet, maxRank, setPartner: (id) => setPartner(id), closeOverlay };
 })();

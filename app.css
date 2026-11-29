@@ -1087,7 +1087,7 @@ html.rmotion .mode-sel, html.rmotion .ms-slot { animation: none; }
 .upd-go { border: 0; border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 800; color: #1b1640; background: linear-gradient(135deg, #ffd54a, #ff9f1c); cursor: pointer; }
 @keyframes updIn { from { opacity: 0; transform: translate(-50%, 20px); } }
 
-/* ===== v1.1.0 ほしの学園：相棒・学園の空・きせかえ ===== */
+/* ===== v1.1.0 ほしの学園：相棒・学園の空・すがた ===== */
 .gk-hero { position: relative; height: 468px; margin: -6px -16px 12px; overflow: hidden; border-radius: 0 0 28px 28px; background: linear-gradient(180deg, #0b0a2a 0%, #1d1b5e 55%, #3b2f7f 100%); color: #fff; isolation: isolate; box-shadow: 0 12px 30px rgba(20,16,70,.28); }
 .gk-hero.sky3, .gk-hero.sky4 { background: linear-gradient(180deg, #0e0d36 0%, #26237a 55%, #4a3b98 100%); }
 .gk-hero.sky5, .gk-hero.sky6 { background: linear-gradient(180deg, #121048 0%, #2f2c92 52%, #5d4bb0 100%); }
@@ -1123,24 +1123,6 @@ html.rmotion .mode-sel, html.rmotion .ms-slot { animation: none; }
 .gk-fx { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
 .gk-fx i { position: absolute; left: var(--x); bottom: -10%; font-style: normal; font-size: 18px; opacity: 0; animation: gkFloat var(--d) ease-in infinite; animation-delay: calc(var(--i) * .7s); }
 @keyframes gkFloat { 0% { transform: translateY(0) rotate(0); opacity: 0; } 15% { opacity: .95; } 100% { transform: translateY(-420px) rotate(160deg); opacity: 0; } }
-.o-winter .gk-fx i, .o-sakura .gk-fx i, .o-seiya .gk-fx i, .o-tsukimi .gk-fx i { bottom: auto; top: -10%; animation-name: gkFall; }
-@keyframes gkFall { 0% { transform: translateY(0) rotate(0); opacity: 0; } 15% { opacity: .95; } 100% { transform: translateY(420px) rotate(200deg); opacity: 0; } }
-.gk-coord { position: absolute; z-index: 4; left: 50%; bottom: 2px; transform: translateX(-50%); white-space: nowrap; font-size: 11.5px; font-weight: 800; padding: 3px 10px; border-radius: 999px; color: #fff; background: linear-gradient(135deg, var(--gc), color-mix(in srgb, var(--gc) 55%, #000)); box-shadow: 0 3px 10px rgba(0,0,0,.25); }
-/* 衣装ごとのステージ（背景・光・舞うもの） */
-.gk-stage.o-casual .gk-aura { background: radial-gradient(circle, rgba(255,214,165,.75), transparent 68%); }
-.gk-stage.o-summer .gk-aura { background: radial-gradient(circle, rgba(255,236,153,.9), rgba(116,192,252,.35) 45%, transparent 70%); }
-.gk-stage.o-winter .gk-aura { background: radial-gradient(circle, rgba(208,235,255,.9), rgba(165,216,255,.3) 45%, transparent 70%); }
-.gk-stage.o-jersey .gk-aura { background: radial-gradient(circle, rgba(140,233,154,.8), transparent 68%); }
-.gk-stage.o-yukata .gk-aura { background: radial-gradient(circle, rgba(255,135,135,.75), rgba(255,212,59,.3) 45%, transparent 70%); }
-.gk-stage.o-party .gk-aura { background: conic-gradient(from 0deg, rgba(255,95,162,.55), rgba(255,212,59,.55), rgba(34,211,238,.55), rgba(255,95,162,.55)); filter: blur(18px); animation: gkSpin 8s linear infinite; }
-@keyframes gkSpin { to { transform: translateX(-50%) rotate(360deg); } }
-.gk-stage.o-staruni .gk-aura { background: radial-gradient(circle, rgba(255,224,102,.9), rgba(151,117,250,.4) 45%, transparent 70%); }
-.gk-stage.o-sakura .gk-aura { background: radial-gradient(circle, rgba(255,186,210,.95), transparent 68%); }
-.gk-stage.o-tanabata .gk-aura { background: radial-gradient(circle, rgba(177,151,252,.9), rgba(102,217,232,.35) 45%, transparent 70%); }
-.gk-stage.o-tsukimi .gk-aura { background: radial-gradient(circle, rgba(255,236,170,.95), rgba(255,169,77,.3) 45%, transparent 70%); }
-.gk-stage.o-seiya .gk-aura { background: radial-gradient(circle, rgba(255,255,255,.9), rgba(255,107,107,.3) 45%, transparent 70%); }
-.gk-stage.o-best .gk-aura, .gk-stage.best .gk-aura { background: conic-gradient(from 0deg, #ffd43b, #ff8cc6, #b197fc, #74c0fc, #ffd43b); filter: blur(16px); opacity: .85; animation: gkSpin 6s linear infinite; }
-.gk-stage.best .gk-body { filter: drop-shadow(0 0 12px rgba(255,224,102,.9)) drop-shadow(0 6px 14px rgba(0,0,0,.35)); }
 .gk-plate { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; padding: 10px 14px 12px; background: linear-gradient(180deg, transparent, rgba(10,8,40,.78) 40%); display: flex; flex-direction: column; gap: 4px; }
 .gk-name b { font-size: 18px; font-weight: 900; letter-spacing: .02em; } .gk-name small { margin-left: 8px; font-size: 12px; opacity: .85; }
 .gk-name.lg b { font-size: 22px; } .gk-name.lg small { display: block; margin: 2px 0 0; }
@@ -1169,20 +1151,6 @@ html.rmotion .mode-sel, html.rmotion .ms-slot { animation: none; }
 .gk-tag { display: inline-block; margin: 6px 0 8px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; color: var(--gc); background: color-mix(in srgb, var(--gc) 14%, #fff); }
 .gk-say { margin: 10px 0; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--gc) 9%, #fff); border: 1px solid color-mix(in srgb, var(--gc) 22%, #fff); font-weight: 700; line-height: 1.6; color: #2b2a52; }
 .gk-row-btns { display: flex; flex-wrap: wrap; gap: 8px; }
-.gk-outfits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.gk-oc { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px 10px; border: 2px solid transparent; border-radius: 18px; background: #fff; box-shadow: 0 4px 14px rgba(40,30,110,.08); text-align: center; color: #23224a; transition: transform .15s; }
-.gk-oc:active { transform: scale(.96); } .gk-oc.on { border-color: #7950f2; box-shadow: 0 0 0 3px rgba(121,80,242,.18), 0 6px 16px rgba(121,80,242,.2); }
-.gk-oc b { font-size: 13px; } .gk-oc small { font-size: 10.5px; color: var(--muted); }
-.gk-oc-prev { position: relative; width: 100%; height: 66px; display: grid; place-items: center; border-radius: 14px; overflow: hidden; background: linear-gradient(160deg, #1f1b5c, #3d3496); }
-.gk-oc-prev .gk-fx i { font-size: 13px; }
-.gk-oc.o-summer .gk-oc-prev { background: linear-gradient(160deg, #4dabf7, #ffe066); } .gk-oc.o-winter .gk-oc-prev { background: linear-gradient(160deg, #a5d8ff, #e7f5ff); }
-.gk-oc.o-jersey .gk-oc-prev { background: linear-gradient(160deg, #51cf66, #2b8a3e); } .gk-oc.o-yukata .gk-oc-prev { background: linear-gradient(160deg, #2b2a6b, #e8590c); }
-.gk-oc.o-party .gk-oc-prev { background: linear-gradient(160deg, #f783ac, #ffd43b); } .gk-oc.o-staruni .gk-oc-prev { background: linear-gradient(160deg, #3b2f7f, #ffd43b); }
-.gk-oc.o-casual .gk-oc-prev { background: linear-gradient(160deg, #ffc078, #e599f7); } .gk-oc.o-sakura .gk-oc-prev { background: linear-gradient(160deg, #ffdeeb, #f783ac); }
-.gk-oc.o-tanabata .gk-oc-prev { background: linear-gradient(160deg, #1b1a55, #66d9e8); } .gk-oc.o-tsukimi .gk-oc-prev { background: linear-gradient(160deg, #1b1a55, #ffa94d); }
-.gk-oc.o-seiya .gk-oc-prev { background: linear-gradient(160deg, #c92a2a, #f8f9fa); } .gk-oc.o-best .gk-oc-prev { background: conic-gradient(from 30deg, #ffd43b, #ff8cc6, #b197fc, #74c0fc, #ffd43b); }
-.gk-ost { font-size: 11.5px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
-.gk-ost.on { background: #7950f2; color: #fff; } .gk-ost.have { background: #f3f0ff; color: #7048e8; } .gk-ost.buy { background: #fff3bf; color: #8f5b00; } .gk-ost.buy.short { opacity: .7; } .gk-ost.lock { background: #f1f3f5; color: #868e96; }
 .gk-cat.c-special { color: #d6336c !important; } .gk-cat.c-season { color: #e8590c !important; } .gk-cat.c-bond { color: #7048e8 !important; }
 .gk-stories { display: grid; gap: 8px; }
 .gk-st { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 0; border-radius: 16px; background: #fff; text-align: left; box-shadow: 0 4px 14px rgba(40,30,110,.08); color: #23224a; }
@@ -1194,11 +1162,10 @@ html.rmotion .mode-sel, html.rmotion .ms-slot { animation: none; }
 .gk-pc { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border: 2px solid transparent; border-radius: 18px; background: #fff; box-shadow: 0 4px 14px rgba(40,30,110,.08); color: #23224a; }
 .gk-pc.on { border-color: var(--gc); } .gk-pc b { font-size: 11.5px; line-height: 1.25; } .gk-pc small { font-size: 9.5px; color: var(--muted); } .gk-pc-lv { font-size: 10px; font-weight: 800; color: #e64980; }
 /* シート */
-.gk-prof, .gk-buy, .gk-rv { color: #23224a; } .gk-prof p { line-height: 1.7; margin: 8px 0; }
+.gk-prof, .gk-rv { color: #23224a; } .gk-prof p { line-height: 1.7; margin: 8px 0; }
 .gk-stage.prof { height: 280px; margin: -6px -8px 10px; border-radius: 20px; background: radial-gradient(120% 90% at 50% 100%, color-mix(in srgb, var(--gc) 45%, #2a2470) 0%, #17134a 60%, #0c0a2c 100%); padding-top: 18px; overflow: hidden; }
 .gk-now { text-align: center; padding: 12px; border-radius: 14px; background: #f3f0ff; color: #7048e8; font-weight: 800; }
-.gk-buy h2, .gk-rv h2 { margin: 6px 0 4px; } .gk-buy-p { font-size: 22px; font-weight: 900; margin: 10px 0; } .gk-buy-p small { font-size: 13px; color: var(--muted); font-weight: 700; }
-.gk-buy-short { padding: 12px; border-radius: 14px; background: #fff9db; color: #8f5b00; font-weight: 700; text-align: center; }
+.gk-rv h2 { margin: 6px 0 4px; }
 .gk-story { color: #23224a; } .gk-story-h { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; } .gk-story-h small { display: block; color: var(--muted); font-size: 12px; } .gk-story-h b { font-size: 18px; }
 .gk-story p { line-height: 1.95; margin: 10px 0; font-size: 15.5px; opacity: 0; animation: gkFadeUp .6s ease forwards; animation-delay: calc(var(--k) * .45s + .15s); }
 @keyframes gkFadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -1272,7 +1239,7 @@ html.rmotion .mode-sel, html.rmotion .ms-slot { animation: none; }
 .gk-looksheet h2 b { font-weight: 800; }
 .gk-looksheet p { margin: 4px 0 0; font-size: 15px; }
 
-@media (min-width: 700px) { .gk-hero { height: 510px; margin-left: 0; margin-right: 0; border-radius: 28px; } .gk-stand { height: 392px; width: 40%; right: 8%; bottom: 108px; } .gk-bub { width: 38%; left: 6%; top: 90px; font-size: 16px; } .gk-outfits { grid-template-columns: repeat(4, 1fr); } .gk-card-stage { height: 420px; } }
+@media (min-width: 700px) { .gk-hero { height: 510px; margin-left: 0; margin-right: 0; border-radius: 28px; } .gk-stand { height: 392px; width: 40%; right: 8%; bottom: 108px; } .gk-bub { width: 38%; left: 6%; top: 90px; font-size: 16px; } .gk-card-stage { height: 420px; } }
 @media (prefers-reduced-motion: reduce) { .gk-body, .gk-aura, .gk-fx i, .gk-hearts i.on, .gk-shoot, .gk-sky .tw { animation: none !important; } }
 
 /* v1.1.2 漢字練習のステップ名：字の列は2行目に小さく */
@@ -1352,8 +1319,6 @@ html.rmotion .mode-sel, html.rmotion .ms-slot { animation: none; }
 
 /* v1.4.0 カラーテスト・漢字50問、第2回の小さな直し */
 .mode-card small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; max-height: 2.8em; }
-.gk-outfits { margin-bottom: 22px; position: relative; z-index: 1; }
-.gk-ost { white-space: nowrap; position: relative; z-index: 2; }
 .gk-zukan { position: relative; z-index: 0; }
 .gk-zk small { min-height: 2.5em; display: flex; align-items: flex-start; justify-content: center; overflow-wrap: anywhere; line-height: 1.25; }
 
