@@ -103,7 +103,7 @@ try:
         seed()
         dismiss()
         ver = E("HM_APP.version")
-        ok("VERSION が 1.15.8", ver == "1.15.8", ver)
+        ok("VERSION が 1.15.9", ver == "1.15.9", ver)
         ok("ガチャ回数が残っている（再現用）", E("HM_APP.pullsLeft()") >= 1, E("HM_APP.pullsLeft()"))
         ok("ホームにテスト入口がある", pg.locator('[data-act="mode-kj"]').count() == 1 and pg.locator('[data-act="mode-color"]').count() == 1 and pg.locator('[data-act="mode-exam"]').count() == 1)
 
@@ -199,6 +199,45 @@ try:
             pg.wait_for_timeout(400)
         nq = pg.locator(".ct-q").count()
         ok("小学生の問題用紙が開く（おもて10問）", pg.locator(".ct-sheet").count() >= 1 and nq == 10, nq)
+        close_quiz()
+
+        # ---- カラーテスト 英語（v1.15.9）----
+        go_home()
+        tap('[data-act="mode-color"]')
+        tap('[data-act="ct-g"][data-g="3"]')
+        pg.wait_for_timeout(250)
+        ok("小3に英語がある", pg.locator('[data-act="ct-s"][data-s="en"]').count() == 1)
+        tap('[data-act="ct-s"][data-s="en"]')
+        pg.wait_for_timeout(250)
+        en_n = pg.locator('[data-act="ct-start"]').count()
+        ok("小3英語の単元がある", en_n == 10, en_n)
+        tap('[data-act="ct-start"]')
+        pg.wait_for_timeout(400)
+        cover = pg.locator(".ct-cover").inner_text() if pg.locator(".ct-cover").count() else ""
+        ok("小3英語のカラーテスト表紙が開く", "小3" in cover and "英語" in cover, cover[:160])
+        if pg.locator('[data-ct="open"]').count():
+            tap('[data-ct="open"]')
+            pg.wait_for_timeout(400)
+        opts = pg.locator(".ct-opt").count()
+        stem = pg.locator(".ct-pass, .ct-pic").count()
+        ok("英語の問題用紙に本文と選択肢がある", pg.locator(".ct-sheet").count() >= 1 and opts >= 4 and stem >= 1, f"opts={opts} stem={stem} q={pg.locator('.ct-q').count()}")
+        close_quiz()
+
+        go_home()
+        tap('[data-act="mode-color"]')
+        tap('[data-act="ct-g"][data-g="7"]')
+        pg.wait_for_timeout(200)
+        if pg.locator('[data-act="ct-s"][data-s="en"]').count():
+            tap('[data-act="ct-s"][data-s="en"]')
+            pg.wait_for_timeout(200)
+        ok("中1英語の単元がある", pg.locator('[data-act="ct-start"]').count() >= 10, pg.locator('[data-act="ct-start"]').count())
+        tap('[data-act="ct-start"]')
+        pg.wait_for_timeout(400)
+        ok("中1英語のカラーテスト表紙が開く", pg.locator(".ct-cover").count() >= 1 and "英語" in pg.locator(".ct-cover").inner_text(), pg.locator(".ct-cover").inner_text()[:120] if pg.locator(".ct-cover").count() else "no")
+        if pg.locator('[data-ct="open"]').count():
+            tap('[data-ct="open"]')
+            pg.wait_for_timeout(400)
+        ok("中1英語の問題用紙が開く", pg.locator(".ct-sheet").count() >= 1 and pg.locator(".ct-opt").count() >= 4, pg.locator(".ct-opt").count())
         close_quiz()
 
         # ---- 定期テスト（模試・中間期末） ----

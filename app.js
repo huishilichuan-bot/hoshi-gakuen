@@ -8,7 +8,7 @@
     const fs = Math.max(9, Math.min(11, 76 / w)), sx = Math.min(1, 76 / (w * fs));
     return ' style="font-size:' + fs.toFixed(1) + 'px' + (sx < 0.99 ? ';--sx:' + sx.toFixed(3) : '') + '"';
   }
-  const VERSION = "1.15.8";
+  const VERSION = "1.15.9";
   // 記録はプロフィールごとに分けて保存：ゲスト＝"hoshigakuen"、アカウント＝"hoshigakuen:u:<uid>"（ログアウトで消す）
   const GUEST_KEY = "hoshigakuen";
   let KEY = GUEST_KEY;
@@ -1112,7 +1112,7 @@
   const COLOR_GRADES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
   const colorGrade = () => { const g = prepGrade(); return (g >= 1 && g <= 9) ? g : 7; };
   const colorSkipUnit = (n) => /漢字を書こう/.test(n || "");
-  const colorSubjOk = (id, g) => gradesOf(id).includes(g) && id !== "en";
+  const colorSubjOk = (id, g) => gradesOf(id).includes(g);
   function colorUnits(s, g) {
     return ((S()[s] || {})[g] || []).map((u, ui) => ({ s, g, ui, un: u.n, rec: unitRecord(s, g, ui), ct: colorRec(s, g, u.n) }))
       .filter((x) => x.rec && !colorSkipUnit(x.un));
@@ -1123,9 +1123,28 @@
   }
   function paperable(q) {
     if (!q || q.listen || q.t === "kanji" || q.t === "ord" || q.t === "match" || q.t === "pair" || q.t === "tap" || q.t === "sp") return false;
-    return q.t === "ch" || q.t === "tf" || q.t === "num" || !q.t;
+    return q.t === "ch" || q.t === "tf" || q.t === "num" || q.t === "mc" || !q.t;
   }
-  function colorQKey(q) { return String(q && q.q != null ? q.q : "") + "|" + String(q && q.a != null ? q.a : ""); }
+  function colorQKey(q) {
+    const stem = (q && q.passage && q.passage.text) || (q && q.text) || (q && Array.isArray(q.dlg) ? q.dlg.map((l) => (l || []).join(":")).join("|") : "") || (q && q.au) || (q && q.pic) || "";
+    return String(stem) + "||" + String(q && q.q != null ? q.q : "") + "|" + String(q && q.a != null ? q.a : "");
+  }
+  function colorStemHtml(q) {
+    let h = "";
+    if (q.passage && q.passage.text) {
+      const P = q.passage, paras = String(P.text).split(/\n\n/);
+      h += '<div class="ct-pass">';
+      if (P.title) h += '<div class="ct-pass-h">' + esc(P.title) + "</div>";
+      h += paras.map((x) => "<p>" + esc(x).replace(/\n/g, "<br>") + "</p>").join("");
+      h += "</div>";
+    } else if (Array.isArray(q.dlg) && q.dlg.length) {
+      h += '<div class="ct-pass ct-dlg">' + q.dlg.map((l) => "<p><b>" + esc((l && l[0]) || "") + "</b> " + esc((l && l[1]) || "") + "</p>").join("") + "</div>";
+    } else if (q.text) h += '<div class="ct-pass" lang="en">' + esc(q.text) + "</div>";
+    else if (q.au && typeof q.au === "string") h += '<div class="ct-pass" lang="en">' + esc(q.au) + "</div>";
+    if (q.pic) h += '<div class="ct-pic">' + esc(q.pic) + "</div>";
+    h += '<div class="ct-qp">' + fracHtml(q.q || "") + "</div>";
+    return h;
+  }
   function collectColorQs(s, g, ui) {
     const want = CT_OMOTE_N + CT_URA_N;
     let pool = (collectScopeQuestions([{ s, g, ui }], 120) || []).filter(paperable);
@@ -1164,7 +1183,7 @@
   }
   function gradeColorGiven(q, given) {
     if (given == null || given === "") return { ok: false, empty: true };
-    if (q.t === "ch" || q.t === "tf") return { ok: given === q.a };
+    if (q.t === "ch" || q.t === "tf" || q.t === "mc") return { ok: String(given) === String(q.a) };
     const j = judgeNum(given, q.a);
     if (j.empty) return { ok: false, empty: true };
     return { ok: !!(j.ok || j.reduce) };
@@ -1225,8 +1244,8 @@
     list.forEach((q, i) => {
       const idx = start + i, given = ct.ans[idx], res = ct.graded ? gradeColorGiven(q, given) : null;
       h += '<div class="ct-q' + (res ? (res.ok ? " ok" : " ng") : "") + '"><div class="ct-qn"><span class="ct-no">' + (idx + 1) + '</span><span class="ct-pt">' + q.pts + "点</span></div>";
-      h += '<div class="ct-qp">' + qPrompt(q) + "</div>";
-      if (q.t === "ch" || q.t === "tf") {
+      h += colorStemHtml(q);
+      if (q.t === "ch" || q.t === "tf" || q.t === "mc") {
         const opts = q.opts || (q.t === "tf" ? ["〇", "×"] : [q.a].concat(q.o || []));
         h += '<div class="ct-opts">';
         opts.forEach((o) => {
