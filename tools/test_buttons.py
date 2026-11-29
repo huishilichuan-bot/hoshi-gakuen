@@ -103,7 +103,7 @@ try:
         seed()
         dismiss()
         ver = E("HM_APP.version")
-        ok("VERSION が 1.12.2", ver == "1.12.2", ver)
+        ok("VERSION が 1.13.0", ver == "1.13.0", ver)
         ok("ガチャ回数が残っている（再現用）", E("HM_APP.pullsLeft()") >= 1, E("HM_APP.pullsLeft()"))
         ok("ホームにテスト入口がある", pg.locator('[data-act="mode-kj"]').count() == 1 and pg.locator('[data-act="mode-color"]').count() == 1 and pg.locator('[data-act="mode-exam"]').count() == 1)
 
@@ -315,7 +315,7 @@ try:
   });
   return out;
 }"""
-        ITEM_GAMES = {"racing": "C / L", "kart": "C / L", "bikerace": "C / L", "rally": "C / L", "boatrace": "C / L", "jetski": "C / L", "snowboard": "C / L", "sledrace": "C / L", "spacerace": "C / L", "highway": "X / K", "starfighter": "C / L", "arena": "C / L"}
+        ITEM_GAMES = {"racing": "C / L", "bikerace": "C / L", "rally": "C / L", "boatrace": "C / L", "jetski": "C / L", "snowboard": "C / L", "sledrace": "C / L", "spacerace": "C / L", "highway": "X / K", "starfighter": "C / L", "arena": "C / L"}
         pg.set_viewport_size({"width": 393, "height": 852})
         for gid, want in ITEM_GAMES.items():
             E("id => { GF.closeLayer(); if (id === 'arena') GFGames.openArena('normal'); else GCGames.open[id]('normal'); }", gid)

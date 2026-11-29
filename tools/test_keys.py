@@ -41,7 +41,14 @@ with sync_playwright() as p:
         ok(f"{gid}: 2秒で消える", not s2.get("intro") and not s2.get("paused"), s2)
         pg.wait_for_timeout(700 if kind not in ("race", "g3d") else 3600)
         res = None
-        if kind == "race":
+        if kind == "race" and gid == "kart":
+            pg.keyboard.down("ArrowRight"); pg.wait_for_timeout(150); r = pg.evaluate("__R3D.keys.right"); pg.keyboard.up("ArrowRight")
+            pg.keyboard.down("ArrowUp"); pg.wait_for_timeout(100); u = pg.evaluate("__R3D.keys.up"); pg.keyboard.up("ArrowUp")
+            pg.keyboard.down("ArrowDown"); pg.wait_for_timeout(100); dn = pg.evaluate("__R3D.keys.down"); pg.keyboard.up("ArrowDown")
+            pg.keyboard.down("k"); pg.wait_for_timeout(100); kk = pg.evaluate("Object.values(__R3D.keys).reduce((a, b) => a + b, 0)"); pg.keyboard.up("k")
+            res = r == 1 and u == 1 and dn == 1 and kk == 0
+            ok(f"{gid}: ↑↓←→ が届く・K（ドリフト）はなし", res, [r, u, dn, kk])
+        elif kind == "race":
             pg.keyboard.down("ArrowRight"); pg.wait_for_timeout(150)
             r = pg.evaluate("__R3D.keys.right"); pg.keyboard.up("ArrowRight")
             pg.keyboard.down("k"); pg.wait_for_timeout(100); d = pg.evaluate("__R3D.keys.drift"); pg.keyboard.up("k")
@@ -95,7 +102,7 @@ with sync_playwright() as p:
             ok(f"{gid}: P で一時停止・もう一度で再開", sp1["pause"] and sp1["paused"] and t1 == t2 and not sp2["pause"] and not sp2["paused"], [sp1["pause"], t1, t2, sp2["pause"]])
         if gid in ("kart", "starfighter", "tennis"):
             lb = pg.evaluate("[...document.querySelectorAll('[data-kbd]')].map((b) => b.dataset.kbd)")
-            ok(f"{gid}: ボタンの下にキー表示", len(lb) >= 3 and ("Z / J" in lb or "X / K" in lb), lb)
+            ok(f"{gid}: ボタンの下にキー表示", len(lb) >= 3 and ("Z / J" in lb or "X / K" in lb or (gid == "kart" and "R" in lb and "↑ / W" in lb)), lb)
         ok(f"{gid}: エラーなし", len(errs) == e0, errs[e0:e0 + 2])
     pg.evaluate("GF.closeLayer()")
     print("kinds", kinds)

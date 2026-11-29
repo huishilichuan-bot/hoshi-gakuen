@@ -34,7 +34,7 @@
   const RACE = (act, item) => ({ kind: "race", rows: [R("↑ / W", "アクセル"), R("↓ / S", "ブレーキ"), R(LBL.lr, "ハンドル（画面の右へ）"), R(LBL.b, act)].concat(item ? [R(LBL.c, "アイテム")] : []), touch: "◀ ▶ でハンドル・すすむ／とまる・右のボタン" });
   const C = {
     // 3D レース
-    highway: RACE("ニトロ", false), racing: RACE("ドリフト（はなすとミニターボ）", true), kart: RACE("ドリフト（はなすとミニターボ）", true),
+    highway: RACE("ニトロ", false), racing: RACE("ドリフト（はなすとミニターボ）", true), kart: { kind: "race", rows: [R("↑ / W", "アクセル"), R("↓ / S", "ブレーキ・バック"), R(LBL.lr, "ハンドル（画面の右へ）"), R("R", "リスタート")], touch: "▲ アクセル・▼ ブレーキ・◀ ▶ ハンドル・↺ リスタート" },
     bikerace: RACE("ドリフト（はなすとミニターボ）", true), rally: RACE("ドリフト（はなすとミニターボ）", true), boatrace: RACE("ターン（はなすとミニターボ）", true),
     jetski: RACE("ドリフト（はなすとミニターボ）", true), skirace: RACE("クラウチ（前かがみ）", false), snowboard: RACE("カービング", true),
     sledrace: RACE("かけ声（スパート）", true), spacerace: RACE("ドリフト（はなすとミニターボ）", true), horserace: RACE("ムチ（スパート）", false), cycling: RACE("ダンシング（スパート）", false),

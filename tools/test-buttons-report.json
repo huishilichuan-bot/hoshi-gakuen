@@ -1,11 +1,11 @@
 {
- "passed": 87,
- "total": 87,
+ "passed": 85,
+ "total": 85,
  "results": [
   [
-   "VERSION が 1.12.2",
+   "VERSION が 1.13.0",
    true,
-   "1.12.2"
+   "1.13.0"
   ],
   [
    "ガチャ回数が残っている（再現用）",
@@ -319,16 +319,6 @@
   ],
   [
    "racing: そのボタンの下にキー名「C / L」が出ている（切れていない）",
-   true,
-   "[{'t': 'アイテム', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn item', 'id': ''}]"
-  ],
-  [
-   "kart: アイテム/必殺/ボム/ニトロのボタンを検出",
-   true,
-   "[{'t': 'アイテム', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn item', 'id': ''}]"
-  ],
-  [
-   "kart: そのボタンの下にキー名「C / L」が出ている（切れていない）",
    true,
    "[{'t': 'アイテム', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn item', 'id': ''}]"
   ],

@@ -5,7 +5,7 @@ import sys, json, os
 from playwright.sync_api import sync_playwright
 NOAUTH = ("window.__HM_NO_GK = true; window.__HK_NO_INTRO = true; Object.defineProperty(window, 'HM_FIREBASE', { configurable: true, get() { return { enabled: false }; }, set() {} }); try{localStorage.setItem('hoshigakuen:consent',JSON.stringify({v:'2026-11-21',t:1}))}catch(e){} try{localStorage.setItem('hoshigakuen-auth-seen','1')}catch(e){}")
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:18473/"
-RACES = os.environ.get("ONLY", "highway,racing,kart,bikerace,rally,boatrace,jetski,skirace,snowboard,sledrace,spacerace,horserace,cycling").split(",")
+RACES = os.environ.get("ONLY", "highway,racing,bikerace,rally,boatrace,jetski,skirace,snowboard,sledrace,spacerace,horserace,cycling").split(",")
 SECS = 12
 DRV = """([mode, dk, secs]) => new Promise((res) => {
   const s = window.__R3D, me = s.me; const send = (t, k) => window.dispatchEvent(new KeyboardEvent(t, { key: k, bubbles: true }));
