@@ -54,6 +54,27 @@
     [2, "💬", "新しいセリフ"], [3, "🔊", "声で話してくれる"], [4, "📖", "ストーリー 第1話"],
     [7, "📖", "ストーリー 第2話"], [10, "📖", "ストーリー 第3話"], [10, "😊", "最高の笑顔"],
   ];
+  const GIFTS = [
+    { id: "candy", n: "キャンディ", price: 50, bond: 4 },
+    { id: "cookie", n: "クッキー", price: 100, bond: 8 },
+    { id: "wagashi", n: "和菓子", price: 200, bond: 18 },
+    { id: "flower", n: "一輪の花", price: 350, bond: 32 },
+    { id: "cake", n: "ショートケーキ", price: 550, bond: 50 },
+    { id: "bouquet", n: "花束", price: 800, bond: 72 },
+    { id: "star", n: "星の贈り物", price: 1100, bond: 90 },
+  ];
+  const giftById = (id) => GIFTS.find((g) => g.id === id) || null;
+  const giftSrc = (id) => "./img/gk/gift/" + id + ".webp";
+  const GIFT_THANKS = {
+    himuro: { candy: "ふうん。悪くないな。", cookie: "クッキーか。いただいておこう。", wagashi: "和菓子…気がきくね。", flower: "花、か。机に飾らせてもらうよ。", cake: "ショートケーキまで。…ありがとう。", bouquet: "花束まで用意したのか。大切にする。", star: "星の贈り物、か。……大事にしよう。ありがとう。" },
+    hinata: { candy: "キャンディだねぇ。ふふっ、ありがとう。", cookie: "クッキー、うれしいねぇ。", wagashi: "和菓子なんて、気がきくねぇ。ふふっ。", flower: "きれいな花だねぇ。大切にするよ。", cake: "ケーキまで…ふふっ、うれしいねぇ。", bouquet: "花束だなんて。ふふっ、幸せだねぇ。", star: "星の贈り物…きれいだねぇ。本当に、ありがとう。" },
+    ren: { candy: "…サンキュー。", cookie: "クッキーか。…もらう。", wagashi: "…わりと、好きだ。", flower: "花、か。……悪くない。", cake: "こんなのまで。…ありがとう。", bouquet: "……なるほど。大事にする。", star: "星、みたいだな。……大切にする。ありがとう。" },
+    mirai: { candy: "キャンディだよっ！ えへへ、ありがとう！", cookie: "クッキーきたっ！ うれしいっ！", wagashi: "和菓子だよっ！ えへへ、大事に食べるね！", flower: "お花だ！ きれいだよっ！", cake: "ケーキまでっ！ えへへ、最高だよっ！", bouquet: "花束っ！？ うれしくてとびそうだよっ！", star: "星の贈り物っ！ すごくきれいだよっ！ 大切にするねっ、ありがとう！" },
+    shota: { candy: "キャンディっすか！ ありがとうございます！", cookie: "クッキーっす！ いただきます、先輩！", wagashi: "和菓子っすね！ うれしすぎっす！", flower: "花、っすか…！ 大事にしますっす！", cake: "ケーキまでっすか！ 最高っす、先輩！", bouquet: "花束っすか！？ ありがとうございます、先輩！", star: "星の贈り物っすか…！ 大切にしますっす！ ありがとう、先輩！" },
+    shiori: { candy: "キャンディ、なのですね。ありがとうございます。", cookie: "クッキー…おいしそう。ありがとうございます。", wagashi: "和菓子、きれいですね。大切にいただきます。", flower: "お花…きれいです。大切にしますね。", cake: "ショートケーキまで…とても、うれしいです。", bouquet: "花束なんて…ありがとうございます。大切にします。", star: "星の贈り物、ですか。輝いていて、きれいです。大切にします。" },
+    rika: { candy: "キャンディね。悪くないわ。", cookie: "クッキーか。まあ、いただくわ。", wagashi: "和菓子…気がきくじゃない。", flower: "花をくれるのね。机に飾っておくわ。", cake: "ケーキまで用意するなんて。……まあ、いただくわ。ありがとう。", bouquet: "花束まで。……悪くないわね。ありがとう。", star: "星の贈り物……気がきくじゃない。大事にするわ。" },
+    yosuke: { candy: "キャンディか！ いいな、ありがとう！", cookie: "クッキー、いいぞ！ うれしいな！", wagashi: "和菓子か！ いい趣味だな、ありがとう！", flower: "花、いいな！ 大事にするよ！", cake: "ショートケーキまで！ いいぞ、うれしいな！", bouquet: "花束まで！ いいぞ、うれしいな！ ありがとう！", star: "星の贈り物か！ きれいだな。大事にするよ、ありがとう！" },
+  };
 
   // ---------- 保存（state.gk） ----------
   function G() {
@@ -68,6 +89,7 @@
     if (!g.login || typeof g.login !== "object") g.login = { last: "", streak: 0, best: 0 };
     g.correct = +g.correct || 0;
     if (g.partner && !byId(g.partner)) g.partner = null;
+    if (g.gift != null && (typeof g.gift !== "object" || Array.isArray(g.gift))) g.gift = {};
     if (outfitDirty) setTimeout(() => { try { A().save(); } catch (e) {} }, 0);
     return g;
   }
@@ -91,6 +113,85 @@
     return String(t).replace(/\{y\}/g, c.you(nick())).replace(/\{d\}/g, (extra && extra.d) || G().login.streak || 1).replace(/\{c\}/g, (extra && extra.c) || 0).replace(/\{t\}/g, rivalTarget());
   }
   const line = (c, k, extra) => { const a = c.L[k]; return a ? fill(c, Array.isArray(a) ? pick(a) : a, extra) : ""; };
+
+  const giftThanks = (c, o) => {
+    const row = (GIFT_THANKS[c.id] || {});
+    return row[o.id] || (o.n + "、ありがとう。");
+  };
+  const giftGivenToday = () => { const g = G().gift; return !!(g && g.day === today()); };
+  function canGive(gid) {
+    const o = giftById(gid), c = partner();
+    if (!o || !c) return false;
+    if (lvOf(c.id) >= R.maxLv) return false;
+    if (giftGivenToday()) return false;
+    if (bal() < o.price) return false;
+    return true;
+  }
+  let giftSel = null;
+  function giftListSheet(sel) {
+    const c = partner(); if (!c) return;
+    if (sel) giftSel = sel;
+    const o = giftById(giftSel), lvMax = lvOf(c.id) >= R.maxLv, done = giftGivenToday();
+    let h = '<div class="gk-gifts" style="--gc:' + c.color + '"><h2>プレゼント</h2>';
+    if (lvMax) h += '<p class="gk-gifts-note">もう最高の相棒だよ</p>';
+    else if (done) h += '<p class="gk-gifts-note">今日はありがとう。また明日ね</p>';
+    else h += '<p class="gk-gifts-note muted">気に入ったものを選んで、あげよう</p>';
+    h += '<div class="gk-gilist">';
+    for (const gft of GIFTS) {
+      const on = giftSel === gft.id;
+      h += '<button type="button" class="gk-gi' + (on ? " on" : "") + '" data-gk="giftpick" data-g="' + gft.id + '">' +
+        '<img src="' + giftSrc(gft.id) + '" alt="' + esc(gft.n) + '" width="72" height="72">' +
+        '<span class="grow"><b>' + esc(gft.n) + '</b><small>仲良し度 +' + gft.bond + "</small></span>" +
+        '<em>🪙 ' + fmtN(gft.price) + "</em></button>";
+    }
+    h += "</div>";
+    if (o && !lvMax && !done) {
+      const short = bal() < o.price;
+      h += '<div class="gk-gi-bar">' +
+        '<img src="' + giftSrc(o.id) + '" alt="">' +
+        "<div class=\"grow\"><b>" + esc(o.n) + "</b><small>🪙 " + fmtN(o.price) + " ・ 仲良し度 +" + o.bond + "</small></div>" +
+        (short
+          ? '<span class="gk-gi-wait">あと 🪙 ' + fmtN(o.price - bal()) + "</span>"
+          : '<button type="button" class="btn primary" data-gk="giftgive" data-g="' + o.id + '">あげる</button>') +
+        "</div>";
+    }
+    h += "</div>";
+    A().openSheet(h, { label: "プレゼント" });
+  }
+  function giftThanksOverlay(c, o, thanks, newLv) {
+    const star = o.id === "star";
+    const un = newLv ? UNLOCKS.filter((u) => u[0] === newLv) : [];
+    let spark = "";
+    const n = star ? 16 : 8;
+    for (let i = 0; i < n; i++) spark += '<i style="--i:' + i + ";--x:" + ((i * 37) % 100) + '%"></i>';
+    overlay('<div class="gk-thx' + (star ? " star" : "") + (newLv ? " up" : "") + '" style="--gc:' + c.color + '">' +
+      '<div class="gk-thx-sp" aria-hidden="true">' + spark + "</div>" +
+      '<img class="gk-thx-icon" src="' + giftSrc(o.id) + '" alt="' + esc(o.n) + '">' +
+      "<h2>" + esc(o.n) + "を渡した</h2>" +
+      '<div class="gk-thx-bond">仲良し度 <b>+' + o.bond + "</b>" + (newLv ? "　💖 Lv" + newLv + " " + esc(titleOf(newLv)) : "") + "</div>" +
+      stage(c, { eager: true, fxn: star ? 14 : 8, cls: "prof" }) +
+      '<div class="gk-lv-say">「' + esc(thanks) + "」</div>" +
+      (un.length ? '<div class="gk-lv-un">' + un.map((u) => "<span>" + u[1] + " " + esc(u[2]) + "</span>").join("") + "</div>" : "") +
+      '<button type="button" class="btn primary block" data-gk="ovclose">うれしいな</button></div>', star ? "gift star" : "gift");
+    try { A().sound(star || newLv ? "fanfare" : "soft"); A().haptic(star ? [20, 30, 50] : 16); } catch (e) {}
+    say(c, thanks);
+  }
+  function giveGift(gid) {
+    const o = giftById(gid), c = partner();
+    if (!canGive(gid)) return false;
+    const g = G(), lv0 = lvOf(c.id);
+    g.coins.s = (+g.coins.s || 0) + o.price;
+    g.bond[c.id] = bondOf(c.id) + o.bond;
+    g.gift = { day: today(), id: o.id };
+    A().save();
+    A().closeSheet(true);
+    A().render();
+    const lv = lvOf(c.id);
+    giftThanksOverlay(c, o, giftThanks(c, o), lv > lv0 ? lv : 0);
+    const el = document.getElementById("gk-say");
+    if (el) el.textContent = "「" + giftThanks(c, o) + "」";
+    return true;
+  }
 
   // 学園の空：正解するほど星が増えて明るくなる
   const SKY_AT = [0, 10, 30, 60, 100, 160, 250, 400, 600, 900];
@@ -180,6 +281,7 @@
     const lv = lvOf(c.id);
     let h = '<div class="gk-pv"><section class="gk-card" style="--gc:' + c.color + '"><div class="gk-card-top">' + coinChip() + '<button type="button" class="gk-chip" data-gk="rules">❔ コインのため方</button></div>' +
       '<div class="gk-card-stage">' + stage(c, { eager: true, fxn: 10 }) + "</div>" +
+      '<div class="gk-gift-launch"><button type="button" class="btn primary block" data-gk="gifts">🎁 プレゼント</button></div>' +
       '<div class="gk-card-info"><div class="gk-name lg"><b>' + esc(c.name) + "</b><small>" + esc(c.kana) + " ・ " + esc(c.roleN) + '</small></div><div class="gk-tag">' + esc(c.tag) + "</div>" + hearts(c.id) + lookBarHtml(c.id) +
       '<div class="gk-say" id="gk-say">「' + esc(line(c, lv >= 2 ? "tap2" : "tap1")) + "」</div>" +
       '<div class="gk-row-btns"><button type="button" class="btn sm ghost" data-gk="talk">💬 話しかける</button>' + (lv >= 3 ? '<button type="button" class="btn sm ghost" data-gk="voice">' + (G().voice === 0 ? "🔇 声：オフ" : "🔊 声：オン") + "</button>" : "") + '<button type="button" class="btn sm ghost" data-gk="prof" data-c="' + c.id + '">📝 プロフィール</button></div></div></section>';
@@ -366,6 +468,7 @@
       '</ul>' +
       '<h2>✨ すがた</h2><ul><li>学習の単元を合格すると、カウントが増える</li><li>50 クリアごとに、すがたが 1 段階アップ</li><li>Lv10 は 450 クリア</li></ul>' +
       '<h2>💖 仲良し度</h2><ul><li>相棒といっしょに正解 +' + R.bondCorrect + "</li><li>10問連続で正解 +" + R.bondC10 + "</li><li>" + R.perLv + "ごとにレベルアップ（最高Lv" + R.maxLv + "）</li></ul>" +
+      '<h2>🎁 プレゼント</h2><ul><li>ためたコインで、相棒にプレゼントを渡せるよ</li><li>1日に1つ。高いものほど、仲良し度が次のレベルに近づくよ</li></ul>' +
       '<h2>🔥 翔太との週間勝負</h2><ul><li>月曜〜日曜の「最高連続正解」で勝負</li><li>今週の目標：連続正解 ' + rivalTarget() + " 問</li><li>勝つと +" + R.rivalWin + " コイン</li></ul></div>", { label: "コインのため方" });
   }
   function rivalSheet() {
@@ -395,6 +498,9 @@
     else if (act === "look") lookSheet(b.dataset.c, +b.dataset.lv);
     else if (act === "looklock") toastSafe("Lv" + b.dataset.lv + " は " + ((+b.dataset.lv - 1) * LOOK.per) + " クリアで");
     else if (act === "rules") rulesSheet();
+    else if (act === "gifts" && c) { giftSel = null; giftListSheet(); try { A().sound("tap"); } catch (x) {} }
+    else if (act === "giftpick" && c) { giftListSheet(b.dataset.g); try { A().sound("tap"); } catch (x) {} }
+    else if (act === "giftgive" && c) giveGift(b.dataset.g);
     else if (act === "rival") rivalSheet();
     else if (act === "intro") intro();
     else if (act === "in-next") { introStep++; drawIntro(); try { A().sound("tap"); } catch (x) {} }
@@ -431,6 +537,7 @@
   // 古い「なかま（もりっこ等）」の称号：仲良し度の最高レベルで決める
   function maxRank() { const lv = Math.max(1, ...CHARS.map((c) => lvOf(c.id))); return lv >= 10 ? 6 : lv >= 9 ? 5 : lv >= 7 ? 4 : lv >= 5 ? 3 : lv >= 3 ? 2 : lv >= 2 ? 1 : 0; }
 
-  window.HMGK = { CHARS, R, TITLES, LOOK, G, bal, partner, lvOf, bondOf, titleOf, skyLv, rivalTarget, rivalRec, weekKey,
-    passedSections, lookLv, lookName, lookProg, homeHero, view, face, onAnswer, sumLine, afterRender, intro, greet, maxRank, setPartner: (id) => setPartner(id), closeOverlay };
+  window.HMGK = { CHARS, R, TITLES, LOOK, GIFTS, G, bal, partner, lvOf, bondOf, titleOf, skyLv, rivalTarget, rivalRec, weekKey,
+    passedSections, lookLv, lookName, lookProg, homeHero, view, face, onAnswer, sumLine, afterRender, intro, greet, maxRank, setPartner: (id) => setPartner(id), closeOverlay,
+    giftGivenToday, canGive, giveGift };
 })();

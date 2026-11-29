@@ -103,7 +103,7 @@ try:
         seed()
         dismiss()
         ver = E("HM_APP.version")
-        ok("VERSION が 1.15.6", ver == "1.15.6", ver)
+        ok("VERSION が 1.15.7", ver == "1.15.7", ver)
         ok("ガチャ回数が残っている（再現用）", E("HM_APP.pullsLeft()") >= 1, E("HM_APP.pullsLeft()"))
         ok("ホームにテスト入口がある", pg.locator('[data-act="mode-kj"]').count() == 1 and pg.locator('[data-act="mode-color"]').count() == 1 and pg.locator('[data-act="mode-exam"]').count() == 1)
 
@@ -324,6 +324,137 @@ try:
             ok(f"{gid}: アイテム/必殺/ボム/ニトロのボタンを検出", len(bs) >= 1, bs)
             ok(f"{gid}: そのボタンの下にキー名「{want}」が出ている（切れていない）", len(bs) >= 1 and all(b["ok"] for b in bs) and any(b["kbd"] == want for b in bs), bs)
         E("GF.closeLayer()")
+
+        # ---- プレゼント v1.15.7 ----
+        def close_gk_ui():
+            E("""() => {
+              try { HMGK.closeOverlay(true); } catch (e) {}
+              const ov = document.getElementById('gk-ov'); if (ov) ov.remove();
+              try { HM_APP.closeSheet(true); } catch (e) {
+                document.querySelectorAll('.sheet,.scrim').forEach((n) => n.remove());
+              }
+            }""")
+            pg.wait_for_timeout(150)
+
+        def setup_gift(coins=2000, bond=10, gift=None, partner="ren"):
+            E("""(opt) => {
+              try { HM_APP.setClockOffset(0); } catch (e) {}
+              const st = HM_APP.exportState();
+              st.partner = opt.partner;
+              st.gk = st.gk || {};
+              st.gk.partner = opt.partner;
+              st.gk.coins = { e: opt.coins, s: 0 };
+              st.gk.bond = Object.assign({}, st.gk.bond || {});
+              st.gk.bond[opt.partner] = opt.bond;
+              st.gk.login = Object.assign({}, st.gk.login || {}, { last: HM_APP.today() });
+              if (opt.gift == null) delete st.gk.gift;
+              else st.gk.gift = opt.gift;
+              HM_APP.importState(st);
+              try { HMGK.closeOverlay(true); } catch (e) {}
+              const ov = document.getElementById('gk-ov'); if (ov) ov.remove();
+              try { HM_APP.closeSheet(true); } catch (e) {}
+              HM_APP.setTab('gacha');
+            }""", {"coins": coins, "bond": bond, "gift": gift, "partner": partner})
+            close_gk_ui()
+            E("HM_APP.setTab('gacha')")
+            pg.wait_for_timeout(300)
+
+        setup_gift(2000, 10)
+        ok("パートナー画面にプレゼントボタンがある", pg.locator('[data-gk="gifts"]').count() >= 1, pg.inner_text(".gk-pv")[:80] if pg.locator(".gk-pv").count() else "no .gk-pv")
+        tap('[data-gk="gifts"]')
+        pg.wait_for_timeout(300)
+        sheet = pg.locator(".gk-gifts, .sheet").first
+        stxt = ""
+        try:
+            stxt = pg.locator(".gk-gifts").inner_text(timeout=2000)
+        except Exception as e:
+            stxt = "NO_SHEET " + str(e)
+        ok("ギフトリストが開く（7つ・価格つき）",
+           pg.locator('[data-gk="giftpick"]').count() == 7
+           and "キャンディ" in stxt and "50" in stxt
+           and "クッキー" in stxt and "100" in stxt
+           and "和菓子" in stxt and "200" in stxt
+           and "一輪の花" in stxt and "350" in stxt
+           and "ショートケーキ" in stxt and "550" in stxt
+           and "花束" in stxt and "800" in stxt
+           and "星の贈り物" in stxt and "1,100" in stxt,
+           stxt[:240])
+        tap('[data-gk="giftpick"][data-g="candy"]')
+        ok("選んだあとあげるボタンが出る（2タップ）", pg.locator('[data-gk="giftgive"]').count() == 1, pg.locator(".gk-gi-bar").inner_text() if pg.locator(".gk-gi-bar").count() else "no bar")
+        tap('[data-gk="giftgive"]')
+        pg.wait_for_timeout(400)
+        after = E("""() => ({ bal: HMGK.bal(), bond: HMGK.bondOf('ren'), day: (HMGK.G().gift || {}).day, today: HM_APP.today(), given: HMGK.giftGivenToday(), thx: !!document.querySelector('.gk-thx'), line: (document.querySelector('.gk-lv-say') || {}).textContent || '' })""")
+        ok("あげるとうれしいオーバーレイが出る", after["thx"] and "サンキュー" in after["line"], after)
+        ok("コインが減り仲良し度が増える（キャンディ 50/+4）", after["bal"] == 1950 and after["bond"] == 14, after)
+        ok("同じ日のフラグが立つ", after["given"] and after["day"] == after["today"], after)
+        close_gk_ui()
+        E("HM_APP.setTab('gacha')")
+        pg.wait_for_timeout(200)
+        tap('[data-gk="gifts"]')
+        pg.wait_for_timeout(250)
+        same = pg.locator(".gk-gifts").inner_text() if pg.locator(".gk-gifts").count() else ""
+        ok("同じ日は2回目をあげられない", pg.locator('[data-gk="giftgive"]').count() == 0 and "今日はありがとう" in same, same[:160])
+        close_gk_ui()
+
+        setup_gift(2000, 900)
+        tap('[data-gk="gifts"]')
+        pg.wait_for_timeout(250)
+        lv10 = pg.locator(".gk-gifts").inner_text() if pg.locator(".gk-gifts").count() else ""
+        ok("仲良し度Lv10ではあげられない", pg.locator('[data-gk="giftgive"]').count() == 0 and "もう最高の相棒だよ" in lv10, lv10[:160])
+        close_gk_ui()
+
+        setup_gift(100, 10)
+        tap('[data-gk="gifts"]')
+        tap('[data-gk="giftpick"][data-g="star"]')
+        pg.wait_for_timeout(200)
+        short = pg.locator(".gk-gifts").inner_text() if pg.locator(".gk-gifts").count() else ""
+        ok("コイン不足のときはあとNと出し、あげられない", pg.locator('[data-gk="giftgive"]').count() == 0 and "あと" in short and "1,000" in short, short[-200:])
+        close_gk_ui()
+
+        # 翌日（時差なしの +1日）。ログインボーナスが乗らないよう先に日付を合わせておく
+        setup_gift(2000, 10, gift={"day": E("HM_APP.today()"), "id": "candy"})
+        E("""() => {
+          const nxt = HM_APP.dkey(Date.now() + 86400000);
+          const st = HM_APP.exportState();
+          st.gk.login = Object.assign({}, st.gk.login || {}, { last: nxt });
+          HM_APP.importState(st);
+          HM_APP.setClockOffset(86400000);
+          try { HMGK.closeOverlay(true); } catch (e) {}
+        }""")
+        close_gk_ui()
+        E("HM_APP.setTab('gacha')")
+        pg.wait_for_timeout(250)
+        ok("翌日はまだあげていない", E("HMGK.giftGivenToday()") is False, E("() => ({today: HM_APP.today(), gift: HMGK.G().gift, given: HMGK.giftGivenToday()})"))
+        tap('[data-gk="gifts"]')
+        tap('[data-gk="giftpick"][data-g="cookie"]')
+        ok("翌日はまたあげられる", pg.locator('[data-gk="giftgive"]').count() == 1)
+        tap('[data-gk="giftgive"]')
+        pg.wait_for_timeout(400)
+        nxtg = E("""() => ({ bal: HMGK.bal(), bond: HMGK.bondOf('ren'), given: HMGK.giftGivenToday(), id: (HMGK.G().gift || {}).id, thx: !!document.querySelector('.gk-thx') })""")
+        ok("翌日のプレゼントでコインと仲良し度が変わる（クッキー 100/+8）", nxtg["bal"] == 1900 and nxtg["bond"] == 18 and nxtg["given"] and nxtg["id"] == "cookie" and nxtg["thx"], nxtg)
+        close_gk_ui()
+        E("HM_APP.setClockOffset(0)")
+
+        setup_gift(2000, 10)
+        tap('[data-gk="gifts"]')
+        tap('[data-gk="giftpick"][data-g="star"]')
+        tap('[data-gk="giftgive"]')
+        pg.wait_for_timeout(500)
+        star = E("""() => ({ thx: !!document.querySelector('.gk-thx.star'), bond: HMGK.bondOf('ren'), bal: HMGK.bal(), line: (document.querySelector('.gk-lv-say') || {}).textContent || '' })""")
+        ok("星の贈り物は大きな演出と +90", star["thx"] and star["bond"] == 100 and star["bal"] == 900 and "星" in star["line"], star)
+        close_gk_ui()
+        E("HM_APP.setClockOffset(0)")
+
+        mer = E("""() => {
+          const a = { coins:{e:10,s:0}, bond:{}, gift:{ day:'2026-11-28', id:'candy' } };
+          const b = { coins:{e:20,s:5}, bond:{ren:3}, gift:{ day:'2026-11-29', id:'star' } };
+          const m1 = HMMerge.mergeGK(a, b, true);
+          const m2 = HMMerge.mergeGK(b, a, false);
+          const m3 = HMMerge.mergeGK({ coins:{e:1,s:0}, bond:{} }, { coins:{e:2,s:0}, bond:{}, gift:{ day:'2026-11-29', id:'cookie' } }, true);
+          return { d1: (m1.gift||{}).day, i1: (m1.gift||{}).id, d2: (m2.gift||{}).day, i3: (m3.gift||{}).id, e: m1.coins.e, s: m1.coins.s };
+        }""")
+        ok("クラウドマージは新しい日付のギフトを残す", mer["d1"] == "2026-11-29" and mer["i1"] == "star" and mer["d2"] == "2026-11-29" and mer["i3"] == "cookie" and mer["e"] == 20 and mer["s"] == 5, mer)
+        ok("SCHEMA は 1 のまま", E("HM_APP.exportState().schema") == 1, E("HM_APP.exportState().schema"))
 
         js_err = [e for e in errors if "Failed to load" not in e and "net::" not in e]
         ok("ページ全体でJSエラーなし", not js_err, js_err[:5])

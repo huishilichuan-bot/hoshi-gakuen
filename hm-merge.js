@@ -114,6 +114,12 @@
     out.login = String(lx.last || "") >= String(ly.last || "") ? Object.assign({}, lx) : Object.assign({}, ly);
     out.login.best = max(lx.best, ly.best);
     out.partner = nw.partner || od.partner || null;
+    const gx = obj(x.gift), gy = obj(y.gift);
+    const dx = String(gx.day || ""), dy = String(gy.day || "");
+    if (dx || dy) {
+      const pick = (dx > dy) ? gx : (dy > dx) ? gy : obj(nw.gift).day ? nw.gift : (gx.day ? gx : gy);
+      out.gift = Object.assign({}, pick);
+    } else delete out.gift;
     return out;
   }
   // まだ何もしていない端末（はじめて開いただけ）の記録か
