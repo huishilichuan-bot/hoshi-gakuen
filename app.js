@@ -8,7 +8,7 @@
     const fs = Math.max(9, Math.min(11, 76 / w)), sx = Math.min(1, 76 / (w * fs));
     return ' style="font-size:' + fs.toFixed(1) + 'px' + (sx < 0.99 ? ';--sx:' + sx.toFixed(3) : '') + '"';
   }
-  const VERSION = "1.15.7";
+  const VERSION = "1.15.8";
   // 記録はプロフィールごとに分けて保存：ゲスト＝"hoshigakuen"、アカウント＝"hoshigakuen:u:<uid>"（ログアウトで消す）
   const GUEST_KEY = "hoshigakuen";
   let KEY = GUEST_KEY;
@@ -1109,21 +1109,33 @@
   }
   function colorKey(s, g, un) { return s + "|" + g + "|" + un; }
   function colorRec(s, g, un) { const all = (state.colorTests = state.colorTests && typeof state.colorTests === "object" ? state.colorTests : {}); return all[colorKey(s, g, un)] || null; }
-  function jhsUnits(s, g) { return ((S()[s] || {})[g] || []).map((u, ui) => ({ s, g, ui, un: u.n, rec: unitRecord(s, g, ui), ct: colorRec(s, g, u.n) })).filter((x) => x.rec); }
+  const COLOR_GRADES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const colorGrade = () => { const g = prepGrade(); return (g >= 1 && g <= 9) ? g : 7; };
+  const colorSkipUnit = (n) => /漢字を書こう/.test(n || "");
+  const colorSubjOk = (id, g) => gradesOf(id).includes(g) && id !== "en";
+  function colorUnits(s, g) {
+    return ((S()[s] || {})[g] || []).map((u, ui) => ({ s, g, ui, un: u.n, rec: unitRecord(s, g, ui), ct: colorRec(s, g, u.n) }))
+      .filter((x) => x.rec && !colorSkipUnit(x.un));
+  }
+  function colorUnitOpen(s, g, ui) {
+    const u = ((S()[s] || {})[g] || [])[ui];
+    return !!(u && colorSubjOk(s, g) && !colorSkipUnit(u.n));
+  }
   function paperable(q) {
     if (!q || q.listen || q.t === "kanji" || q.t === "ord" || q.t === "match" || q.t === "pair" || q.t === "tap" || q.t === "sp") return false;
     return q.t === "ch" || q.t === "tf" || q.t === "num" || !q.t;
   }
+  function colorQKey(q) { return String(q && q.q != null ? q.q : "") + "|" + String(q && q.a != null ? q.a : ""); }
   function collectColorQs(s, g, ui) {
     const want = CT_OMOTE_N + CT_URA_N;
     let pool = (collectScopeQuestions([{ s, g, ui }], 120) || []).filter(paperable);
-    const seen = new Set(pool.map((q) => q.q + "|" + q.a));
+    const seen = new Set(pool.map(colorQKey));
     if (pool.length < want) {
       const us = (S()[s] || {})[g] || [];
       for (let i = 0; i < us.length && pool.length < want * 2; i++) {
-        if (i === ui) continue;
+        if (i === ui || colorSkipUnit(us[i] && us[i].n)) continue;
         (collectScopeQuestions([{ s, g, ui: i }], 40) || []).filter(paperable).forEach((q) => {
-          const k = q.q + "|" + q.a; if (seen.has(k)) return; seen.add(k); pool.push(q);
+          const k = colorQKey(q); if (seen.has(k)) return; seen.add(k); pool.push(q);
         });
       }
     }
@@ -1131,7 +1143,7 @@
     const out = [];
     const used = new Set();
     for (let i = 0; i < pool.length && out.length < want; i++) {
-      const k = String(pool[i].q).slice(0, 80);
+      const k = colorQKey(pool[i]);
       if (used.has(k)) continue; used.add(k); out.push(pool[i]);
     }
     return out;
@@ -1159,14 +1171,15 @@
   }
 
   function viewColorHome() {
-    const g0 = prepGrade() >= 7 ? prepGrade() : 7;
+    const g0 = colorGrade();
     const top = modeNav[modeNav.length - 1] || {};
-    const g = top.g || g0, s = top.s || "math";
-    let h = '<p class="lead">中学の単元を、小学校のカラーテストみたいな 100 点満点でやってみよう。おもて 10 問（各 5 点）とうら 5 問（各 10 点）。</p>';
-    h += '<div class="chips wrap">' + [7, 8, 9].map((x) => '<button type="button" class="chip' + (x === g ? " on" : "") + '" data-act="ct-g" data-g="' + x + '">' + gradeName(x) + "</button>").join("") + "</div>";
-    const subjs = SUBJ.filter((x) => x.id !== "life" && gradesOf(x.id).includes(g));
+    let g = top.g || g0, s = top.s || "math";
+    if (!colorSubjOk(s, g)) { const f = SUBJ.find((x) => colorSubjOk(x.id, g)); if (f) s = f.id; }
+    let h = '<p class="lead">小1から中3までの単元を、100点満点のカラーテストでやってみよう。おもて 10 問（各 5 点）とうら 5 問（各 10 点）。</p>';
+    h += '<div class="chips wrap">' + COLOR_GRADES.map((x) => '<button type="button" class="chip' + (x === g ? " on" : "") + '" data-act="ct-g" data-g="' + x + '">' + gradeName(x) + "</button>").join("") + "</div>";
+    const subjs = SUBJ.filter((x) => colorSubjOk(x.id, g));
     h += '<div class="chips wrap">' + subjs.map((x) => '<button type="button" class="chip' + (x.id === s ? " on" : "") + '" data-act="ct-s" data-s="' + x.id + '">' + esc(subjName(x.id, g)) + "</button>").join("") + "</div>";
-    const list = jhsUnits(s, g);
+    const list = colorUnits(s, g);
     if (!list.length) h += '<p class="lead soft">この教科・学年の単元はないよ。</p>';
     else h += '<div class="list">' + list.map((r) => {
       const sc = r.ct ? '<span class="umark ' + markOf(r.ct.best) + '">' + r.ct.best + "点</span>" : '<span class="umark none">まだ</span>';
@@ -1176,7 +1189,7 @@
   }
 
   function startColorTest(s, g, ui) {
-    const u = ((S()[s] || {})[g] || [])[ui]; if (!u) { toast("単元が見つからないよ"); return; }
+    const u = ((S()[s] || {})[g] || [])[ui]; if (!u || !colorUnitOpen(s, g, ui)) { toast("単元が見つからないよ"); return; }
     const raw = collectColorQs(s, g, ui);
     if (raw.length < 6) { toast("この単元では、まだテスト用の問題が足りないよ"); return; }
     const pack = assignColorPts(raw);
@@ -1588,10 +1601,9 @@
   }
 
   function colorCardSub() {
-    const g = prepGrade() >= 7 ? prepGrade() : 7;
     const recs = Object.values(state.colorTests || {});
-    if (recs.length) { const b = recs.slice().sort((a, b) => (b.t || 0) - (a.t || 0))[0]; return "ベスト " + Math.max.apply(null, recs.map((r) => r.best || 0)) + "点"; }
-    return "中学の単元　100点満点";
+    if (recs.length) { return "ベスト " + Math.max.apply(null, recs.map((r) => r.best || 0)) + "点"; }
+    return "小1〜中3　100点満点";
   }
   function kjCardSub() {
     const g = kjGrade(), b = kjBestAny(g);
@@ -1617,7 +1629,7 @@
     }
     if (top.v === "units") {
       const us = S()[top.s][top.g];
-      return { title: subjName(top.s, top.g) + " " + gradeName(top.g), html: '<div class="units-page"><p class="lead">単元をえらぼう</p>' + markLegend() + '<div class="list">' + us.map((u, ui) => { const r = unitStats(top.s, top.g, ui); const mk = unitRecord(top.s, top.g, ui); const ct = top.g >= 7 ? colorRec(top.s, top.g, u.n) : null; return '<button type="button" class="row-btn unit-row" data-unit="' + ui + '"><span class="un">' + (ui + 1) + '</span><span class="grow"><b>' + esc(u.n) + '</b><span class="small muted">' + r.total + "ステップ ・ 合格 " + r.done + (ct ? " ・ テスト " + ct.best + "点" : "") + "</span>" + bar(r.done, r.total) + "</span>" + markLabel(mk.mark, mk.pct) + "</button>"; }).join("") + "</div></div>" };
+      return { title: subjName(top.s, top.g) + " " + gradeName(top.g), html: '<div class="units-page"><p class="lead">単元をえらぼう</p>' + markLegend() + '<div class="list">' + us.map((u, ui) => { const r = unitStats(top.s, top.g, ui); const mk = unitRecord(top.s, top.g, ui); const ct = colorUnitOpen(top.s, top.g, ui) ? colorRec(top.s, top.g, u.n) : null; return '<button type="button" class="row-btn unit-row" data-unit="' + ui + '"><span class="un">' + (ui + 1) + '</span><span class="grow"><b>' + esc(u.n) + '</b><span class="small muted">' + r.total + "ステップ ・ 合格 " + r.done + (ct ? " ・ テスト " + ct.best + "点" : "") + "</span>" + bar(r.done, r.total) + "</span>" + markLabel(mk.mark, mk.pct) + "</button>"; }).join("") + "</div></div>" };
     }
     if (top.v === "steps") {
       const u = S()[top.s][top.g][top.u], tk = dayRec(today()).steps, sb = subjById(top.s);
@@ -1634,7 +1646,7 @@
       const [bx, by] = pos(n);
       h += '<button type="button" class="map-node boss ' + (won ? "won " : "") + (allDone ? "cur" : "") + '" data-boss="1" style="left:' + bx + "%;top:" + by + 'px"><span class="mn-c">' + bossSvg(bossLook(top.s, top.g, top.u), 58) + (won ? '<i class="mn-crown">👑</i>' : "") + '</span><span class="mn-l"><b>ボスバトル</b><small>' + (won ? "クリア！ もう一度も OK" : "単元のまとめ問題") + "</small></span></button>";
       h += "</div>";
-      if (top.g >= 7) {
+      if (colorUnitOpen(top.s, top.g, top.u)) {
         const ct = colorRec(top.s, top.g, u.n);
         h += '<button type="button" class="box-card ct-enter" data-act="ct-start" data-s="' + top.s + '" data-g="' + top.g + '" data-ui="' + top.u + '"><span class="bx-i">🖍️</span><span class="grow"><b>カラーテスト（100点満点）</b><small>' + (ct ? "ベスト " + ct.best + " 点 " + markIcon(markOf(ct.best)) : "おもて 10問・うら 5問") + "</small></span><span class=\"go\">▶</span></button>";
       }
@@ -2667,7 +2679,7 @@
       else if (a === "td-kind") { readDraftInputs(); if (testDraft) testDraft.kind = ac.dataset.kind; render(); }
       else if (a === "td-exam-g") { readDraftInputs(); if (testDraft) testDraft.examG = +ac.dataset.g; render(); }
       else if (a === "td-preset") applyPresetToDraft();
-      else if (a === "ct-g") { const cur = modeNav[modeNav.length - 1]; if (cur && cur.v === "color") { cur.g = +ac.dataset.g; const gs = gradesOf(cur.s || "math"); if (!gs.includes(cur.g)) { const f = SUBJ.find((x) => x.id !== "life" && gradesOf(x.id).includes(cur.g)); if (f) cur.s = f.id; } render(); } }
+      else if (a === "ct-g") { const cur = modeNav[modeNav.length - 1]; if (cur && cur.v === "color") { cur.g = +ac.dataset.g; if (!colorSubjOk(cur.s || "math", cur.g)) { const f = SUBJ.find((x) => colorSubjOk(x.id, cur.g)); if (f) cur.s = f.id; } render(); } }
       else if (a === "ct-s") { const cur = modeNav[modeNav.length - 1]; if (cur && cur.v === "color") { cur.s = ac.dataset.s; render(); } }
       else if (a === "ct-start") { startColorTest(ac.dataset.s, +ac.dataset.g, +ac.dataset.ui); }
       else if (a === "kj-g") { const cur = modeNav[modeNav.length - 1]; if (cur && cur.v === "kj") { cur.g = ac.dataset.g === "M" ? "M" : +ac.dataset.g; render(); } }

@@ -103,7 +103,7 @@ try:
         seed()
         dismiss()
         ver = E("HM_APP.version")
-        ok("VERSION が 1.15.7", ver == "1.15.7", ver)
+        ok("VERSION が 1.15.8", ver == "1.15.8", ver)
         ok("ガチャ回数が残っている（再現用）", E("HM_APP.pullsLeft()") >= 1, E("HM_APP.pullsLeft()"))
         ok("ホームにテスト入口がある", pg.locator('[data-act="mode-kj"]').count() == 1 and pg.locator('[data-act="mode-color"]').count() == 1 and pg.locator('[data-act="mode-exam"]').count() == 1)
 
@@ -143,7 +143,8 @@ try:
         go_home()
         tap('[data-act="mode-color"]')
         no_gacha("カラーテストの入口")
-        ok("カラーテストの学年チップがある", pg.locator('[data-act="ct-g"]').count() >= 3)
+        ok("カラーテストの学年チップが 小1〜中3", pg.locator('[data-act="ct-g"]').count() == 9
+           and all(pg.locator(f'[data-act="ct-g"][data-g="{g}"]').count() == 1 for g in range(1, 10)))
         tap('[data-act="ct-g"][data-g="7"]')
         no_gacha("カラーテストの学年チップ")
         started = False
@@ -161,6 +162,43 @@ try:
         ok("カラーテストの表紙が開く", started)
         if started:
             pg.screenshot(path=os.path.join(SHOT, "color.png"))
+        close_quiz()
+
+        # ---- カラーテスト 小1〜小6（v1.15.8）----
+        go_home()
+        tap('[data-act="mode-color"]')
+        tap('[data-act="ct-g"][data-g="1"]')
+        pg.wait_for_timeout(250)
+        home1 = pg.locator("#main").inner_text()
+        ok("小1のリードが全学年向け", "小1から中3" in home1 and "中学の単元を、小学校のカラーテストみたいな" not in home1, home1[:80])
+        ok("小1に生活と算数がある", pg.locator('[data-act="ct-s"][data-s="life"]').count() == 1 and pg.locator('[data-act="ct-s"][data-s="math"]').count() == 1)
+        ok("小1に英語はまだ出さない", pg.locator('[data-act="ct-s"][data-s="en"]').count() == 0)
+        if pg.locator('[data-act="ct-s"][data-s="math"].on').count() == 0:
+            tap('[data-act="ct-s"][data-s="math"]')
+        math_names = [el.inner_text() for el in pg.locator('[data-act="ct-start"]').all()]
+        ok("小1算数の単元が12ある", len(math_names) == 12, len(math_names))
+        ok("漢字を書こうはカラーテストに出ない（小1算数）", all("漢字を書こう" not in n for n in math_names))
+        tap('[data-act="ct-s"][data-s="life"]')
+        pg.wait_for_timeout(200)
+        life_n = pg.locator('[data-act="ct-start"]').count()
+        ok("小1の生活の単元がある", life_n == 5, life_n)
+        # 国語：漢字を書こうが混ざらない
+        if pg.locator('[data-act="ct-s"][data-s="ja"]').count():
+            tap('[data-act="ct-s"][data-s="ja"]')
+            pg.wait_for_timeout(200)
+            ja_txt = "\n".join(el.inner_text() for el in pg.locator('[data-act="ct-start"]').all())
+            ok("漢字を書こうは国語の一覧にも出ない", "漢字を書こう" not in ja_txt, ja_txt[:200])
+            ok("小1国語の紙テスト単元がある", pg.locator('[data-act="ct-start"]').count() >= 3, pg.locator('[data-act="ct-start"]').count())
+        tap('[data-act="ct-s"][data-s="math"]')
+        pg.wait_for_timeout(200)
+        tap('[data-act="ct-start"]')
+        pg.wait_for_timeout(400)
+        ok("小1算数のカラーテスト表紙が開く", pg.locator(".ct-cover").count() >= 1 and "小1" in pg.locator(".ct-cover").inner_text(), pg.locator(".ct-cover").inner_text()[:120] if pg.locator(".ct-cover").count() else "no cover")
+        if pg.locator('[data-ct="open"]').count():
+            tap('[data-ct="open"]')
+            pg.wait_for_timeout(400)
+        nq = pg.locator(".ct-q").count()
+        ok("小学生の問題用紙が開く（おもて10問）", pg.locator(".ct-sheet").count() >= 1 and nq == 10, nq)
         close_quiz()
 
         # ---- 定期テスト（模試・中間期末） ----
@@ -229,7 +267,7 @@ try:
         tap("[data-unit]")
         no_gacha("単元")
         ok("ステップ一覧", pg.locator("[data-step]").count() >= 1)
-        # 中学単元のカラーテスト入口（data-g あり）
+        # 単元ページのカラーテスト入口（data-g あり）
         if pg.locator('[data-act="ct-start"]').count():
             tap('[data-act="ct-start"]')
             no_gacha("単元ページのカラーテスト")
