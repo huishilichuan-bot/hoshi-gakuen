@@ -154,7 +154,7 @@
   // 20) ブロックおとし
   add("fall", "🧱", "ブロックおとし", "#3949ab", "落ちてくるブロックを回して並べ、横1列をそろえて消そう。目標の列数を消したら勝ち。", (diff) => {
     const goal = [5, 10, 15, 20][["easy", "normal", "hard", "ultra"].indexOf(diff)] || 10, speed = [0.75, 0.55, 0.42, 0.3][["easy", "normal", "hard", "ultra"].indexOf(diff)] || 0.55;
-    const W = 10, Hh = 18, S = 18;
+    const W = 10, Hh = 18, S = 25;
     const g = H.shell("fall", diff, "ブロックおとし", '<div class="hg-status">0 / ' + goal + ' 列</div><canvas></canvas><div class="hg-btns"><button type="button" class="btn" data-a="l">◀</button><button type="button" class="btn" data-a="r">▶</button><button type="button" class="btn" data-a="rot">⟳ 回す</button><button type="button" class="btn" data-a="drop">⬇ 落とす</button></div>');
     const cv = g.$("canvas"), ctx = H.setupCanvas(cv, W * S, Hh * S);
     const P = [[[0, 0], [0, 1], [0, 2], [0, 3]], [[0, 0], [0, 1], [1, 0], [1, 1]], [[0, 1], [1, 0], [1, 1], [1, 2]], [[0, 0], [1, 0], [1, 1], [1, 2]], [[0, 2], [1, 0], [1, 1], [1, 2]], [[0, 1], [0, 2], [1, 0], [1, 1]], [[0, 0], [0, 1], [1, 1], [1, 2]]];
@@ -167,7 +167,16 @@
     g.on(g.body, "click", (e) => { const t = e.target.closest("[data-a]"); if (t) act(t.dataset.a); });
     g.on(window, "keydown", (e) => { const r = window.HMKeys ? HMKeys.role(e) : null; const m = r ? { left: "l", right: "r", up: "rot", a: "rot", down: "drop" }[r] : { ArrowLeft: "l", ArrowRight: "r", ArrowUp: "rot", ArrowDown: "drop" }[e.key]; if (m) { act(m); e.preventDefault(); } });
     spawn();
-    g.loop((dt) => { acc += dt; if (acc > speed) { acc = 0; if (ok(cur.cells, cur.r + 1, cur.c)) cur.r++; else lock(); } ctx.fillStyle = "#0b1a2a"; ctx.fillRect(0, 0, W * S, Hh * S); b.forEach((v, i) => { if (v >= 0) { ctx.fillStyle = COL[v]; ctx.fillRect((i % W) * S + 1, Math.floor(i / W) * S + 1, S - 2, S - 2); } }); if (cur) { ctx.fillStyle = COL[cur.k]; cur.cells.forEach(([y, x]) => ctx.fillRect((x + cur.c) * S + 1, (y + cur.r) * S + 1, S - 2, S - 2)); } });
+    g.loop((dt) => { acc += dt; if (acc > speed) { acc = 0; if (ok(cur.cells, cur.r + 1, cur.c)) cur.r++; else lock(); } ctx.fillStyle = "#0b1a2a"; ctx.fillRect(0, 0, W * S, Hh * S); b.forEach((v, i) => { if (v >= 0) { ctx.fillStyle = COL[v]; ctx.fillRect((i % W) * S + 1, Math.floor(i / W) * S + 1, S - 2, S - 2); } }); if (cur) {
+      // 列のガイド：いま落ちているブロックが入っている列を、上から下まで薄くそめる
+      const cols = [...new Set(cur.cells.map(([y, x]) => x + cur.c))];
+      ctx.fillStyle = "rgba(255,255,255,.1)"; cols.forEach((xx) => ctx.fillRect(xx * S, 0, S, Hh * S));
+      ctx.strokeStyle = "rgba(255,255,255,.22)"; ctx.lineWidth = 1; const x0 = Math.min(...cols) * S, x1 = (Math.max(...cols) + 1) * S; ctx.beginPath(); ctx.moveTo(x0 + 0.5, 0); ctx.lineTo(x0 + 0.5, Hh * S); ctx.moveTo(x1 - 0.5, 0); ctx.lineTo(x1 - 0.5, Hh * S); ctx.stroke();
+      // ゴースト：このまま落とすとどこに止まるか（半透明の影＋ふち）
+      let gr = cur.r; while (ok(cur.cells, gr + 1, cur.c)) gr++;
+      cur.cells.forEach(([y, x]) => { const px = (x + cur.c) * S, py = (y + gr) * S; ctx.fillStyle = COL[cur.k]; ctx.globalAlpha = 0.5; ctx.fillRect(px + 1, py + 1, S - 2, S - 2); ctx.globalAlpha = 1; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.strokeRect(px + 2, py + 2, S - 4, S - 4); });
+      ctx.fillStyle = COL[cur.k]; cur.cells.forEach(([y, x]) => ctx.fillRect((x + cur.c) * S + 1, (y + cur.r) * S + 1, S - 2, S - 2));
+    } });
   });
 
   // 21) 光の順番おぼえ
