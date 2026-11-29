@@ -44,6 +44,8 @@
     basket: { kind: "g3d", rows: [R(LBL.lr, "位置"), R(LBL.a, "シュート（はなす瞬間）")], touch: "◀ ▶ と シュートボタン" },
     tennis: { kind: "g3d", rows: [R(LBL.lr, "移動"), R(LBL.a, "サーブ・打つ")], touch: "◀ ▶ と サーブボタン" },
     pingpong: { kind: "g3d", rows: [R(LBL.lr, "移動"), R(LBL.a, "サーブ・打つ")], touch: "◀ ▶ と サーブボタン" },
+    badminton: { kind: "g3d", rows: [R(LBL.lr, "移動"), R(LBL.a, "サーブ・スマッシュ")], touch: "◀ ▶ と サーブボタン" },
+    beachvolley: { kind: "g3d", rows: [R(LBL.lr, "移動"), R(LBL.a, "サーブ・スパイク")], touch: "◀ ▶ と サーブボタン" },
     starfighter: { kind: "g3d", rows: [R(LBL.move, "移動"), R(LBL.a, "ショット"), R(LBL.c, "ボム")], touch: "十字ボタンで移動・ショット／ボム", lbl: { b: LBL.c } },
     parkour: { kind: "g3d", rows: [R(LBL.move, "移動"), R(LBL.a, "ジャンプ")], touch: "十字ボタンで移動・ジャンプボタン" },
     snowfight: { kind: "g3d", rows: [R(LBL.move, "移動"), R(LBL.a, "投げる"), R(LBL.b, "かがむ")], touch: "十字ボタンで移動・投げる／かがむ" },
@@ -96,8 +98,6 @@
     tower: { kind: "tap", rows: [R(LBL.a, "ブロックを落とす")], touch: "タップで落とす" },
     // 2D：ラリー・追いかけ
     hockey: { kind: "txy", rows: [R(LBL.move, "マレットを動かす")], touch: "指でマレットを動かす" },
-    badminton: { kind: "tx", rows: [R(LBL.lr, "左右に動く（打つのは自動）")], touch: "指を左右に動かす" },
-    beachvolley: { kind: "tx", rows: [R(LBL.lr, "左右に動く（打つのは自動）")], touch: "指を左右に動かす" },
     // 交互連打
     dash100: { kind: "alt", rows: [R(LBL.fj, "交互に押して走る")], touch: "下の左・右を交互にタップ" },
     swim: { kind: "alt", rows: [R(LBL.fj, "交互に押して泳ぐ")], touch: "下の左・右を交互にタップ" },

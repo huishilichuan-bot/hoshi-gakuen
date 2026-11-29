@@ -337,7 +337,7 @@
   function rally(cfg) {
     HM3D.register({
       id: cfg.id, e: cfg.e, n: cfg.n, c: cfg.c, genre: "sports", title: cfg.n, d: cfg.d,
-      help: "←→ で動く（ボールに近づくと自動でふるよ）<br>ラケットのはしで打つと角度がつく・←→を押しながら打つとその向きへ<br>スペース：サーブ／光るボールはスマッシュ",
+      help: cfg.help || "←→ で動く（ボールに近づくと自動でふるよ）<br>ラケットのはしで打つと角度がつく・←→を押しながら打つとその向きへ<br>スペース：サーブ／光るボールはスマッシュ",
       arrows: "lr", buttons: [{ k: "a", label: "サーブ", cls: "go big" }],
       sky: cfg.sky, fog: cfg.fog, fogNear: cfg.fogNear, fogFar: cfg.fogFar, far: cfg.far || 300, fov: cfg.fov || 55, countdown: false,
       hemiSky: cfg.hemiSky, hemiGround: cfg.hemiGround, hemiI: cfg.hemiI, sunI: cfg.sunI,
@@ -349,7 +349,7 @@
         P.build(T, scene, ctx);
         // ---- 選手 ----
         const mkPlayer = (shirt, pants, band) => {
-          const a = athlete(T, scene, { shirt, pants, band, sock: 0xffffff, shoe: 0xffffff, noBake: true });
+          const a = athlete(T, scene, { shirt, pants, band, sock: P.sock || 0xffffff, shoe: P.shoe || 0xffffff, sleeve: P.sleeve, noBake: true });
           const rk = P.racket(T); a.armR.userData.hand.add(rk); bakeTree(T, a.g); return a;
         };
         const meA = mkPlayer(me, 0x212529, 0xffffff), cpuA = mkPlayer(0x1c7ed6, 0xf8f9fa, 0xffd43b);
@@ -357,7 +357,7 @@
         const PZ = P.plane, CZ = L - P.plane; // 打つ面（z）
         let px = 0, cx = 0, pv = 0, cTarget = 0;
         const swing = { me: -1, cpu: -1, meSide: 1, cpuSide: 1 };
-        function pose(a, s, side, run, t) {
+        let pose = function (a, s, side, run, t) {
           // s: スイングの進み（-1 はかまえ）
           runPose(a, t, run);
           a.hip.position.y = 0.92 - 0.08 + (run ? a.hip.position.y - 0.92 : 0);
@@ -368,14 +368,16 @@
           if (fore) { a.torso.rotation.y = lerp(0.9, -0.8, k); a.armR.rotation.set(-0.3 - k * 0.6, 0, lerp(1.3, -0.3, k)); }
           else { a.torso.rotation.y = lerp(-0.6, 0.7, k); a.armR.rotation.set(-0.4 - k * 0.5, 0, lerp(-0.7, 0.9, k)); }
           a.armR.userData.el.rotation.x = -0.4;
-        }
+        };
+        const pose0 = pose;
+        pose = function (a, s, side, run, t) { pose0(a, s, side, run, t); if (P.armPose) P.armPose(a, s, side); };
         // ---- ボール ----
-        const ball = ballMesh(T, R, P.ballCol, P.seam); scene.add(ball);
+        const ball = P.mkBall ? P.mkBall(T, R) : ballMesh(T, R, P.ballCol, P.seam); scene.add(ball);
         const glow = new T.Mesh(new T.SphereGeometry(R * 2.2, 12, 8), new T.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.0, depthWrite: false })); ball.add(glow);
         const bsh = softShadow(T, scene, R * 5, R * 5);
         const trail = []; for (let i = 0; i < 6; i++) { const m = new T.Mesh(G(T, "rtrail" + P.id, () => new T.SphereGeometry(R * 0.8, 6, 4)), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 - i * 0.05, depthWrite: false })); m.visible = false; scene.add(m); trail.push(m); }
         const mark = disc(T, scene, P.markR, new T.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0, depthWrite: false }), 0, P.surf + 0.012, 0, 20);
-        const pos = new T.Vector3(), vel = new T.Vector3();
+        const pos = new T.Vector3(), vel = new T.Vector3(), _fw = new T.Vector3(), _zz = new T.Vector3(0, 0, 1), _dn = new T.Vector3(0, -1, 0);
         const surfAt = (x, z) => (P.table ? (Math.abs(x) <= W / 2 && z >= 0 && z <= L ? P.surf : 0) : 0);
         const inCourt = (x, z) => Math.abs(x) <= W / 2 + R && z >= -R && z <= L + R;
         // ---- 試合の状態 ----
@@ -386,7 +388,27 @@
         const cpuReact = { easy: 0.34, normal: 0.24, hard: 0.16, ultra: 0.1 }[D] || 0.2;
         const cpuPow = { easy: 0.88, normal: 1, hard: 1.1, ultra: 1.2 }[D] || 1;
         const mySpd = P.mySpd;
-        function solve(from, tx, tz, Tt) {
+        const dragStep = (v, h) => { if (P.drag) v.multiplyScalar(Math.max(0, 1 - P.drag * v.length() * h)); };
+        // 空気ていこう（シャトル）があるとき：ねらった所に落ちるように、はじめの速さを何回か直す
+        function solveDrag(from, tx, tz, Tt) {
+          const v = solve0(from, tx, tz, Tt), ty = R, h = 1 / 90;
+          for (let k = 0; k < 9; k++) {
+            const p = from.clone(), w = v.clone(); let clear = true, lx = p.x, lz = p.z, lt = 1, hit = false;
+            for (let i = 0; i < 520; i++) {
+              const pz = p.z; w.y -= g * h; dragStep(w, h); p.addScaledVector(w, h);
+              if ((pz - HALF) * (p.z - HALF) <= 0 && p.y < NET + P.netMargin) clear = false;
+              if (p.y <= ty && w.y < 0) { lx = p.x; lz = p.z; lt = Math.max(0.3, i * h); hit = true; break; }
+            }
+            if (!hit) break;
+            if (!clear) { v.y += 0.9; continue; }
+            const ex = tx - lx, ez = tz - lz;
+            if (Math.abs(ex) < 0.04 && Math.abs(ez) < 0.04) break;
+            v.x += ex / lt * 0.9; v.z += ez / lt * 0.9;
+          }
+          return v;
+        }
+        function solve(from, tx, tz, Tt) { return P.drag ? solveDrag(from, tx, tz, Tt) : solve0(from, tx, tz, Tt); }
+        function solve0(from, tx, tz, Tt) {
           const ty = surfAt(tx, tz) + R; let Tf = Tt;
           for (let i = 0; i < 14; i++) {
             const vx = (tx - from.x) / Tf, vz = (tz - from.z) / Tf, vy = (ty - from.y + 0.5 * g * Tf * Tf) / Tf;
@@ -400,7 +422,7 @@
         function predict(zp) {
           const p = pos.clone(), v = vel.clone(), h = 1 / 120;
           for (let i = 0; i < 600; i++) {
-            const pz = p.z; v.y -= g * h; p.addScaledVector(v, h);
+            const pz = p.z; v.y -= g * h; dragStep(v, h); p.addScaledVector(v, h);
             const s = surfAt(p.x, p.z); if (p.y < s + R && v.y < 0) { p.y = s + R; v.y = -v.y * P.bounce; v.x *= P.fric; v.z *= P.fric; }
             if ((pz - zp) * (p.z - zp) <= 0) return { x: p.x, y: p.y, t: i * h };
           }
@@ -430,13 +452,19 @@
           phase = "serve"; tP = 0; hitter = null; landed = null; rallyN = 0; smashNow = false; chance = false; pred = null;
           const tot = my + op; server = Math.floor(tot / 2) % 2 === 0 ? "me" : "cpu";
           vel.set(0, 0, 0); trail.forEach((m) => (m.visible = false));
-          ctx.label("a", server === "me" ? "サーブ" : "スマッシュ");
+          ctx.label("a", server === "me" ? "サーブ" : (P.smashWord || "スマッシュ"));
           hud();
         }
         function bounceAt(x, z) {
           const inn = P.table ? (Math.abs(x) <= W / 2 + R && z >= -R && z <= L + R && pos.y > P.surf * 0.5) : inCourt(x, z);
           const side = z < HALF ? "me" : "cpu";
           S.bounce && S.bounce();
+          if (P.noBounce) {
+            if (!inn) point(hitter === "cpu", "アウト！");
+            else if (side === hitter) point(hitter === "cpu", "ネット！");
+            else point(hitter === "me", hitter === "me" ? "決まった！" : "とれなかった");
+            return;
+          }
           if (landed == null) {
             if (!inn) { point(hitter === "cpu", "アウト！"); return; }
             if (side === hitter) { point(hitter === "cpu", "ネット！"); return; }
@@ -457,7 +485,7 @@
           let tz = lerp(P.tzMin, P.tzMax, 0.45 + Math.random() * 0.45);
           let Tt = P.flight * lerp(1, P.fastMul, rallyRate()) * (1 / Math.sqrt(sk));
           smashNow = false;
-          if (recent && high) { smashNow = true; Tt *= 0.52; tz = lerp(P.tzMin, P.tzMax, 0.7 + Math.random() * 0.3); ctx.big("スマッシュ！", 0.9, "#ffe066"); ctx.shake.add(0.25); FX.SFX.boost(); ctx.fx3.burst(pos.clone(), [0xffe066, 0xffffff], 14, 2, 0.4); }
+          if (recent && high) { smashNow = true; Tt *= 0.52; tz = lerp(P.tzMin, P.tzMax, 0.7 + Math.random() * 0.3); ctx.big((P.smashWord || "スマッシュ") + "！", 0.9, "#ffe066"); ctx.shake.add(0.25); FX.SFX.boost(); ctx.fx3.burst(pos.clone(), [0xffe066, 0xffffff], 14, 2, 0.4); }
           else if (recent) { Tt *= 0.8; if (Math.random() < 0.15) tx = Math.sign(tx || 1) * (W / 2 + P.edge * 2); }
           swing.me = 0; swing.meSide = pos.x - meA.g.position.x > 0 ? 1 : -1;
           shoot("me", tx, tz, Tt);
@@ -519,7 +547,7 @@
               const N = 4, h = dt / N;
               for (let i = 0; i < N && phase === "rally"; i++) {
                 const p0z = pos.z, p0y = pos.y;
-                vel.y -= g * h; pos.addScaledVector(vel, h);
+                vel.y -= g * h; dragStep(vel, h); pos.addScaledVector(vel, h);
                 // ネット
                 if ((p0z - HALF) * (pos.z - HALF) <= 0 && pos.y < NET && Math.abs(pos.x) < W / 2 + P.netOver) { pos.z = HALF - Math.sign(vel.z) * R; vel.z *= -0.15; vel.x *= 0.3; S.swish && S.swish(); }
                 const s = surfAt(pos.x, pos.z);
@@ -528,19 +556,19 @@
                 if (phase !== "rally") break;
                 // 打ち返し
                 if (hitter === "cpu" && (p0z - PZ) * (pos.z - PZ) <= 0) {
-                  if (landed === "me" && Math.abs(pos.x - px) < P.reach && pos.y > P.hitY[0] && pos.y < P.hitY[1]) { pos.z = PZ; myHit(); }
-                  else if (landed === "me") { swing.me = 0; swing.meSide = pos.x > px ? 1 : -1; }
+                  if ((landed === "me" || P.noBounce) && Math.abs(pos.x - px) < P.reach && pos.y > P.hitY[0] && pos.y < P.hitY[1]) { pos.z = PZ; myHit(); }
+                  else if (landed === "me" || P.noBounce) { swing.me = 0; swing.meSide = pos.x > px ? 1 : -1; }
                 } else if (hitter === "me" && (p0z - CZ) * (pos.z - CZ) <= 0) {
-                  if (landed === "cpu" && Math.abs(pos.x - cx) < P.reach * 1.05 && pos.y > P.hitY[0] && pos.y < P.hitY[1] && !(smashNow && Math.random() < 0.6 - (cpuPow - 1))) { pos.z = CZ; cpuHit(); }
-                  else if (landed === "cpu") { swing.cpu = 0; }
+                  if ((landed === "cpu" || P.noBounce) && Math.abs(pos.x - cx) < P.reach * 1.05 && pos.y > P.hitY[0] && pos.y < P.hitY[1] && !(smashNow && Math.random() < 0.6 - (cpuPow - 1))) { pos.z = CZ; cpuHit(); }
+                  else if (landed === "cpu" || P.noBounce) { swing.cpu = 0; }
                 }
                 // 遠くへ行った
                 if (pos.z < -P.far || pos.z > L + P.far || Math.abs(pos.x) > W + P.far) { if (landed) point(landed === "cpu", landed === "cpu" ? "決まった！" : "とれなかった"); else point(hitter === "cpu", "アウト！"); }
               }
               if (hitter === "cpu" && !pred) pred = predict(PZ);
-              chance = hitter === "cpu" && landed === "me" && pred && pred.y > P.smashY;
+              chance = hitter === "cpu" && (landed === "me" || P.noBounce) && pred && pred.y > P.smashY;
               glow.material.opacity = chance ? 0.35 + Math.sin(t * 18) * 0.15 : 0;
-              ctx.label("a", "スマッシュ");
+              ctx.label("a", P.smashWord || "スマッシュ");
             } else if (phase === "point") {
               vel.y -= g * dt; pos.addScaledVector(vel, dt); if (pos.y < R) { pos.y = R; vel.y = Math.abs(vel.y) * 0.4; vel.x *= 0.7; vel.z *= 0.7; }
               if (tP > 1.6) {
@@ -551,7 +579,9 @@
               }
             }
             mark.material.opacity = Math.max(0, mark.material.opacity - dt * 0.8);
-            ball.position.copy(pos); ball.rotation.x += dt * 25; ball.rotation.y += dt * 9;
+            ball.position.copy(pos);
+            if (P.shuttle) { if (vel.lengthSq() > 0.4 && phase !== "serve") { _fw.copy(vel).normalize(); ball.quaternion.setFromUnitVectors(_zz, _fw); } else ball.quaternion.setFromUnitVectors(_zz, _dn); }
+            else { ball.rotation.x += dt * 25; ball.rotation.y += dt * 9; }
             const sh = surfAt(pos.x, pos.z); bsh.position.set(pos.x, sh, pos.z); const ss = Math.max(0.3, 1 - (pos.y - sh) * P.shScale); bsh.scale.set(ss, ss, ss);
             for (let i = trail.length - 1; i > 0; i--) { trail[i].position.copy(trail[i - 1].position); trail[i].visible = trail[i - 1].visible; }
             trail[0].position.copy(pos); trail[0].visible = phase === "rally" && vel.lengthSq() > P.trailV;
@@ -660,6 +690,148 @@
       // 遠くの木
       const tr = []; for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2; tr.push({ x: Math.cos(a) * 45, y: 3, z: L / 2 + Math.sin(a) * 55, s: 1 + (i % 3) * 0.3 }); }
       inst(T, scene, new T.ConeGeometry(2.2, 6, 7), lam(T, 0x2f6b3c), tr);
+    }
+  });
+
+  // ---- ネット（あみ目）----
+  function netMesh(T, w, h, col) {
+    const tex = KIT.canvasTex(T, 256, 64, (c, cw, ch) => { c.clearRect(0, 0, cw, ch); c.strokeStyle = col || "rgba(30,30,30,.85)"; c.lineWidth = 1.5; for (let x = 0; x <= cw; x += 8) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, ch); c.stroke(); } for (let y = 0; y <= ch; y += 8) { c.beginPath(); c.moveTo(0, y); c.lineTo(cw, y); c.stroke(); } });
+    return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex, transparent: true, side: T.DoubleSide, depthWrite: false }));
+  }
+
+  // ---- バドミントン ----
+  rally({
+    id: "badminton", e: "🏸", n: "バドミントン", c: "#2b8a3e", to: 7, shuttle: true, smashWord: "スマッシュ",
+    d: "3Dの体育館でバドミントン！←→で動いて、シャトルが近づくと自動でふるよ。シャトルは空気でぐんと失速して、すとんと落ちる。高く上がったシャトルはスペースで強烈スマッシュ。7点先取！",
+    help: "←→ で動く（シャトルに近づくと自動でふるよ）<br>シャトルは打つと速く、だんだん失速して落ちる<br>スペース：サーブ／光るシャトルは強烈スマッシュ",
+    L: 13.4, W: 5.18, surf: 0, netH: 1.55, netMargin: 0.3, netOver: 0.6, ballR: 0.06, g: 9.8, drag: 0.15, bounce: 0.1, fric: 0.5, noBounce: true,
+    table: false, plane: 2.6, bodyBack: 0.3, handOff: 0.55, reach: 1.25, xr: 3.3, mySpd: 6.6, cpuSpd: 6.9,
+    hitY: [0.1, 3.0], smashY: 1.95, serveY: 1.1, toss: 0.12, tzMin: 11.3, tzMax: 12.5, edge: 0.3, flight: 1.45, fastMul: 0.78, rampN: 16,
+    markR: 0.25, far: 5, shScale: 0.08, trailV: 30, camFollow: 0.5,
+    cam: [0, 4.9, -6.6, 0, 0.8, 8.4], fov: 58, sky: 0x59678f, fog: 0x59678f, fogNear: 30, fogFar: 80, far: 120, hemiI: 1.1, sunI: 0.75,
+    mkBall(T, R) {
+      const g = new T.Group();
+      const cork = new T.Mesh(G(T, "shk", () => new T.SphereGeometry(R * 0.62, 10, 8)), lam(T, 0xf4d6a0)); cork.position.z = R * 1.05; g.add(cork);
+      const sk = new T.Mesh(G(T, "shs", () => new T.CylinderGeometry(R * 0.35, R * 1.45, R * 2.7, 14, 1, true)), new T.MeshLambertMaterial({ color: 0xffffff, side: T.DoubleSide }));
+      sk.rotation.x = Math.PI / 2; sk.position.z = -R * 0.45; g.add(sk);
+      const rim = new T.Mesh(G(T, "shr", () => new T.TorusGeometry(R * 1.43, R * 0.07, 5, 16)), lam(T, 0xe03131)); rim.position.z = -R * 1.8; g.add(rim);
+      return g;
+    },
+    racket(T) {
+      const r = new T.Group();
+      cyl(T, r, 0.016, 0.018, 0.2, 8, 0x212529, 0, -0.08, 0);
+      cyl(T, r, 0.006, 0.006, 0.2, 6, 0x868e96, 0, -0.27, 0);
+      const fr = new T.Mesh(G(T, "bdfr", () => new T.TorusGeometry(0.1, 0.01, 6, 20)), lam(T, 0xf03e3e)); fr.position.y = -0.5; fr.rotation.y = Math.PI / 2; fr.scale.set(1, 1.3, 1); r.add(fr);
+      const st = new T.Mesh(G(T, "bdst", () => new T.CircleGeometry(0.098, 16)), new T.MeshBasicMaterial({ color: 0xf1f3f5, transparent: true, opacity: 0.5, side: T.DoubleSide, depthWrite: false })); st.position.y = -0.5; st.rotation.y = Math.PI / 2; st.scale.set(1, 1.3, 1); r.add(st);
+      return r;
+    },
+    build(T, scene) {
+      const L = 13.4;
+      // 体育館の木の床、コート
+      const wood = new T.MeshLambertMaterial({ map: (() => { const t = stripeTex(T, "#d3a064", "#c99659", 8); t.repeat.set(1, 8); return t; })() });
+      flat(T, scene, 30, 40, wood, 0, 0, L / 2);
+      flat(T, scene, 8.4, 16.2, lam(T, 0x1f6f33), 0, 0.004, L / 2);
+      flat(T, scene, 6.1, L, lam(T, 0x2b8a3e), 0, 0.007, L / 2);
+      const lm = new T.MeshBasicMaterial({ color: 0xffffff }), lw = 0.04;
+      const line = (w, d, x, z) => flat(T, scene, w, d, lm, x, 0.012, z);
+      line(6.1, lw, 0, 0); line(6.1, lw, 0, L); [-3.05, 3.05, -2.59, 2.59].forEach((x) => line(lw, L, x, L / 2));
+      line(6.1, lw, 0, L / 2 - 1.98); line(6.1, lw, 0, L / 2 + 1.98);
+      line(6.1, lw, 0, 0.76); line(6.1, lw, 0, L - 0.76);
+      line(lw, L / 2 - 1.98, 0, (L / 2 - 1.98) / 2); line(lw, L / 2 - 1.98, 0, L - (L / 2 - 1.98) / 2);
+      // ネットとポスト
+      const net = netMesh(T, 6.1, 0.76, "rgba(40,40,40,.9)"); net.position.set(0, 1.55 - 0.38, L / 2); scene.add(net);
+      box(T, scene, 6.1, 0.07, 0.025, 0xffffff, 0, 1.55 - 0.02, L / 2);
+      [-3.05, 3.05].forEach((x) => { cyl(T, scene, 0.025, 0.03, 1.55, 8, 0x343a40, x, 0.775, L / 2); box(T, scene, 0.28, 0.04, 0.4, 0x212529, x, 0.02, L / 2); });
+      // しんぱん台
+      const ch = new T.Group(); ch.position.set(3.9, 0, L / 2); scene.add(ch);
+      [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]].forEach(([x, z]) => box(T, ch, 0.05, 1.3, 0.05, 0xf8f9fa, x, 0.65, z));
+      box(T, ch, 0.6, 0.07, 0.6, 0x2b8a3e, 0, 1.3, 0);
+      athlete(T, ch, { shirt: 0x343a40, cap: 0xf8f9fa, lod: true }).g.position.set(0, 1.0, 0);
+      // かべ・バナー・ライト
+      box(T, scene, 30, 10, 0.3, 0x7d8bb4, 0, 5, L + 7); box(T, scene, 30, 10, 0.3, 0x7d8bb4, 0, 5, -7.5);
+      box(T, scene, 0.3, 10, 40, 0x6f7da6, -10, 5, L / 2); box(T, scene, 0.3, 10, 40, 0x6f7da6, 10, 5, L / 2);
+      box(T, scene, 30, 0.5, 40, 0x59678f, 0, 10.2, L / 2);
+      const winT = KIT.canvasTex(T, 512, 64, (c, w, h) => { c.fillStyle = "#5b6a94"; c.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#dff2ff"); gr.addColorStop(1, "#9ccbf0"); c.fillStyle = gr; c.fillRect(i * 64 + 6, 6, 52, h - 12); } });
+      [[0, L + 6.8, Math.PI, 30], [0, -7.3, 0, 30]].forEach(([x, z, ry, w]) => { const m = new T.Mesh(new T.PlaneGeometry(w, 2.6), new T.MeshBasicMaterial({ map: winT })); m.position.set(x, 6.6, z); m.rotation.y = ry; scene.add(m); });
+      [-9.8, 9.8].forEach((x) => { const m = new T.Mesh(new T.PlaneGeometry(36, 2.6), new T.MeshBasicMaterial({ map: winT })); m.position.set(x, 6.6, L / 2); m.rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2; scene.add(m); });
+      box(T, scene, 30, 1.6, 0.35, 0x1864ab, 0, 0.8, L + 6.8);
+      const ban = new T.Mesh(new T.PlaneGeometry(7, 1.3), new T.MeshBasicMaterial({ map: textTex(T, "ほしの学園 バドミントン大会", { w: 640, h: 120, bg: "#2b8a3e", fg: "#ffffff", fs: 56 }) })); ban.position.set(0, 3.2, L + 6.6); ban.rotation.y = Math.PI; scene.add(ban);
+      const lights = []; for (let i = -1; i <= 1; i++) for (let j = 0; j < 4; j++) lights.push({ x: i * 4, y: 8.2, z: j * 4.2 - 0.5 });
+      inst(T, scene, new T.BoxGeometry(2.4, 0.12, 0.5), new T.MeshBasicMaterial({ color: 0xfff9db }), lights);
+      // 観客
+      crowdStand(T, scene, -6.2, L / 2, Math.PI / 2, 14, 4, 51); crowdStand(T, scene, 6.2, L / 2, -Math.PI / 2, 14, 4, 53);
+      // かべぎわの広告フェンス
+      [-4.2, 4.2].forEach((x) => box(T, scene, 0.08, 0.8, 15, 0x1864ab, x, 0.4, L / 2));
+    }
+  });
+
+  // ---- ビーチバレー ----
+  rally({
+    id: "beachvolley", e: "🏐", n: "ビーチバレー", c: "#f08c00", to: 7, smashWord: "スパイク", sleeve: false, sock: 0xe8b88c, shoe: 0xe8b88c,
+    d: "3Dの砂浜でビーチバレー！←→で動いて、ボールが近づくと自動でレシーブ。ボールが高く上がったらスペースで強烈スパイク。海風の中で7点先取！",
+    help: "←→ で動く（ボールに近づくと自動でレシーブ）<br>←→ を押しながら打つと、その向きへ飛ぶ<br>スペース：サーブ／光るボールはスパイク",
+    L: 16, W: 8, surf: 0, netH: 2.43, netMargin: 0.4, netOver: 0.9, ballR: 0.105, g: 9.8, bounce: 0.3, fric: 0.5, noBounce: true,
+    table: false, plane: 2.1, bodyBack: 0.3, handOff: 0.5, reach: 1.35, xr: 4.4, mySpd: 6.6, cpuSpd: 6.9,
+    hitY: [0.15, 3.0], smashY: 2.1, serveY: 2.2, toss: 0.45, tzMin: 14.5, tzMax: 15.6, edge: 0.4, flight: 1.5, fastMul: 0.78, rampN: 14,
+    markR: 0.3, far: 6, shScale: 0.1, trailV: 40, camFollow: 0.5,
+    cam: [0, 6.3, -9.4, 0, 0.5, 9.5], fov: 58, sky: 0x7cc6ff, fog: 0xcfeaff, fogNear: 60, fogFar: 160, far: 300, hemiI: 1.05, sunI: 0.95,
+    mkBall(T, R) {
+      const g = new T.Group();
+      const tex = KIT.canvasTex(T, 256, 128, (c, w, h) => { const cols = ["#fff3bf", "#4dabf7", "#ffd43b", "#ffffff", "#4dabf7", "#ffd43b"]; for (let i = 0; i < 6; i++) { c.fillStyle = cols[i]; c.fillRect(i * w / 6, 0, w / 6 + 1, h); } c.strokeStyle = "rgba(60,60,60,.55)"; c.lineWidth = 3; for (let i = 0; i <= 6; i++) { c.beginPath(); c.moveTo(i * w / 6, 0); c.lineTo(i * w / 6, h); c.stroke(); } c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.stroke(); });
+      g.add(new T.Mesh(new T.SphereGeometry(R * 1.12, 16, 12), new T.MeshLambertMaterial({ map: tex })));
+      return g;
+    },
+    racket(T) { return new T.Group(); },
+    armPose(a, s) {
+      a.torso.rotation.y = 0;
+      const k = s < 0 ? 0 : Math.sin(Math.min(1, s) * Math.PI / 2);
+      const up = s < 0 ? -0.75 : -0.75 - k * 1.5;
+      a.armL.rotation.set(up, 0, 0.14); a.armR.rotation.set(up, 0, -0.14);
+      a.armL.userData.el.rotation.x = -0.15; a.armR.userData.el.rotation.x = -0.15;
+    },
+    build(T, scene) {
+      const L = 16, W = 8;
+      // 砂浜
+      const sandTex = noiseTex(T, "#f3dfa6", ["#ead08f", "#f8e8bc", "#dfc387"], 3); sandTex.repeat.set(14, 14);
+      const sand = new T.MeshLambertMaterial({ map: sandTex });
+      flat(T, scene, 140, 70, sand, 0, 0, L / 2 - 6);
+      flat(T, scene, 12, 20, lam(T, 0xf6e6b4), 0, 0.003, L / 2);
+      // 海（うしろ）と空
+      const sea = new T.Mesh(new T.PlaneGeometry(500, 260), new T.MeshLambertMaterial({ color: 0x2f9bd8 })); sea.rotation.x = -Math.PI / 2; sea.position.set(0, -0.05, L + 150); scene.add(sea);
+      flat(T, scene, 140, 6, lam(T, 0xe9f5ff), 0, 0.004, L + 28);
+      [[-60, 0x66b3e6], [30, 0x4aa3dd]].forEach(([x, c]) => { const m = new T.Mesh(new T.ConeGeometry(18, 10, 8), lam(T, 0x4b8f5a)); m.position.set(x, 3, L + 150); m.scale.set(2, 1, 1); scene.add(m); });
+      const cl = []; for (let i = 0; i < 9; i++) cl.push({ x: -90 + i * 24 + (i % 3) * 7, y: 38 + (i % 4) * 7, z: L + 160, s: 1 + (i % 3) * 0.5 });
+      inst(T, scene, new T.SphereGeometry(9, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff, fog: false }), cl.map((o) => Object.assign({}, o, { sy: 0.4 })));
+      const sun = new T.Mesh(new T.CircleGeometry(9, 24), new T.MeshBasicMaterial({ color: 0xfff3b0, fog: false })); sun.position.set(-40, 70, L + 200); sun.rotation.y = Math.PI; scene.add(sun);
+      // コートのライン（青いロープ）
+      const lm = new T.MeshBasicMaterial({ color: 0x1971c2 }), lw = 0.07;
+      const line = (w, d, x, z) => flat(T, scene, w, d, lm, x, 0.01, z);
+      line(W + lw, lw, 0, 0); line(W + lw, lw, 0, L); line(lw, L, -W / 2, L / 2); line(lw, L, W / 2, L / 2);
+      // ネットとポスト
+      const net = netMesh(T, 8.6, 1.0, "rgba(20,20,20,.9)"); net.position.set(0, 2.43 - 0.5, L / 2); scene.add(net);
+      box(T, scene, 8.6, 0.09, 0.03, 0xffffff, 0, 2.43 - 0.03, L / 2); box(T, scene, 8.6, 0.06, 0.03, 0xffffff, 0, 1.45, L / 2);
+      [-4.3, 4.3].forEach((x) => { cyl(T, scene, 0.05, 0.06, 2.6, 8, 0xe03131, x, 1.3, L / 2); box(T, scene, 0.5, 0.12, 0.5, 0x495057, x, 0.04, L / 2); });
+      [-4.0, 4.0].forEach((x) => cyl(T, scene, 0.012, 0.012, 1.8, 5, 0xf8f9fa, x, 2.43 + 0.8, L / 2));
+      // しんぱん台
+      const ch = new T.Group(); ch.position.set(5.6, 0, L / 2); scene.add(ch);
+      [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]].forEach(([x, z]) => box(T, ch, 0.06, 1.9, 0.06, 0xf8f9fa, x, 0.95, z));
+      box(T, ch, 0.8, 0.08, 0.8, 0xe8590c, 0, 1.9, 0);
+      athlete(T, ch, { shirt: 0xf8f9fa, cap: 0xf8f9fa, lod: true }).g.position.set(0, 1.95, 0);
+      // パラソルとやしの木
+      const um = []; for (let i = 0; i < 7; i++) um.push({ x: (i % 2 ? 1 : -1) * (7.5 + (i * 7) % 5), y: 2.2, z: -2 + i * 3.8, s: 1 });
+      inst(T, scene, new T.ConeGeometry(1.5, 0.7, 10), lam(T, 0xff6b6b), um.map((o, i) => Object.assign({}, o, { y: 2.45 })), [0xff6b6b, 0xffffff, 0x4dabf7, 0xffd43b]);
+      inst(T, scene, new T.CylinderGeometry(0.04, 0.04, 2.4, 6), lam(T, 0xf8f9fa), um.map((o) => Object.assign({}, o, { y: 1.2 })));
+      const palm = (x, z, sc) => {
+        const g = new T.Group(); g.position.set(x, 0, z); g.scale.setScalar(sc); scene.add(g);
+        const tr = cyl(T, g, 0.14, 0.24, 5.4, 7, 0x9c6b3f, 0, 2.7, 0); tr.rotation.z = 0.08;
+        for (let i = 0; i < 7; i++) { const lf = box(T, g, 0.28, 0.05, 2.6, 0x2f9e44, 0, 5.3, 0); lf.geometry = lf.geometry.clone(); lf.geometry.translate(0, 0, 1.3); lf.rotation.y = i * 0.9; lf.rotation.x = 0.35; }
+        sph(T, g, 0.22, 0x8d5524, 0.1, 5.15, 0.1);
+      };
+      palm(-11, 3, 1); palm(12, 6, 1.2); palm(-14, 12, 1.1); palm(11.5, 15, 1); palm(-12.5, 21, 1.2); palm(14, 24, 1.1);
+      // 観客（すわってる人）
+      crowdStand(T, scene, -9.5, L / 2, Math.PI / 2, 13, 2, 61); crowdStand(T, scene, 9.5, L / 2, -Math.PI / 2, 13, 2, 67);
+      // 看板
+      [-1, 1].forEach((sx) => { const b = new T.Mesh(new T.PlaneGeometry(4.5, 0.9), new T.MeshBasicMaterial({ map: textTex(T, "HOSHI BEACH", { w: 512, h: 100, bg: "#f08c00", fg: "#ffffff", fs: 54 }) })); b.position.set(sx * 6.2, 0.55, L / 2 + (sx > 0 ? 2.5 : -2.5)); b.rotation.y = sx > 0 ? -Math.PI / 2 : Math.PI / 2; scene.add(b); });
     }
   });
 
