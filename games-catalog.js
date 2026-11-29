@@ -15,9 +15,6 @@
     { id: "pack-field", e: "🏟️", n: "陸上フィールド", c: "#e8590c", genre: "sports",
       d: "やり投げ、砲丸、ハンマー、走り幅跳び、スキージャンプ。角度とタイミングで記録を伸ばそう。",
       members: ["javelin", "shotput", "hammer", "longjump", "skijump"] },
-    { id: "pack-racket", e: "🎾", n: "ラケット部", c: "#2f9e62", genre: "sports",
-      d: "テニス、卓球、バドミントン、ビーチバレー。種目を選んでラリーを続けよう。",
-      members: ["tennis", "pingpong", "badminton", "beachvolley"] },
     { id: "pack-club", e: "🥋", n: "部活たいけつ", c: "#c92a2a", genre: "battle",
       d: "ボクシング、剣道、フェンシング、おすもう。相手の動きを見て、カウンター！",
       members: ["boxing", "kendo", "fencing", "sumo"] },
@@ -40,7 +37,7 @@
     hanoi: "puzzle", nonogram: "puzzle", flood: "puzzle", pipes: "puzzle", blockfit: "puzzle", make10: "puzzle",
     fall: "puzzle", simon: "puzzle", snake: "action", flappy: "action", hockey: "sports", tower: "action",
     highway: "race", bubble: "puzzle", pyramid: "card", sevens: "card", oldmaid: "card", baseball: "sports",
-    golf: "sports", soccer: "sports", bowling: "sports", basket: "sports", racing: "race", kart: "race",
+    golf: "sports", tennis: "sports", pingpong: "sports", badminton: "sports", beachvolley: "sports", soccer: "sports", bowling: "sports", basket: "sports", racing: "race", kart: "race",
     climber: "action", skydive: "action", slash: "action", rhythm: "action", archery: "sports", tankbattle: "battle",
     ninjabattle: "battle", zombie: "battle"
   };
