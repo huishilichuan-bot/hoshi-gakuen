@@ -8,7 +8,7 @@
 (() => {
   "use strict";
   const LBL = { move: "←→↑↓ / WASD", lr: "← → / A D", ud: "↑ ↓ / W S", a: "Z / J", b: "X / K", c: "C / L", fj: "F ・ J", p: "P", enter: "Enter" };
-  const ALT_IDS = new Set(["dash100", "swim", "canoe", "tugwar", "rhythm", "sumo", "climb"]);
+  const ALT_IDS = new Set(["dash100", "swim", "canoe", "tugwar", "rhythm", "sumo"]);
   let cur = null; // { id, kind, cfg }
   // ---- キー → 役割 ----
   function role(e, alt) {
@@ -104,7 +104,7 @@
     canoe: { kind: "alt", rows: [R(LBL.fj, "交互に押してこぐ")], touch: "下の左・右を交互にタップ" },
     tugwar: { kind: "alt", rows: [R(LBL.fj, "交互に押して引く")], touch: "下の左・右を交互にタップ" },
     rhythm: { kind: "alt", rows: [R("F", "ドン（左）"), R("J", "カッ（右）")], touch: "画面の左・右をリズムに合わせてタップ" },
-    climb: { kind: "own", rows: [R(LBL.fj, "左手・右手を交互に"), R(LBL.lr, "左右へ移動")], touch: "下のボタンを交互にタップ" },
+    climb: { kind: "g3d", rows: [R(LBL.move, "手をのばす向き"), R(LBL.a + "（長押し）", "ひと息（スタミナ回復）"), R(LBL.b, "ジャンプ")], touch: "十字ボタンで向き・ひと息／ジャンプ" },
     arena: { kind: "own", rows: [R(LBL.move, "移動"), R(LBL.a, "攻撃"), R(LBL.c, "ひっさつ")], touch: "スティックと攻撃ボタン" },
     // 個別（キーを自分で持っているもの）
     breakout: { kind: "own", rows: [R(LBL.lr, "パドルを動かす"), R(LBL.a, "ボールを打ち出す")], touch: "指でパドルを動かす" },
