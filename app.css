@@ -1561,8 +1561,11 @@ html.rmotion .mode-sel, html.rmotion .ms-slot { animation: none; }
 .r3d-btn.on { filter: brightness(1.2); transform: scale(.96); box-shadow: 0 1px 0 rgba(0,0,0,.22); }
 .ms-lab { font-size: 12px; font-weight: 800; color: #5c5f77; margin-right: 4px; align-self: center; }
 /* 3Dミニゲーム共通（games-3d-kit.js） */
-.g3-cross { display: grid; grid-template-columns: repeat(3, 62px); grid-template-rows: 56px 56px; gap: 6px; }
-.g3-cross .r3d-btn.arrow { min-width: 62px; min-height: 56px; font-size: 24px; padding: 0; }
+/* 矢印ボタン：キーボードの矢印キーの配置（上段に↑、下段に←↓→）。全体で横およそ5cm × 縦2cm（189 × 76px）。見た目より当たり判定を少し大きく */
+.g3-cross { display: grid; grid-template-columns: repeat(3, 60px); grid-template-rows: 36px 36px; gap: 4px 4.5px; width: 189px; height: 76px; }
+.g3-cross .r3d-btn.arrow { position: relative; min-width: 0; min-height: 0; width: 60px; height: 36px; font-size: 18px; line-height: 1; padding: 0; border-radius: 10px; box-shadow: 0 3px 0 rgba(0,0,0,.22); }
+.g3-cross .r3d-btn.arrow::before { content: ""; position: absolute; inset: -2px; }
+.g3-cross .r3d-btn.up::before { inset: -12px -2px -2px -2px; } .g3-cross .r3d-btn.left::before { inset: -2px -2px -12px -14px; } .g3-cross .r3d-btn.down::before { inset: -2px -2px -12px -2px; } .g3-cross .r3d-btn.right::before { inset: -2px -14px -12px -2px; }
 .g3-cross .up { grid-column: 2; grid-row: 1; } .g3-cross .left { grid-column: 1; grid-row: 2; } .g3-cross .down { grid-column: 2; grid-row: 2; } .g3-cross .right { grid-column: 3; grid-row: 2; }
 .g3-btns .r3d-btn { min-width: 96px; min-height: 64px; font-size: 17px; }
 .g3-btns .r3d-btn.big { min-width: 108px; min-height: 84px; font-size: 19px; }

@@ -149,8 +149,7 @@
 [data-kbd]::after{content:attr(data-kbd);position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:3px;white-space:nowrap;font:800 10px/1.2 system-ui,sans-serif;letter-spacing:.02em;color:#fff;background:rgba(16,18,24,.62);padding:2px 6px;border-radius:7px;pointer-events:none}
 .hk-labels .r3d-pad{padding-bottom:calc(24px + var(--sab,0px))}
 .hk-labels .r3d-col{gap:19px}
-.hk-labels .g3-cross{row-gap:17px;grid-template-rows:52px 52px;margin-top:16px}
-.hk-labels .g3-cross .r3d-btn.arrow{min-height:52px}
+.hk-labels .g3-cross{margin-top:16px}
 .hk-labels .g3-cross .r3d-btn[data-kbd]::after{font-size:9px;padding:1px 4px;margin-top:2px}
 .hk-labels .g3-cross .r3d-btn.up[data-kbd]::after{top:auto;bottom:100%;margin:0 0 2px}
 .hk-cvl{position:fixed;z-index:30;pointer-events:none;transform:translate(-50%,-100%);white-space:nowrap;font:800 10px/1.2 system-ui,sans-serif;color:#fff;background:rgba(16,18,24,.62);padding:2px 6px;border-radius:7px}
