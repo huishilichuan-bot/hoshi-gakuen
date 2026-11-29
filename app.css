@@ -1586,3 +1586,15 @@ html.rmotion .mode-sel, html.rmotion .ms-slot { animation: none; }
 .kg-restart { position: relative; border: 0; border-radius: 12px; padding: 8px 12px; min-height: 36px; font: inherit; font-weight: 900; font-size: 13px; color: #1c1a14; background: rgba(255,255,255,.9); box-shadow: 0 3px 0 rgba(0,0,0,.22); touch-action: manipulation; }
 .kg-restart:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.22); }
 .kg .r3d-cheer { top: 30%; font-size: 20px; white-space: pre-line; }
+
+/* 雪合戦ロイヤル：敵の方向矢印・レーダー・かぶ弾の向き */
+.sf-ui { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+.sf-radar { position: absolute; top: 98px; right: 10px; width: 88px; height: 88px; border-radius: 50%; box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+.sf-ar { position: absolute; left: 0; top: 0; width: 0; height: 0; display: none; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 6px var(--c)); will-change: transform; }
+.sf-ar i, .sf-hit i { position: absolute; left: -20px; top: -20px; width: 40px; height: 40px; background: #10122b; clip-path: polygon(50% 0, 100% 100%, 50% 70%, 0 100%); }
+.sf-ar i::after, .sf-hit i::after { content: ""; position: absolute; inset: 6px 7px 5px; background: var(--c, #ff2b2b); clip-path: polygon(50% 0, 100% 100%, 50% 66%, 0 100%); }
+.sf-ar::after { content: attr(data-d); position: absolute; left: 0; top: 18px; transform: translateX(-50%); font: 900 11px/1 system-ui, sans-serif; color: #fff; text-shadow: 0 1px 3px #000, 0 0 3px #000; }
+.sf-ar.near i { animation: sfpulse .5s ease-in-out infinite alternate; }
+@keyframes sfpulse { to { transform-origin: 50% 50%; scale: 1.25; } }
+.sf-hit { position: absolute; left: 0; top: 0; width: 0; height: 0; display: none; --c: #ff2b2b; filter: drop-shadow(0 0 6px #ff2b2b) drop-shadow(0 0 2px #fff); }
+.sf-hit i { left: -26px; top: -26px; width: 52px; height: 52px; }

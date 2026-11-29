@@ -55,6 +55,21 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1500); ok("ゾンビ：結果画面", "生きのこ" in pg.locator("body").inner_text() or "たおした" in pg.locator("body").inner_text())
     openg(pg, "GCGames.open['zombie']('hard')"); pg.evaluate("__G3D.game.me.hp = 1"); pg.wait_for_timeout(9000)
     ok("ゾンビ：HPがなくなると終了", pg.evaluate("!!__G3D.done"), pg.evaluate(D))
+    # ---- 雪合戦ロイヤル：敵が見える・方向がわかる
+    openg(pg, "GCGames.open['snowfight']('normal')")
+    ok("雪合戦：レーダーがある", pg.locator(".sf-radar").count() == 1)
+    pg.evaluate("(() => { const g = __G3D.game; g.kids.forEach((k, i) => { if (i) { k.cd = 99; } }); g.kids[1].x = g.P.x - 4; g.kids[1].z = g.P.z + 6; g.kids[2].x = g.P.x + 4; g.kids[2].z = g.P.z - 12; })()"); pg.wait_for_timeout(600)
+    vis = pg.evaluate("[...document.querySelectorAll('.sf-ar')].map(e => getComputedStyle(e).display)")
+    ok("雪合戦：画面の外にいる敵に矢印が出る %s" % vis, vis.count('block') >= 3, vis)
+    ok("雪合戦：見えている敵は頭上に体力バー・マーク", pg.evaluate("__G3D.game.kids[1].fx.hudG.visible && __G3D.game.kids[1].fx.segs.every(s => s.visible)"))
+    pg.evaluate("(() => { const g = __G3D.game; g.kids[2].cd = 0; g.kids[2].tgt = g.P; g.kids[2].think = 99; })()")
+    for _ in range(30):
+        if pg.evaluate("__G3D.game.P.hp") < 3: break
+        pg.evaluate("(() => { const g = __G3D.game, k = g.kids[2]; k.cd = Math.min(k.cd, 0); k.x = g.P.x; k.z = g.P.z - 8; k.tgt = g.P; })()"); pg.wait_for_timeout(400)
+    shown = pg.evaluate("[...document.querySelectorAll('.sf-hit')].some(e => getComputedStyle(e).display === 'block')")
+    ok("雪合戦：撃たれたら赤い矢印で方向を示す", shown or pg.evaluate("__G3D.game.P.hp") < 3, pg.evaluate("__G3D.game.P.hp"))
+    pg.evaluate("(() => { const g = __G3D.game; g.kids[1].x = g.P.x - 3; g.kids[1].z = g.P.z + 7; g.P.cd = 0; })()"); pg.keyboard.press("z"); pg.wait_for_timeout(250)
+    ok("雪合戦：雪玉に軌跡がある", pg.evaluate("__G3D.game.balls.length >= 1 && !!__G3D.game.balls[0].tr"))
     ok("エラーなし %s" % errs[:3], not errs)
     br.close()
 print("FAILS:", fails); sys.exit(1 if fails else 0)

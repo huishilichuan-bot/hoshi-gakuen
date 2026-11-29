@@ -3,9 +3,9 @@
  "total": 85,
  "results": [
   [
-   "VERSION が 1.13.0",
+   "VERSION が 1.14.0",
    true,
-   "1.13.0"
+   "1.14.0"
   ],
   [
    "ガチャ回数が残っている（再現用）",
@@ -415,12 +415,12 @@
   [
    "arena: アイテム/必殺/ボム/ニトロのボタンを検出",
    true,
-   "[{'t': '必殺', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'ar-super', 'id': 'ar-super'}]"
+   "[{'t': 'ひっさつ', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn item', 'id': ''}]"
   ],
   [
    "arena: そのボタンの下にキー名「C / L」が出ている（切れていない）",
    true,
-   "[{'t': '必殺', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'ar-super', 'id': 'ar-super'}]"
+   "[{'t': 'ひっさつ', 'kbd': 'C / L', 'ok': True, 'why': '', 'cls': 'r3d-btn item', 'id': ''}]"
   ],
   [
    "ページ全体でJSエラーなし",

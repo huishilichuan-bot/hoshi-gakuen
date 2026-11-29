@@ -383,11 +383,11 @@
     d: "3Dの雪の広場で6人の雪合戦！←↑↓→で動いて、「投げる」で近くの相手に雪玉。「かがむ」で雪の山にかくれよう。3回当たると退場。ふぶきがせまってくるよ。さいごまで残れば勝ち。",
     help: "←↑↓→ で動く（画面の右が右）<br>「投げる」（スペース）：前にいる相手へ<br>「かがむ」（X）：雪の山のかげで当たりにくい",
     arrows: "cross", buttons: [{ k: "a", label: "投げる", cls: "go big" }, { k: "b", label: "かがむ", cls: "" }],
-    sky: 0xcfe3f5, fogCol: 0xe7f1fb, fogNear: 40, fogFar: 110, far: 200, fov: 55,
+    sky: 0xcfe3f5, fogCol: 0xe7f1fb, fogNear: 55, fogFar: 140, far: 220, fov: 60,
     setup(ctx) {
       const { T, scene, camera, inp, S, FX } = ctx;
       const D = ctx.diff, sk = ctx.sk, me = partnerColor(T, 0xe03131);
-      const AR = 28, BR = 0.17, g = 14;
+      const AR = 28, BR = 0.24, g = 14;
       // ---- 広場 ----
       const snowM = new T.MeshLambertMaterial({ emissive: 0x8796a8, map: (() => { const t = noiseTex(T, "#f4f8fc", ["#e9f1f9", "#ffffff", "#dde9f5"], 2); t.repeat.set(16, 16); return t; })() });
       flat(T, scene, 400, 400, snowM, 0, 0, 0);
@@ -399,34 +399,105 @@
       const mounds = [];
       const moundM = new T.MeshLambertMaterial({ color: 0xffffff, emissive: 0x7f8fa3 });
       const mk = (x, z, r, h) => { const m = new T.Mesh(G(T, "mound", () => new T.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2)), moundM); m.scale.set(r, h, r); m.position.set(x, 0, z); scene.add(m); mounds.push({ x, z, r, h }); };
-      for (let i = 0; i < 11; i++) { const a = (i / 11) * Math.PI * 2 + rr() * 0.4, d = 6 + rr() * 17; mk(Math.cos(a) * d, Math.sin(a) * d, 1.5 + rr() * 1.0, 1.25 + rr() * 0.35); }
-      mk(0, 0, 2.2, 1.4);
+      for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2 + rr() * 0.4, d = 7 + rr() * 16; mk(Math.cos(a) * d, Math.sin(a) * d, 1.4 + rr() * 0.8, 0.95 + rr() * 0.25); }
+      mk(0, 0, 2.0, 1.05);
       // 雪だるま（かざり）
       [[-AR + 3, 6], [AR - 4, -8], [5, AR - 4]].forEach(([x, z]) => { sph(T, scene, 0.9, 0xffffff, x, 0.8, z); sph(T, scene, 0.6, 0xffffff, x, 2.0, z); cone(T, scene, 0.1, 0.4, 6, 0xff922b, x, 2.05, z - 0.65).rotation.x = -Math.PI / 2; box(T, scene, 0.7, 0.5, 0.7, 0x212529, x, 2.75, z); });
       // ふぶきの輪
       const stormM = new T.MeshBasicMaterial({ color: 0xa5d8ff, transparent: true, opacity: 0.28, side: T.DoubleSide, depthWrite: false });
       const storm = new T.Mesh(new T.CylinderGeometry(1, 1, 6, 48, 1, true), stormM); storm.position.y = 3; scene.add(storm);
       // ---- 子どもたち ----
-      const cols = [me, 0x1c7ed6, 0x2f9e44, 0xf08c00, 0x9c36b5, 0x0b7285];
+      const cols = [me, 0xff8a00, 0xffd60a, 0xff3fb4, 0xa24bff, 0x12d6a0];
+      // ---- 敵を目立たせる：黒い輪郭・光る柱・足元のリング・頭上のマーク＆体力バー ----
+      const hullM = new T.MeshBasicMaterial({ color: 0x10122b, side: T.BackSide });
+      function outline(root) {
+        const list = []; root.traverse((o) => { if (o.isMesh && o.geometry && o.material && !o.material.transparent) list.push(o); });
+        list.forEach((m) => {
+          m.geometry.computeBoundingBox(); const c = new T.Vector3(); m.geometry.boundingBox.getCenter(c); const k = 1.13;
+          const h = new T.Mesh(m.geometry, hullM); h.position.copy(m.position); h.rotation.copy(m.rotation); h.scale.copy(m.scale).multiplyScalar(k);
+          h.position.add(c.multiply(m.scale).multiplyScalar(1 - k)); m.parent.add(h);
+        });
+      }
+      const markTex = (col) => KIT.canvasTex(T, 128, 128, (c, w, h) => { c.fillStyle = "#" + col.toString(16).padStart(6, "0"); c.strokeStyle = "#10122b"; c.lineWidth = 12; c.lineJoin = "round"; c.beginPath(); c.moveTo(16, 24); c.lineTo(112, 24); c.lineTo(64, 112); c.closePath(); c.stroke(); c.fill(); });
+      function foeFx(col) {
+        const ring = new T.Mesh(new T.RingGeometry(0.8, 1.15, 40), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.95, side: T.DoubleSide, depthWrite: false }));
+        ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; ring.renderOrder = 3; scene.add(ring);
+        const pillar = new T.Mesh(new T.CylinderGeometry(0.55, 0.55, 5.5, 14, 1, true), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.22, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }));
+        pillar.position.y = 2.75; pillar.renderOrder = 3; scene.add(pillar);
+        const hudG = new T.Group(); scene.add(hudG);
+        const dm = { transparent: true, depthTest: false, depthWrite: false };
+        const mark = new T.Mesh(new T.PlaneGeometry(0.8, 0.8), new T.MeshBasicMaterial(Object.assign({ map: markTex(col) }, dm))); mark.position.y = 0.95; mark.renderOrder = 8; hudG.add(mark);
+        const bg = new T.Mesh(new T.PlaneGeometry(1.34, 0.3), new T.MeshBasicMaterial(Object.assign({ color: 0x10122b }, dm))); bg.position.y = 0.38; bg.renderOrder = 8; hudG.add(bg);
+        const segs = [-0.42, 0, 0.42].map((dx) => { const sg = new T.Mesh(new T.PlaneGeometry(0.38, 0.17), new T.MeshBasicMaterial(Object.assign({ color: col }, dm))); sg.position.set(dx, 0.38, 0.01); sg.renderOrder = 9; hudG.add(sg); return sg; });
+        return { ring, pillar, hudG, mark, segs };
+      }
       const names = ["あなた", "そら", "みどり", "だいち", "すみれ", "うみ"];
       const kids = cols.map((c, i) => {
-        const a = athlete(T, scene, { shirt: c, pants: 0x343a40, cap: i === 0 ? 0xffffff : 0xf1f3f5, stripe: 0xffffff, glove: c, shoe: 0x495057, sock: 0x495057, noBake: true }); bakeTree(T, a.g);
+        const a = athlete(T, scene, { shirt: c, pants: i === 0 ? 0x343a40 : 0x2b2f4a, cap: i === 0 ? 0xffffff : c, stripe: 0xffffff, glove: c, shoe: 0x495057, sock: 0x495057, noBake: true }); bakeTree(T, a.g);
+        const fx = i ? foeFx(c) : null; if (fx) outline(a.g);
         const ang = (i / 6) * Math.PI * 2 + 0.3, x = Math.cos(ang) * 18, z = Math.sin(ang) * 18;
         const tag = new T.Mesh(new T.PlaneGeometry(2.4, 0.6), new T.MeshBasicMaterial({ map: textTex(T, names[i], { w: 256, h: 64, bg: i ? "rgba(0,0,0,0.45)" : "#e03131", fg: "#fff", fs: 44 }), transparent: true, depthTest: false })); tag.renderOrder = 6; scene.add(tag);
-        return { a, i, me: i === 0, x, z, face: Math.atan2(-x, -z), hp: i === 0 ? ({ easy: 5, normal: 3, hard: 3, ultra: 2 }[D] || 3) : 3, out: false, cd: 1 + rr() * 1.5, crouch: false, vx: 0, vz: 0, wp: { x, z }, tgt: null, cTime: 0, hitT: 0, tag, think: rr() * 1, outT: 0, cold: 0 };
+        return { a, i, fx, col: c, alert: 0, me: i === 0, x, z, face: Math.atan2(-x, -z), hp: i === 0 ? ({ easy: 5, normal: 3, hard: 3, ultra: 2 }[D] || 3) : 3, out: false, cd: 1 + rr() * 1.5, crouch: false, vx: 0, vz: 0, wp: { x, z }, tgt: null, cTime: 0, hitT: 0, tag, think: rr() * 1, outT: 0, cold: 0 };
       });
       const P = kids[0];
+      // ---- 画面の矢印・レーダー・かぶ弾の向き ----
+      const root = ctx.body.querySelector(".r3d") || ctx.body;
+      const ui = document.createElement("div"); ui.className = "sf-ui";
+      ui.innerHTML = '<canvas class="sf-radar" width="176" height="176"></canvas>' + kids.slice(1).map((k) => '<div class="sf-ar" style="--c:#' + k.col.toString(16).padStart(6, "0") + '"><i></i></div>').join("") + '<div class="sf-hit"><i></i></div><div class="sf-hit"><i></i></div><div class="sf-hit"><i></i></div>';
+      root.appendChild(ui);
+      const radar = ui.querySelector(".sf-radar"), rg = radar.getContext("2d"), arEls = [...ui.querySelectorAll(".sf-ar")], hitEls = [...ui.querySelectorAll(".sf-hit")];
+      const hitDirs = []; let hitIdx = 0;
+      function hitDir(by) { const el = hitEls[hitIdx++ % hitEls.length]; hitDirs.push({ el, x: by.sx0 != null ? by.x : by.x, z: by.z, t: 1.6 }); }
+      const vp = { w: 393, h: 780, t: 0 };
+      const projV = new T.Vector3();
+      function uiStep(dt, t) {
+        if (vp.t <= 0) { vp.w = root.clientWidth || vp.w; vp.h = root.clientHeight || vp.h; vp.t = 0.5; } vp.t -= dt;
+        camera.updateMatrixWorld(); const W = vp.w, H = vp.h, cx = W / 2, cy = H * 0.5, mX = 26, top = 104, bot = H - 215;
+        kids.slice(1).forEach((k, n) => {
+          const el = arEls[n]; if (k.out) { el.style.display = "none"; return; }
+          projV.set(k.x, 1.2, k.z).applyMatrix4(camera.matrixWorldInverse); const behind = projV.z > 0; const vx = projV.x, vy = projV.y;
+          let sxp, syp, on = false;
+          if (!behind) { const f = 1 / (-projV.z * Math.tan(camera.fov * Math.PI / 360)); const nx = vx * f / camera.aspect, ny = vy * f; sxp = cx + nx * cx; syp = cy - ny * cy; on = sxp > 8 && sxp < W - 8 && syp > 70 && syp < H - 190; }
+          if (on) { el.style.display = "none"; return; }
+          let sdx = -(k.x - P.x), sdy = -(k.z - P.z); if (Math.hypot(sdx, sdy) < 1e-3) { sdx = 0; sdy = 1; }
+          const hx = (W - mX * 2) / 2, hy = (bot - top) / 2, ccy = (top + bot) / 2, tt = Math.min(hx / (Math.abs(sdx) || 1e-6), hy / (Math.abs(sdy) || 1e-6));
+          let ex = cx + sdx * tt, ey = ccy + sdy * tt; if (ex > W - 118 && ey < 200) ey = 204;
+          const ang = Math.atan2(sdy, sdx) * 180 / Math.PI + 90, dist = Math.round(Math.hypot(k.x - P.x, k.z - P.z));
+          el.style.display = "block"; el.style.transform = "translate(" + ex.toFixed(1) + "px," + ey.toFixed(1) + "px)"; el.firstChild.style.transform = "rotate(" + ang.toFixed(1) + "deg)"; el.dataset.d = dist + "m"; el.classList.toggle("near", dist < 12);
+        });
+        // 当たった向き（赤い矢印）
+        projV.set(P.x, 1.2, P.z).project(camera); const px = (projV.x * 0.5 + 0.5) * W, py = (-projV.y * 0.5 + 0.5) * H;
+        for (let i = hitDirs.length - 1; i >= 0; i--) {
+          const h = hitDirs[i]; h.t -= dt; if (h.t <= 0) { h.el.style.display = "none"; hitDirs.splice(i, 1); continue; }
+          const sdx = -(h.x - P.x), sdy = -(h.z - P.z), a = Math.atan2(sdy, sdx), r = 84;
+          h.el.style.display = "block"; h.el.style.opacity = Math.min(1, h.t / 0.6); h.el.style.transform = "translate(" + (px + Math.cos(a) * r).toFixed(1) + "px," + (py + Math.sin(a) * r).toFixed(1) + "px)"; h.el.firstChild.style.transform = "rotate(" + (a * 180 / Math.PI + 90).toFixed(1) + "deg)";
+        }
+        // レーダー
+        const S2 = 88, sc = 76 / (AR + 2); rg.setTransform(2, 0, 0, 2, 0, 0); rg.clearRect(0, 0, 88, 88);
+        rg.fillStyle = "rgba(14,22,48,.55)"; rg.beginPath(); rg.arc(44, 44, 43, 0, 7); rg.fill(); rg.strokeStyle = "rgba(255,255,255,.55)"; rg.lineWidth = 1.5; rg.stroke();
+        const m2 = (x, z) => [44 - x * sc * 0.5 * 1, 44 - z * sc * 0.5 * 1];
+        const k2 = sc * 0.5;
+        rg.strokeStyle = "rgba(125,200,255,.9)"; rg.lineWidth = 1.5; rg.beginPath(); rg.arc(44, 44, Math.min(42, stormR * k2), 0, 7); rg.stroke();
+        rg.fillStyle = "rgba(255,255,255,.35)"; mounds.forEach((m) => { const [mx2, my2] = m2(m.x, m.z); rg.beginPath(); rg.arc(mx2, my2, Math.max(1.5, m.r * k2), 0, 7); rg.fill(); });
+        const [ppx, ppy] = m2(P.x, P.z);
+        rg.fillStyle = "rgba(255,255,255,.12)"; rg.beginPath(); rg.moveTo(ppx, ppy); rg.arc(ppx, ppy, 30, -Math.PI / 2 - 0.55, -Math.PI / 2 + 0.55); rg.closePath(); rg.fill();
+        kids.slice(1).forEach((k) => { if (k.out) return; const [ex2, ey2] = m2(k.x, k.z); rg.fillStyle = "#" + k.col.toString(16).padStart(6, "0"); rg.strokeStyle = "#10122b"; rg.lineWidth = 1.4; rg.beginPath(); rg.arc(ex2, ey2, 3.6, 0, 7); rg.fill(); rg.stroke(); });
+        rg.save(); rg.translate(ppx, ppy); rg.rotate(-P.face); rg.fillStyle = "#fff"; rg.strokeStyle = "#e03131"; rg.lineWidth = 1.8; rg.beginPath(); rg.moveTo(0, -6); rg.lineTo(4.4, 4.4); rg.lineTo(0, 2); rg.lineTo(-4.4, 4.4); rg.closePath(); rg.fill(); rg.stroke(); rg.restore();
+      }
       const hearts = P.hp;
       const CPUCD = { easy: 2.0, normal: 1.45, hard: 1.1, ultra: 0.9 }[D] || 1.45, CPUERR = { easy: 1.6, normal: 1.05, hard: 0.7, ultra: 0.45 }[D] || 1.05;
       // ---- 雪玉 ----
-      const balls = [], ballGeo = new T.SphereGeometry(BR, 8, 6), ballM = lam(T, 0xffffff);
+      const balls = [], ballGeo = new T.SphereGeometry(BR, 10, 8), ballM = new T.MeshBasicMaterial({ color: 0xffffff }), shellGeo = new T.SphereGeometry(BR * 2.0, 10, 8), trailGeo = new T.ConeGeometry(BR * 1.5, 2.2, 8, 1, true);
+      const ballMats = {}; const ballMat = (col) => ballMats[col] || (ballMats[col] = { shell: new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.32, depthWrite: false }), trail: new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55, depthWrite: false, side: T.DoubleSide }) });
+      const UP = new T.Vector3(0, 1, 0), tmpV = new T.Vector3();
       function blockedBy(x, z, y) { for (const m of mounds) { const d = Math.hypot(x - m.x, z - m.z); if (d < m.r) { const hh = m.h * Math.sqrt(Math.max(0, 1 - (d / m.r) ** 2)); if (y < hh) return true; } } return false; }
       function throwAt(k, tx, tz) {
         const sx = k.x + Math.sin(k.face) * 0.5, sz = k.z + Math.cos(k.face) * 0.5, sy = 1.6;
         const d = Math.hypot(tx - sx, tz - sz), tt = clamp(d / 17, 0.25, 1.4), ty = 1.0;
         const vx = (tx - sx) / tt, vz = (tz - sz) / tt, vy = (ty - sy + 0.5 * g * tt * tt) / tt;
-        const m = new T.Mesh(ballGeo, ballM); m.position.set(sx, sy, sz); scene.add(m);
-        balls.push({ m, x: sx, y: sy, z: sz, vx, vy, vz, owner: k, age: 0 });
+        const m = new T.Group(), bm = ballMat(k.me ? 0x4dd2ff : k.col); m.add(new T.Mesh(ballGeo, ballM)); m.add(new T.Mesh(shellGeo, bm.shell)); const tr = new T.Mesh(trailGeo, bm.trail); m.add(tr); m.position.set(sx, sy, sz); scene.add(m);
+        balls.push({ m, tr, x: sx, y: sy, z: sz, vx, vy, vz, owner: k, age: 0, sx0: k.x, sz0: k.z });
+        if (!k.me) k.alert = 0.9;
         k.throwT = 0.35; if (k.me) S.throwS ? S.throwS() : FX.SFX.whoosh();
       }
       function nearestFoe(k, cone) {
@@ -436,18 +507,19 @@
       }
       function hitKid(k, by) {
         if (phase !== "play" || k.out) return;
-        k.hp--; k.hitT = 0.4; ctx.fx3.burst(new T.Vector3(k.x, 1.2, k.z), [0xffffff, 0xe7f5ff], 14, 2.5, 0.4);
+        k.hp--; k.hitT = 0.4; if (k.fx) k.fx.segs.forEach((sg, j) => { sg.visible = j < k.hp; }); ctx.fx3.burst(new T.Vector3(k.x, 1.2, k.z), [0xffffff, 0xe7f5ff], 14, 2.5, 0.4);
         if (by && by.me) { hits++; ctx.big(k.hp > 0 ? "あたり！" : names[k.i] + " 退場！", 0.8, "#69db7c"); FX.SFX.star(); }
-        if (k.me) { ctx.shake.add(0.35); ctx.overlay.flash("#e7f5ff", 0.35); FX.SFX.hit(); ctx.say(k.hp > 0 ? "当たった！ のこり ❤" + k.hp : "当たっちゃった…", 1.2); }
+        if (k.me) { if (by) hitDir(by); ctx.shake.add(0.35); ctx.overlay.flash("#e7f5ff", 0.35); FX.SFX.hit(); ctx.say(k.hp > 0 ? "当たった！ のこり ❤" + k.hp : "当たっちゃった…", 1.2); }
         if (k.hp <= 0) { k.out = true; k.outT = 0; place = kids.filter((o) => !o.out).length + 1; if (k.me) myPlace = place; }
         hud();
       }
       // ---- 状態 ----
-      let tAll = 0, hits = 0, phase = "play", tEnd = 0, place = 6, myPlace = 0, stormR = AR + 2;
+      let lockT = null, tAll = 0, hits = 0, phase = "play", tEnd = 0, place = 6, myPlace = 0, stormR = AR + 2;
       const camL = new T.Vector3(P.x, 0, P.z);
       function hud() { const alive = kids.filter((k) => !k.out).length; ctx.hud({ big: "のこり " + alive + "人", sub: "❤".repeat(Math.max(0, P.hp)) + "♡".repeat(Math.max(0, hearts - P.hp)), sub2: "あてた " + hits + "回" + (tAll > 25 ? "・ふぶきがせまる！" : ""), right: Math.floor(tAll) + "秒" }); }
       hud();
       return {
+        kids, P, balls,
         dbg: () => ({ phase, x: P.x, z: P.z, face: P.face, hp: P.hp, hits, alive: kids.filter((k) => !k.out).length, foes: kids.filter((k) => !k.me && !k.out).map((k) => ({ x: k.x, z: k.z })), stormR }),
         step(dt, t) {
           const go = ctx.st.go && phase === "play"; if (go) tAll += dt;
@@ -461,7 +533,7 @@
             P.vx = lerp(P.vx, mx * sp, Math.min(1, dt * 10)); P.vz = lerp(P.vz, mz * sp, Math.min(1, dt * 10));
             if (mx || mz) { const tf = Math.atan2(mx, mz); P.face += Math.atan2(Math.sin(tf - P.face), Math.cos(tf - P.face)) * Math.min(1, dt * 10); }
             P.cd -= dt;
-            if (inp.hit("a") && P.cd <= 0 && !P.crouch) { const f = nearestFoe(P, 1.0); if (f) { P.face = Math.atan2(f.x - P.x, f.z - P.z); const lead = Math.hypot(f.x - P.x, f.z - P.z) / 17; throwAt(P, f.x + f.vx * lead * 0.8, f.z + f.vz * lead * 0.8); } else throwAt(P, P.x + Math.sin(P.face) * 14, P.z + Math.cos(P.face) * 14); P.cd = 0.5; }
+            if (inp.hit("a") && P.cd <= 0 && !P.crouch) { const f = nearestFoe(P, 1.35) || nearestFoe(P, 0); if (f) { P.face = Math.atan2(f.x - P.x, f.z - P.z); const lead = Math.hypot(f.x - P.x, f.z - P.z) / 17; throwAt(P, f.x + f.vx * lead * 0.8, f.z + f.vz * lead * 0.8); } else throwAt(P, P.x + Math.sin(P.face) * 14, P.z + Math.cos(P.face) * 14); P.cd = 0.5; }
           } else { inp.hit("a"); }
           // CPU
           kids.forEach((k) => {
@@ -497,26 +569,28 @@
           for (let i = balls.length - 1; i >= 0; i--) {
             const b = balls[i]; b.age += dt; let gone = false;
             for (let s2 = 0; s2 < 3 && !gone; s2++) {
-              const h = dt / 3; b.vy -= g * h; b.x += b.vx * h; b.y += b.vy * h; b.z += b.vz * h;
+              const h = dt / 3; if (b.owner.me && b.age > 0.05) { let tg = null, td = 3.2; kids.forEach((o) => { if (o.out || o === b.owner) return; const d = Math.hypot(o.x - b.x, o.z - b.z); if (d < td && b.y < 3) { td = d; tg = o; } }); if (tg) { const dx = tg.x - b.x, dz = tg.z - b.z, dl = Math.hypot(dx, dz) || 1, sp = Math.hypot(b.vx, b.vz) || 1, mix = Math.min(1, h * 7); b.vx += ((dx / dl) * sp - b.vx) * mix; b.vz += ((dz / dl) * sp - b.vz) * mix; } } b.vy -= g * h; b.x += b.vx * h; b.y += b.vy * h; b.z += b.vz * h;
               if (b.y < 0.1 || blockedBy(b.x, b.z, b.y)) { gone = true; ctx.fx3.burst(new T.Vector3(b.x, Math.max(0.1, b.y), b.z), [0xffffff], 8, 1.6, 0.3); break; }
               for (const k of kids) { if (k.out || k === b.owner) continue; const top = k.crouch ? 0.95 : 1.75; if (Math.hypot(k.x - b.x, k.z - b.z) < 0.45 && b.y < top && b.y > 0.1) { gone = true; hitKid(k, b.owner); break; } }
             }
             if (b.age > 3) gone = true;
-            if (gone) { scene.remove(b.m); balls.splice(i, 1); } else b.m.position.set(b.x, b.y, b.z);
+            if (gone) { scene.remove(b.m); balls.splice(i, 1); } else { b.m.position.set(b.x, b.y, b.z); tmpV.set(-b.vx, -b.vy, -b.vz).normalize(); b.tr.quaternion.setFromUnitVectors(UP, tmpV); b.tr.position.set(-tmpV.x * 1.1, -tmpV.y * 1.1, -tmpV.z * 1.1); b.tr.position.negate(); b.tr.position.set(tmpV.x * 1.1, tmpV.y * 1.1, tmpV.z * 1.1); }
           }
           // 見た目
           kids.forEach((k) => {
             const a = k.a, spd = Math.hypot(k.vx, k.vz);
             a.g.position.set(k.x, 0, k.z); a.g.rotation.y = k.face;
+            if (k.fx) { const fx = k.fx, dead = k.out; fx.ring.visible = fx.pillar.visible = fx.hudG.visible = !dead; if (!dead) { const pulse = 1 + Math.sin(t * 5 + k.i) * 0.06 + (k.alert > 0 ? 0.35 : 0); fx.ring.position.set(k.x, 0.06, k.z); fx.ring.scale.set(pulse, pulse, 1); fx.ring.material.color.setHex(k.alert > 0 ? 0xff2b2b : k.col); fx.pillar.position.x = k.x; fx.pillar.position.z = k.z; fx.pillar.material.opacity = 0.16 + (k.alert > 0 ? 0.25 : 0) + (k === lockT ? 0.15 : 0); const cd2 = camera.position.distanceTo(tmpV.set(k.x, 2.4, k.z)), sc2 = clamp(cd2 / 17, 0.9, 2.6) * (k === lockT ? 1.25 : 1); fx.hudG.position.set(k.x, 2.5, k.z); fx.hudG.quaternion.copy(camera.quaternion); fx.hudG.scale.setScalar(sc2); fx.mark.position.y = 0.95 + Math.sin(t * 6 + k.i) * 0.06; fx.mark.material.color.setHex(k === lockT ? 0xffffff : 0xffffff); } k.alert = Math.max(0, k.alert - dt); }
             if (k.out) { k.outT += dt; a.g.position.y = 0; a.hip.position.y = 0.45; a.legL.rotation.x = a.legR.rotation.x = -1.4; a.armR.rotation.set(-2.6, 0, Math.sin(t * 6) * 0.4); a.g.visible = k.outT < 4; k.tag.visible = false; return; }
             runPose(a, t * 11, Math.min(1, spd / 4.5));
             if (k.crouch) { a.hip.position.y = 0.55; a.legL.rotation.x = a.legR.rotation.x = -1.2; a.legL.userData.knee.rotation.x = a.legR.userData.knee.rotation.x = 2.0; }
             if (k.throwT > 0) { k.throwT -= dt; a.armR.rotation.x = -2.6 + (0.35 - k.throwT) * 8; }
             if (k.hitT > 0) { k.hitT -= dt; a.torso.rotation.x = -0.3; } else a.torso.rotation.x = 0;
-            k.tag.position.set(k.x, 2.35, k.z); k.tag.quaternion.copy(camera.quaternion);
+            k.tag.position.set(k.x, 2.2, k.z); k.tag.quaternion.copy(camera.quaternion);
           });
-          // カメラ
-          camera.position.lerp(new T.Vector3(P.x, 10.5, P.z - 9.5), Math.min(1, dt * 4)); camL.lerp(new T.Vector3(P.x, 0, P.z + 3), Math.min(1, dt * 4)); camera.lookAt(camL);
+          // カメラ：少し高く引いて、広く見わたせる
+          camera.position.lerp(new T.Vector3(P.x, 15.5, P.z - 12.5), Math.min(1, dt * 4)); camL.lerp(new T.Vector3(P.x, 0, P.z + 4.5), Math.min(1, dt * 4)); camera.lookAt(camL);
+          lockT = !P.out && ctx.st.go ? (nearestFoe(P, 1.35) || nearestFoe(P, 0)) : null; uiStep(dt, t);
           // 勝ち負け
           if (phase === "play") {
             const alive = kids.filter((k) => !k.out);
