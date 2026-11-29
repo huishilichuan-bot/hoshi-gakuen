@@ -61,7 +61,7 @@
     dodge: { kind: "drag", rows: [R(LBL.move, "移動・よける")], touch: "指でドラッグして動かす" },
     // 2D：戦う（スティック＋攻撃）
     spaceroyale: { kind: "stick", rows: [R(LBL.move, "移動"), R(LBL.a, "発射（押している間）")], touch: "左でスティック・右をタッチで発射" },
-    zombie: { kind: "stick", rows: [R(LBL.move, "移動"), R(LBL.a, "発射（押している間）")], touch: "左でスティック・右をタッチで発射" },
+    zombie: { kind: "g3d", rows: [R(LBL.move, "移動"), R(LBL.a + "（押している間）", "うつ（自動ねらい）")], touch: "十字ボタンで移動・うつボタン" },
     ninjabattle: { kind: "stick", rows: [R(LBL.move, "移動"), R(LBL.a, "手裏剣（押している間）")], touch: "左でスティック・右をタッチで攻撃" },
     waterfight: { kind: "stick", rows: [R(LBL.move, "移動"), R(LBL.a, "水鉄砲（押している間）")], touch: "左でスティック・右をタッチで発射" },
     soccer: { kind: "stick", rows: [R(LBL.move, "移動"), R(LBL.a, "シュート")], touch: "左でスティック・右をタップでシュート" },
@@ -105,7 +105,7 @@
     tugwar: { kind: "alt", rows: [R(LBL.fj, "交互に押して引く")], touch: "下の左・右を交互にタップ" },
     rhythm: { kind: "alt", rows: [R("F", "ドン（左）"), R("J", "カッ（右）")], touch: "画面の左・右をリズムに合わせてタップ" },
     climb: { kind: "g3d", rows: [R(LBL.move, "手をのばす向き"), R(LBL.a + "（長押し）", "ひと息（スタミナ回復）"), R(LBL.b, "ジャンプ")], touch: "十字ボタンで向き・ひと息／ジャンプ" },
-    arena: { kind: "own", rows: [R(LBL.move, "移動"), R(LBL.a, "攻撃"), R(LBL.c, "ひっさつ")], touch: "スティックと攻撃ボタン" },
+    arena: { kind: "g3d", rows: [R(LBL.move, "移動"), R(LBL.a, "こうげき（自動ねらい）"), R(LBL.c, "ひっさつ"), R(LBL.b, "オート ON/OFF")], touch: "十字ボタンで移動・こうげき／ひっさつ" },
     // 個別（キーを自分で持っているもの）
     breakout: { kind: "own", rows: [R(LBL.lr, "パドルを動かす"), R(LBL.a, "ボールを打ち出す")], touch: "指でパドルを動かす" },
     g2048: { kind: "own", rows: [R(LBL.move, "タイルをよせる")], touch: "スワイプ・ボタンでよせる" },
