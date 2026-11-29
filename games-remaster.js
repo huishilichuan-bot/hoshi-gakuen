@@ -14,9 +14,10 @@
     const L = 12, R = W - 12, T = 64, B = Hh - 12, cx = W / 2, cy = (T + B) / 2, gw = W * 0.38, GOAL = 5;
     const me = { x: cx, y: B - 70, vx: 0, vy: 0, r: 26 }, cp = { x: cx, y: T + 70, vx: 0, vy: 0, r: 26 }, pk = { x: cx, y: cy, vx: 0, vy: 0, r: 15 };
     let tgt = { x: me.x, y: me.y }, stall = 0, clock = 150, score = [0, 0], pause = 1.2, msg = { s: "スタート！", t: 1.2 }, trail = [], aimErr = 0, aimT = 0;
-    const cps = [360, 500, 650, 820][d], err = [46, 26, 12, 4][d];
+    // CPUの強さ（かんたん→最強）：最高速・狙いのぶれ・反応の遅れ（秒）。上手い人なら勝てる強さに調整
+    const cps = [290, 390, 510, 650][d], err = [78, 54, 32, 18][d], dly = [0.32, 0.23, 0.15, 0.10][d]; let ck = 0; const hist = [];
     g.onDown = (o) => { tgt = { x: o.x, y: o.y - 30 }; }; g.onMove = (o) => { tgt = { x: o.x, y: o.y - 30 }; };
-    g.dbg = () => ({ me, cp, pk, score });
+    g.dbg = () => ({ me, cp, pk, score, over: g.over });
     function reset(toMe) { pk.x = cx; pk.y = toMe ? cy + 70 : cy - 70; pk.vx = pk.vy = 0; pause = 1; trail = []; }
     function moveMallet(m, tx, ty, maxV, dt, minY, maxY) { tx = clamp(tx, L + m.r, R - m.r); ty = clamp(ty, minY + m.r, maxY - m.r); const dx = tx - m.x, dy = ty - m.y, dd = Math.hypot(dx, dy), st = Math.min(dd, maxV * dt); const nx = dd ? m.x + (dx / dd) * st : m.x, ny = dd ? m.y + (dy / dd) * st : m.y; m.vx = dt ? (nx - m.x) / dt : 0; m.vy = dt ? (ny - m.y) / dt : 0; m.x = nx; m.y = ny; }
     function hit(m) { const dx = pk.x - m.x, dy = pk.y - m.y, dd = Math.hypot(dx, dy), md = m.r + pk.r; if (dd < md && dd > 0) { const nx = dx / dd, ny = dy / dd; pk.x = m.x + nx * md; pk.y = m.y + ny * md; const rvx = pk.vx - m.vx, rvy = pk.vy - m.vy, dot = rvx * nx + rvy * ny; if (dot < 0) { pk.vx -= 1.9 * dot * nx; pk.vy -= 1.9 * dot * ny; const sp = Math.hypot(pk.vx, pk.vy); if (sp > 1500) { pk.vx *= 1500 / sp; pk.vy *= 1500 / sp; } X.SFX.hit(); g.burst(pk.x - nx * pk.r, pk.y - ny * pk.r, m === me ? ["#22d3ee", "#fff"] : ["#ff5fa2", "#fff"], 10, 180, 0.35); if (Math.abs(dot) > 600) g.shake(4); if (m === me) g.vib(10); } } }
@@ -25,10 +26,13 @@
       moveMallet(me, tgt.x, tgt.y, 2600, dt, cy, B);
       // CPU
       aimT -= dt; if (aimT <= 0) { aimT = 0.25; aimErr = rand(-err, err); }
+      // 反応の遅れ：CPUは少し前のパックの位置・速度を見て動く（難しさごとに遅れが違う）
+      ck += dt; hist.push({ t: ck, x: pk.x, y: pk.y, vx: pk.vx, vy: pk.vy }); while (hist.length > 2 && hist[1].t < ck - dly) hist.shift();
+      const q = hist[0];
       let tx, ty;
       if (pause > 0) { tx = cx; ty = T + 70; }
-      else if (pk.y < cy + 20 && (pk.vy < 120 || pk.y < T + 160)) { tx = pk.x + aimErr * 0.5 + (pk.x - cx) * 0.08; ty = pk.y - 26 + aimErr * 0.3; if (pk.y < cp.y + 6) { tx = pk.x + (pk.x < cx ? 40 : -40); ty = pk.y - 50; } }
-      else { const tt = pk.vy < 0 ? (pk.y - (T + 70)) / Math.max(60, -pk.vy) : 0.4; tx = clamp(pk.x + pk.vx * Math.min(tt, 0.5) + aimErr, cx - gw / 2, cx + gw / 2); ty = T + 60; }
+      else if (q.y < cy + 20 && (q.vy < 120 || q.y < T + 160)) { tx = q.x + aimErr * 0.5 + (q.x - cx) * 0.08; ty = q.y - 26 + aimErr * 0.3; if (q.y < cp.y + 6) { tx = q.x + (q.x < cx ? 40 : -40); ty = q.y - 50; } }
+      else { const tt = q.vy < 0 ? (q.y - (T + 70)) / Math.max(60, -q.vy) : 0.4; tx = clamp(q.x + q.vx * Math.min(tt, 0.5) + aimErr, cx - gw / 2, cx + gw / 2); ty = T + 60; }
       moveMallet(cp, tx, ty, pause > 0 ? 300 : cps, dt, T, cy);
       if (pause > 0) { pause -= dt; return; }
       clock -= dt; if (clock <= 0) { const w = score[0] > score[1]; return g.end(w, w ? "勝ち！" : score[0] === score[1] ? "引き分け" : "CPUの勝ち", ["あなた " + score[0], "CPU " + score[1], "時間切れ"], score[0] === score[1]); }
