@@ -244,7 +244,7 @@ button.cardc { padding: 0; }
 .ngc.on { background: #26a69a; }
 .flc { display: block; aspect-ratio: 1; }
 .bf-p { border: 2px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); border-radius: 10px; padding: 6px; min-width: 70px; min-height: 70px; display: grid; place-items: center; }
-.bf-p.on { border-color: #ffcf3f; } .bf-p.empty { opacity: .3; }
+.bf-p { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; } .bf-p.drag { opacity: .35; } .bf-p.on { border-color: #ffcf3f; } .bf-p.empty { opacity: .3; }
 .mini { display: grid; gap: 2px; } .mini i { width: 12px; height: 12px; border-radius: 2px; }
 .m10-expr { font-size: 28px; font-weight: 900; min-height: 44px; }
 .m10b { font-size: 24px; min-width: 60px; min-height: 56px; }

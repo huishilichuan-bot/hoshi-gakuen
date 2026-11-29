@@ -122,14 +122,45 @@
   add("blockfit", "🟪", "ブロックはめ", "#7e57c2", "3つのブロックを8×8の盤にはめる。縦か横が1列そろうと消えて得点。CPUの得点をこえたら勝ち。", (diff) => {
     const target = [60, 120, 200, 300][["easy", "normal", "hard", "ultra"].indexOf(diff)] || 120;
     const N = 8, SH = [[[0, 0]], [[0, 0], [0, 1]], [[0, 0], [1, 0]], [[0, 0], [0, 1], [0, 2]], [[0, 0], [1, 0], [2, 0]], [[0, 0], [0, 1], [1, 0], [1, 1]], [[0, 0], [1, 0], [1, 1]], [[0, 1], [1, 0], [1, 1]], [[0, 0], [0, 1], [0, 2], [0, 3]], [[0, 0], [1, 0], [2, 0], [3, 0]], [[0, 0], [1, 0], [2, 0], [2, 1]], [[0, 0], [0, 1], [0, 2], [1, 1]], [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]]];
-    const g = H.shell("blockfit", diff, "ブロックはめ", '<div class="hg-status">得点 0 / CPU ' + target + '</div><div class="hg-grid bf" style="grid-template-columns:repeat(8,1fr);width:min(88vw,360px);gap:2px">' + cellBtns(64) + '</div><div class="bf-pieces hg-row"></div><p class="hg-small">ブロックをえらんでから、置きたい場所（左上）をタップ</p>');
+    const g = H.shell("blockfit", diff, "ブロックはめ", '<div class="hg-status">得点 0 / CPU ' + target + '</div><div class="hg-grid bf" style="grid-template-columns:repeat(8,1fr);width:min(88vw,360px);gap:2px">' + cellBtns(64) + '</div><div class="bf-pieces hg-row"></div><p class="hg-small">下のブロックをつかんで、置きたい場所までドラッグ。はなすと置けるよ</p>');
     const b = Array(64).fill(0); let pieces = [], sel = -1, score = 0;
     const fits = (p, at) => { const r0 = Math.floor(at / N), c0 = at % N; return p.every(([r, c]) => r0 + r < N && c0 + c < N && !b[(r0 + r) * N + c0 + c]); };
     const canAny = () => pieces.some((p) => p && b.some((_, i) => fits(p, i)));
     const deal = () => { pieces = [0, 1, 2].map(() => SH[rnd(SH.length)]); };
     function draw() { g.$$(".bf .hg-cell").forEach((el, i) => (el.style.background = b[i] ? "hsl(" + b[i] + ",65%,55%)" : "rgba(255,255,255,.1)")); g.$(".bf-pieces").innerHTML = pieces.map((p, k) => (p ? '<button type="button" class="bf-p ' + (k === sel ? "on" : "") + '" data-k="' + k + '">' + mini(p) + "</button>" : '<span class="bf-p empty"></span>')).join(""); g.status("得点 " + score + " / CPU " + target); }
     const mini = (p) => { const R = Math.max(...p.map((x) => x[0])) + 1, C = Math.max(...p.map((x) => x[1])) + 1; let h = '<span class="mini" style="grid-template-columns:repeat(' + C + ',12px)">'; for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) h += '<i style="background:' + (p.some((x) => x[0] === r && x[1] === c) ? "#b39ddb" : "transparent") + '"></i>'; return h + "</span>"; };
-    g.on(g.body, "click", (e) => { if (g.over) return; const pk = e.target.closest("[data-k]"); if (pk) { sel = +pk.dataset.k; draw(); return; } const t = e.target.closest(".bf [data-i]"); if (!t || sel < 0) return; const p = pieces[sel], at = +t.dataset.i; if (!fits(p, at)) { g.status("そこには置けない"); return; } const hue = rnd(360), r0 = Math.floor(at / N), c0 = at % N; p.forEach(([r, c]) => (b[(r0 + r) * N + c0 + c] = hue || 1)); score += p.length; pieces[sel] = null; sel = -1; const full = []; for (let r = 0; r < N; r++) if ([...Array(N).keys()].every((c) => b[r * N + c])) for (let c = 0; c < N; c++) full.push(r * N + c); let lines = full.length / N; for (let c = 0; c < N; c++) if ([...Array(N).keys()].every((r) => b[r * N + c])) { lines++; for (let r = 0; r < N; r++) full.push(r * N + c); } full.forEach((i) => (b[i] = 0)); score += lines * 10 * lines; if (pieces.every((x) => !x)) deal(); draw(); if (score >= target) { g.finish(true, false, "CPUをこえた！", score + "点"); return; } if (!canAny()) g.finish(false, false, "置ける場所がない", score + "点（CPU " + target + "点）"); });
+    function place(k, at) { if (g.over) return false; sel = k; const p = pieces[k]; if (!p || !fits(p, at)) { sel = -1; return false; } const hue = rnd(360), r0 = Math.floor(at / N), c0 = at % N; p.forEach(([r, c]) => (b[(r0 + r) * N + c0 + c] = hue || 1)); score += p.length; pieces[sel] = null; sel = -1; const full = []; for (let r = 0; r < N; r++) if ([...Array(N).keys()].every((c) => b[r * N + c])) for (let c = 0; c < N; c++) full.push(r * N + c); let lines = full.length / N; for (let c = 0; c < N; c++) if ([...Array(N).keys()].every((r) => b[r * N + c])) { lines++; for (let r = 0; r < N; r++) full.push(r * N + c); } full.forEach((i) => (b[i] = 0)); score += lines * 10 * lines; if (pieces.every((x) => !x)) deal(); draw(); if (score >= target) { g.finish(true, false, "CPUをこえた！", score + "点"); return; } if (!canAny()) g.finish(false, false, "置ける場所がない", score + "点（CPU " + target + "点）");  return true; }
+    // ドラッグ：下のブロックをつかんで、そのまま盤へ。指の少し上にブロックが出て、置く場所に影が出る。はなすと置く（置けない場所では元にもどる）
+    let drag = null, pv = [], justDragged = false;
+    const cellEls = () => g.$$(".bf .hg-cell");
+    function paint() { cellEls().forEach((el, i) => { el.style.background = pv.includes(i) ? "rgba(255,255,255,.5)" : b[i] ? "hsl(" + b[i] + ",65%,55%)" : "rgba(255,255,255,.1)"; el.style.boxShadow = pv.includes(i) ? "inset 0 0 0 2px rgba(255,255,255,.9)" : ""; }); }
+    function geom() { const cs = cellEls(), a = cs[0].getBoundingClientRect(), b2 = cs[1].getBoundingClientRect(), pitch = b2.left - a.left; return { gx: a.left, gy: a.top, pitch, cw: a.width }; }
+    function targetOf(px, py) {
+      const p = pieces[drag.k], R = Math.max(...p.map((x) => x[0])) + 1, C = Math.max(...p.map((x) => x[1])) + 1, gm = drag.gm;
+      const fx = px - (C * gm.pitch) / 2, fy = py - drag.lift - (R * gm.pitch) / 2;
+      drag.el.style.transform = "translate(" + fx + "px," + fy + "px)";
+      const c0 = Math.round((fx - gm.gx) / gm.pitch), r0 = Math.round((fy - gm.gy) / gm.pitch);
+      if (r0 < 0 || c0 < 0 || r0 >= N || c0 >= N) return -1;
+      const at = r0 * N + c0; return fits(p, at) ? at : -1;
+    }
+    function dragMove(e) { if (!drag || e.pointerId !== drag.id) return; const at = targetOf(e.clientX, e.clientY); drag.at = at; drag.moved = drag.moved || Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 6; const p = pieces[drag.k]; pv = at < 0 ? [] : p.map(([r, c]) => (Math.floor(at / N) + r) * N + (at % N) + c); paint(); e.preventDefault(); }
+    function dragEnd(e, cancel) {
+      if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; d.el.remove(); pv = [];
+      d.src.classList.remove("drag"); if (d.moved) justDragged = true;
+      if (!cancel && d.moved && d.at >= 0) { place(d.k, d.at); } else { if (g.over) return; paint(); if (d.moved) g.status("得点 " + score + " / CPU " + target); }
+    }
+    g.on(g.body, "pointerdown", (e) => {
+      if (g.over || drag) return; const bt = e.target.closest(".bf-p[data-k]"); if (!bt) return; const k = +bt.dataset.k, p = pieces[k]; if (!p) return;
+      const gm = geom(), R = Math.max(...p.map((x) => x[0])) + 1, C = Math.max(...p.map((x) => x[1])) + 1;
+      const el = document.createElement("div"); el.className = "bf-float"; el.style.cssText = "position:fixed;left:0;top:0;z-index:99999;pointer-events:none;display:grid;gap:" + (gm.pitch - gm.cw) + "px;grid-template-columns:repeat(" + C + "," + gm.cw + "px);grid-auto-rows:" + gm.cw + "px;opacity:.55";
+      for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) el.insertAdjacentHTML("beforeend", '<i style="border-radius:6px;background:' + (p.some((x) => x[0] === r && x[1] === c) ? "#d1c4e9;box-shadow:inset 0 0 0 2px #7e57c2" : "transparent") + '"></i>');
+      document.body.appendChild(el); bt.classList.add("drag");
+      drag = { k, id: e.pointerId, el, gm, src: bt, lift: e.pointerType === "mouse" ? 56 : 84 + (R * gm.pitch) / 2, x0: e.clientX, y0: e.clientY, at: -1, moved: false };
+      sel = k; targetOf(e.clientX, e.clientY); e.preventDefault();
+    });
+    g.on(window, "pointermove", dragMove); g.on(window, "pointerup", (e) => dragEnd(e, false)); g.on(window, "pointercancel", (e) => dragEnd(e, true));
+    g.dbg = () => ({ b, pieces, score, over: g.over });
+    g.on(g.body, "click", (e) => { if (g.over) return; if (justDragged) { justDragged = false; return; } const pk = e.target.closest("[data-k]"); if (pk) { sel = +pk.dataset.k; draw(); return; } const t = e.target.closest(".bf [data-i]"); if (!t || sel < 0) return; place(sel, +t.dataset.i); });
     deal(); draw();
   });
 
