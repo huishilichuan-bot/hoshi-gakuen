@@ -13,14 +13,38 @@
     const g = X.pro("hockey", diff, "ネオンホッケー"), W = g.W, Hh = g.H, d = g.d;
     const L = 12, R = W - 12, T = 64, B = Hh - 12, cx = W / 2, cy = (T + B) / 2, gw = W * 0.38, GOAL = 5;
     const me = { x: cx, y: B - 70, vx: 0, vy: 0, r: 26 }, cp = { x: cx, y: T + 70, vx: 0, vy: 0, r: 26 }, pk = { x: cx, y: cy, vx: 0, vy: 0, r: 15 };
-    let tgt = { x: me.x, y: me.y }, stall = 0, clock = 150, score = [0, 0], pause = 1.2, msg = { s: "スタート！", t: 1.2 }, trail = [], aimErr = 0, aimT = 0;
+    let tgt = { x: me.x, y: me.y }, stall = 0, stuckT = 0, stuckRef = { x: cx, y: cy }, cpBack = 0, kicks = 0, clock = 150, score = [0, 0], pause = 1.2, msg = { s: "スタート！", t: 1.2 }, trail = [], aimErr = 0, aimT = 0;
     // CPUの強さ（かんたん→最強）：最高速・狙いのぶれ・反応の遅れ（秒）。上手い人なら勝てる強さに調整
     const cps = [290, 390, 510, 650][d], err = [78, 54, 32, 18][d], dly = [0.32, 0.23, 0.15, 0.10][d]; let ck = 0; const hist = [];
     g.onDown = (o) => { tgt = { x: o.x, y: o.y - 30 }; }; g.onMove = (o) => { tgt = { x: o.x, y: o.y - 30 }; };
-    g.dbg = () => ({ me, cp, pk, score, over: g.over });
+    g.dbg = () => ({ me, cp, pk, score, over: g.over, kicks: () => kicks, L, R, T, B, cx, cy, gw, setPause: (v) => { pause = v; } });
     function reset(toMe) { pk.x = cx; pk.y = toMe ? cy + 70 : cy - 70; pk.vx = pk.vy = 0; pause = 1; trail = []; }
     function moveMallet(m, tx, ty, maxV, dt, minY, maxY) { tx = clamp(tx, L + m.r, R - m.r); ty = clamp(ty, minY + m.r, maxY - m.r); const dx = tx - m.x, dy = ty - m.y, dd = Math.hypot(dx, dy), st = Math.min(dd, maxV * dt); const nx = dd ? m.x + (dx / dd) * st : m.x, ny = dd ? m.y + (dy / dd) * st : m.y; m.vx = dt ? (nx - m.x) / dt : 0; m.vy = dt ? (ny - m.y) / dt : 0; m.x = nx; m.y = ny; }
     function hit(m) { const dx = pk.x - m.x, dy = pk.y - m.y, dd = Math.hypot(dx, dy), md = m.r + pk.r; if (dd < md && dd > 0) { const nx = dx / dd, ny = dy / dd; pk.x = m.x + nx * md; pk.y = m.y + ny * md; const rvx = pk.vx - m.vx, rvy = pk.vy - m.vy, dot = rvx * nx + rvy * ny; if (dot < 0) { pk.vx -= 1.9 * dot * nx; pk.vy -= 1.9 * dot * ny; const sp = Math.hypot(pk.vx, pk.vy); if (sp > 1500) { pk.vx *= 1500 / sp; pk.vy *= 1500 / sp; } X.SFX.hit(); g.burst(pk.x - nx * pk.r, pk.y - ny * pk.r, m === me ? ["#22d3ee", "#fff"] : ["#ff5fa2", "#fff"], 10, 180, 0.35); if (Math.abs(dot) > 600) g.shake(4); if (m === me) g.vib(10); } } }
+    // 端・角で止まらないための仕組み：①角を丸くして滑り出す ②マレットとかべにはさまれたらマレットを引く ③ほぼ止まったら中央へ押し出す
+    const RC = 40;
+    function roundCorners() {
+      for (const [ox, oy, sx, sy] of [[L + RC, T + RC, -1, -1], [R - RC, T + RC, 1, -1], [L + RC, B - RC, -1, 1], [R - RC, B - RC, 1, 1]]) {
+        if ((pk.x - ox) * sx > 0 && (pk.y - oy) * sy > 0) {
+          const dx = pk.x - ox, dy = pk.y - oy, dd = Math.hypot(dx, dy), lim = RC - pk.r;
+          if (dd > lim && dd > 0) { const nx = dx / dd, ny = dy / dd; pk.x = ox + nx * lim; pk.y = oy + ny * lim; const dot = pk.vx * nx + pk.vy * ny; if (dot > 0) { pk.vx -= 1.8 * dot * nx; pk.vy -= 1.8 * dot * ny; pk.vx *= 0.9; pk.vy *= 0.9; } }
+        }
+      }
+    }
+    function freeMallet(m) { // パックがかべ側で、マレットがそれを押しつぶす形になったらマレットのほうを引く
+      const dx = pk.x - m.x, dy = pk.y - m.y, dd = Math.hypot(dx, dy), md = m.r + pk.r - 0.5;
+      if (dd < md && dd > 0) { const k = (md - dd) / dd; m.x = clamp(m.x - dx * k, L + m.r, R - m.r); m.y = m === cp ? clamp(m.y - dy * k, T + m.r, cy - m.r) : clamp(m.y - dy * k, cy + m.r, B - m.r); }
+    }
+    function nearEdge() { const ex = Math.min(pk.x - L, R - pk.x), ey = Math.min(pk.y - T, B - pk.y); return ex < 80 || (ey < 100 && Math.abs(pk.x - cx) >= gw / 2 - 10) || ex + ey < 200; }
+    function unstick(dt) {
+      if (Math.hypot(pk.x - stuckRef.x, pk.y - stuckRef.y) > 16) { stuckRef.x = pk.x; stuckRef.y = pk.y; stuckT = 0; return; }
+      stuckT += dt;
+      if (stuckT > 0.9 && nearEdge()) {
+        let dx = cx - pk.x, dy = cy - pk.y; const dd = Math.hypot(dx, dy) || 1; dx /= dd; dy /= dd;
+        const sp = 430; pk.vx = dx * sp; pk.vy = dy * sp; stuckT = 0; kicks++; cpBack = 1.2;
+        stuckRef.x = pk.x; stuckRef.y = pk.y; g.burst(pk.x, pk.y, ["#ffe066", "#fff"], 10, 160, 0.3);
+      }
+    }
     g.run((dt) => {
       if (msg) { msg.t -= dt; if (msg.t <= 0) msg = null; }
       moveMallet(me, tgt.x, tgt.y, 2600, dt, cy, B);
@@ -30,7 +54,10 @@
       ck += dt; hist.push({ t: ck, x: pk.x, y: pk.y, vx: pk.vx, vy: pk.vy }); while (hist.length > 2 && hist[1].t < ck - dly) hist.shift();
       const q = hist[0];
       let tx, ty;
+      cpBack = Math.max(0, cpBack - dt);
+      const inCorner = Math.min(q.x - L, R - q.x) < 70 && q.y < T + 110 && Math.hypot(q.vx, q.vy) < 200; // 角のパックには突っ込まず、いったん引いて自然に出てくるのを待つ
       if (pause > 0) { tx = cx; ty = T + 70; }
+      else if (cpBack > 0 || inCorner) { tx = cx + (q.x < cx ? -1 : 1) * gw * 0.28; ty = T + 80; }
       else if (q.y < cy + 20 && (q.vy < 120 || q.y < T + 160)) { tx = q.x + aimErr * 0.5 + (q.x - cx) * 0.08; ty = q.y - 26 + aimErr * 0.3; if (q.y < cp.y + 6) { tx = q.x + (q.x < cx ? 40 : -40); ty = q.y - 50; } }
       else { const tt = q.vy < 0 ? (q.y - (T + 70)) / Math.max(60, -q.vy) : 0.4; tx = clamp(q.x + q.vx * Math.min(tt, 0.5) + aimErr, cx - gw / 2, cx + gw / 2); ty = T + 60; }
       moveMallet(cp, tx, ty, pause > 0 ? 300 : cps, dt, T, cy);
@@ -44,10 +71,11 @@
         const inGoal = Math.abs(pk.x - cx) < gw / 2 - 4;
         if (pk.y < T + pk.r && !inGoal) { pk.y = T + pk.r; pk.vy = Math.abs(pk.vy) * 0.92; X.SFX.tick(); }
         if (pk.y > B - pk.r && !inGoal) { pk.y = B - pk.r; pk.vy = -Math.abs(pk.vy) * 0.92; X.SFX.tick(); }
-        hit(me); hit(cp);
+        roundCorners(); hit(me); hit(cp); freeMallet(me); freeMallet(cp); roundCorners();
         if (pk.y < T - 10) { score[0]++; X.SFX.cheer(); g.flash("#22d3ee", 0.35); g.shake(10); g.burst(pk.x, T, ["#22d3ee", "#fff", "#ffd43b"], 40, 280, 1); g.vib([30, 30, 60]); msg = { s: "ゴール！！", t: 1.1 }; if (score[0] >= GOAL) return g.end(true, "勝ち！", ["あなた " + score[0], "CPU " + score[1]]); reset(false); return; }
         if (pk.y > B + 10) { score[1]++; X.SFX.bad(); g.shake(6); msg = { s: "失点…", t: 1 }; if (score[1] >= GOAL) return g.end(false, "CPUの勝ち", ["あなた " + score[0], "CPU " + score[1]]); reset(true); return; }
       }
+      unstick(dt);
       const f = Math.pow(0.8, dt); pk.vx *= f; pk.vy *= f;
       trail.push([pk.x, pk.y]); if (trail.length > 14) trail.shift();
     }, (c) => {
