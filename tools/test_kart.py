@@ -28,6 +28,8 @@ with sync_playwright() as p:
     pg.wait_for_function("!!(__KART.go)", timeout=20000, polling=200); pg.wait_for_timeout(2500)
     v = pg.evaluate("Math.hypot(__KART.car.vx, __KART.car.vz)")
     ok("↑で加速する（%.1f m/s）" % v, v > 12)
+    ok("自分の車が表示されている（姿勢の数値が正常）", pg.evaluate("__KART.carM.matrixWorld.elements.every(Number.isFinite) && __KART.carM.visible"))
+    ok("ライバルとBESTのラベルがある", pg.evaluate("__KART.rivalM.children.some(c => c.isSprite)") and pg.evaluate("__KART.pbM.children.some(c => c.isSprite)"))
     pg.keyboard.up("ArrowUp"); pg.keyboard.down("ArrowDown"); pg.wait_for_timeout(2500)
     v2 = pg.evaluate("Math.hypot(__KART.car.vx, __KART.car.vz)")
     ok("↓でブレーキがかかる（%.1f → %.1f m/s）" % (v, v2), v2 < v - 8)

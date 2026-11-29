@@ -275,9 +275,19 @@
     }
     // 車・ゴースト
     const ghostMats = [];
-    const mkCar = (col, acc, ghost, num) => { const m = RK.kit.buildKart(T, col, acc, !ghost, num); if (ghost) m.traverse((o) => { if (o.material) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.42; o.material.depthWrite = false; ghostMats.push([m, o.material]); } }); m.rotation.order = "YXZ"; scene.add(m); return m; };
-    const carM = mkCar(0xe03131, 0xffe066, false, 7);
-    const rivalM = mkCar(0xf08c00, 0xffffff, true, 1), pbM = mkCar(0x339af0, 0xffffff, true, 2);
+    const mkLabel = (txt, col) => { const cv = document.createElement("canvas"); cv.width = 256; cv.height = 80; const c = cv.getContext("2d"); c.fillStyle = "rgba(10,14,30,.78)"; c.beginPath(); c.roundRect ? c.roundRect(6, 6, 244, 68, 18) : c.rect(6, 6, 244, 68); c.fill(); c.lineWidth = 5; c.strokeStyle = col; c.stroke(); c.fillStyle = "#fff"; c.font = "800 40px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(txt, 128, 42); const tx = new T.CanvasTexture(cv); const sp = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, depthTest: false })); sp.scale.set(1.9, 0.6, 1); sp.position.y = 1.9; sp.renderOrder = 9; return sp; };
+    const mkCar = (col, acc, ghost, num, label, lcol) => {
+      const m = RK.kit.buildKart(T, col, acc, !ghost, num);
+      const body = m.userData.body, bas = (c) => new T.MeshBasicMaterial({ color: c });
+      const lamp = (x, z, c, w) => { const l = new T.Mesh(new T.BoxGeometry(w || 0.2, 0.1, 0.06), bas(c)); l.position.set(x, 0.46, z); body.add(l); return l; };
+      lamp(-0.34, 0.93, 0xfff3bf, 0.22); lamp(0.34, 0.93, 0xfff3bf, 0.22); lamp(-0.4, -0.84, 0xff4d4d, 0.2); lamp(0.4, -0.84, 0xff4d4d, 0.2);
+      if (!ghost) { const glow = new T.Mesh(new T.PlaneGeometry(1.1, 1.1), new T.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.0, depthWrite: false })); void glow; }
+      m.scale.setScalar(1.35);
+      if (ghost) { m.traverse((o) => { if (o.material && !o.isSprite) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.55; o.material.depthWrite = false; if (o.material.emissive) o.material.emissive.set(col).multiplyScalar(0.45); ghostMats.push([m, o.material]); } }); m.add(mkLabel(label, lcol)); }
+      m.rotation.order = "YXZ"; scene.add(m); return m;
+    };
+    const carM = mkCar(0xff2b2b, 0xffe066, false, 7); st.carM = carM;
+    const rivalM = mkCar(0xffa500, 0xffffff, true, 1, "ライバル", "#ffa94d"), pbM = mkCar(0x2f9bff, 0xffffff, true, 2, "BEST", "#74c0fc");
     const fx3 = new FX.ThreeFx(T, scene); st.fx3 = fx3;
 
     // ライバル（自動運転の走り）と、自分のベスト
@@ -286,7 +296,7 @@
     const saved = lsGet(LSK(diff, laps)); let pb = saved && saved.gh && saved.gh.length > 10 ? { s: saved.gh, dt: saved.gdt || 0.1, time: saved.t } : null; st.pb = pb;
     const bestLapAll = lsGet("hoshigakuen:kart2:bestlap");
     hudBest.textContent = "ベスト " + (saved ? fmt(saved.t) : "–") + "　ベストラップ " + (bestLapAll ? fmt(bestLapAll.t) : "–");
-    pbM.visible = !!pb;
+    pbM.visible = !!pb; st.rivalM = rivalM; st.pbM = pbM; st.scene = scene;
 
     // 状態
     const car = newCar(TR); st.car = car; st.TR = TR;
@@ -379,26 +389,26 @@
       const tPitch = car.gr ? slopeAng - clamp(car.ax * 0.006, -0.06, 0.06) : -Math.atan2(car.vy, Math.max(8, spd)) * 0.9;
       car.pitch += (tPitch - car.pitch) * (1 - Math.exp(-dt0 * (car.gr ? 9 : 3.5)));
       const bankRoll = car.gr ? Math.atan(TR.tanb[tIdx]) : 0;
-      const tRoll = -bankRoll + clamp(car.sa * spd * 0.012, -0.12, 0.12); // 右に曲がるとき外側（左）がしずむ
-      car.roll += (tRoll - car.roll) * (1 - Math.exp(-dt0 * 8));
+      const tRoll = -bankRoll + clamp(car.sa * spd * 0.02, -0.22, 0.22); // 右に曲がるとき外側（左）がしずむ
+      if (!isFinite(car.roll)) car.roll = 0; { const dr = (isFinite(tRoll) ? tRoll : 0) - car.roll; car.roll += dr * (1 - Math.exp(-dt0 * 8)); if (!isFinite(car.roll)) { car.roll = 0; st.rollNaN = (st.rollNaN || 0) + 1; } }
       carM.position.set(car.x, car.y - car.susp * 0.4, car.z); carM.rotation.set(-car.pitch, car.yaw, car.roll);
-      const ud = carM.userData; if (ud && ud.wheels) ud.wheels.forEach((w) => { if (w.front) w.grp.rotation.y = -car.sa * 1.0; });
+      const ud = carM.userData; if (ud && ud.wheels) ud.wheels.forEach((w) => { if (w.front) w.grp.rotation.y = -car.sa * 1.0; w.tire.rotation.x += vf * dt0 / 0.22 * (car.gr ? 1 : 0.6); });
       // ゴースト
       const tg = st.go || st.done ? tRace : 0;
       ghostPose(rival, tg, pose); rivalM.position.set(pose[0], pose[1], pose[2]); rivalM.rotation.set(0, pose[3], 0);
       if (pb) { ghostPose(pb, tg, pose); pbM.position.set(pose[0], pose[1], pose[2]); pbM.rotation.set(0, pose[3], 0); }
       // ゴーストは自分に近いほどうすく（重なって見えにくくならないように）
-      ghostMats.forEach(([m, mat]) => { const d = Math.hypot(m.position.x - car.x, m.position.z - car.z); mat.opacity = clamp(0.06 + (d - 1.5) / 14, 0.06, 0.4); });
+      ghostMats.forEach(([m, mat]) => { const d = Math.hypot(m.position.x - car.x, m.position.z - car.z); mat.opacity = clamp(0.2 + (d - 1) / 6, 0.2, 0.55); });
       // カメラ：進む向きにゆっくり追いつく。速いほど遠く・視野ひろく
       const velYaw = spd > 4 ? Math.atan2(car.vx, car.vz) : car.yaw; let dy = (spd > 4 ? (vf >= 0 ? velYaw : velYaw + Math.PI) : car.yaw) - camYaw; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI;
       const mixYaw = (() => { let a = car.yaw - camYaw; while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a * 0.45 + dy * 0.2; })();
       if (!camInit) { camYaw = car.yaw; } else camYaw += mixYaw * (1 - Math.exp(-dt0 * 5.5));
-      const back = 6.4 + sp01 * 2.6 + clamp(-car.ax * 0.04, -0.6, 0.6), up = 2.35 + sp01 * 0.5 - landDip * 0.7;
+      const back = 7.2 + sp01 * 2.2 + clamp(-car.ax * 0.04, -0.6, 0.6), up = 3.2 + sp01 * 0.5 - landDip * 0.7;
       const tx = car.x - Math.sin(camYaw) * back, tz = car.z - Math.cos(camYaw) * back, ty = Math.max(car.y + up, car.gy + 0.9);
       if (!camInit) { camP.set(tx, ty, tz); camInit = true; } else { const f = 1 - Math.exp(-dt0 * (car.gr ? 11 : 6)); camP.x += (tx - camP.x) * f; camP.z += (tz - camP.z) * f; camP.y += (ty - camP.y) * (1 - Math.exp(-dt0 * 8)); }
-      camL.set(car.x + Math.sin(camYaw) * (9 + sp01 * 6), car.y + 1.0 - landDip * 0.5 + (car.gr ? 0 : car.vy * 0.05), car.z + Math.cos(camYaw) * (9 + sp01 * 6));
+      camL.set(car.x + Math.sin(camYaw) * (4.2 + sp01 * 3.5), car.y + 0.5 - landDip * 0.4 + (car.gr ? 0 : car.vy * 0.04), car.z + Math.cos(camYaw) * (4.2 + sp01 * 3.5));
       landDip *= Math.exp(-dt0 * 4);
-      const tFov = 60 + 34 * Math.pow(sp01, 1.3); fov += (tFov - fov) * (1 - Math.exp(-dt0 * 5)); if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
+      const tFov = 62 + 20 * Math.pow(sp01, 1.3); fov += (tFov - fov) * (1 - Math.exp(-dt0 * 5)); if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
       camera.position.set(camP.x + shake.x, camP.y + shake.y + Math.sin(st.t * 40) * sp01 * 0.012, camP.z + shake.z); camera.lookAt(camL);
       st.sky.position.copy(camera.position);
       st.t += dt0;
@@ -408,7 +418,12 @@
       const shownT = st.done ? tRace : st.go ? tRace : 0;
       hudLap.textContent = "LAP " + Math.min(laps, lapsDone + 1) + "/" + laps; hudTime.textContent = fmt(shownT);
       hudSpd.textContent = Math.round(spd * 3.6);
-      if (st.go && car.prog > 12) { const rt = ghostTimeAt(rival, car.prog), dl = tRace - rt; let h = "ライバル " + (dl <= 0 ? "−" : "＋") + Math.abs(dl).toFixed(2); hudDelta.style.color = dl <= 0 ? "#8ce99a" : "#ffa8a8"; if (pb) { const dp = tRace - ghostTimeAt(pb, car.prog); h += "　ベスト " + (dp <= 0 ? "−" : "＋") + Math.abs(dp).toFixed(2); } hudDelta.textContent = h; }
+      if (st.go && car.prog > 12) {
+        const f = (dl) => '<b style="color:' + (dl <= 0 ? "#8ce99a" : "#ffa8a8") + '">' + (dl <= 0 ? "−" : "+") + Math.abs(dl).toFixed(1) + "秒</b>";
+        let h = '<span style="color:#ffa94d">ライバル</span> ' + f(tRace - ghostTimeAt(rival, car.prog));
+        if (pb) h += '<br><span style="color:#74c0fc">BEST</span> ' + f(tRace - ghostTimeAt(pb, car.prog));
+        if (hudDelta._h !== h) { hudDelta._h = h; hudDelta.innerHTML = h; }
+      }
       if (st.t * 8 % 1 < dt0 * 8) drawMap();
       renderer.render(scene, camera);
       st.fps = fpsE;
