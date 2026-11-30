@@ -371,4 +371,128 @@
     g.dbg = () => ({ grid: grid.map((r) => r.slice()), N, left, total, hearts, done, lv, free: free(), ox, oy, cs, W, over: g.over });
     window.__AR = g;
   });
+  // =====================================================================
+  // 5) とりでガード：道のそばにタワーを建てて、敵をお城まで通さない
+  // =====================================================================
+  const TD = {
+    gold0: [170, 140, 125, 120], lives: [15, 10, 8, 6], waves0: 5, wavesMax: 10, hpMul: [0.6, 0.8, 0.95, 1.1], hpWave: 0.24, hpLv: 0.06,
+    gap: 7, firstGap: 12, early: 2, sell: 0.6, pads: 9, padR: 0.055, path: 0.075,
+    T: {
+      arrow: { e: "🏹", n: "や", cost: 50, up: [45, 80], range: 0.27, rate: 0.55, dmg: 9, col: "#2f9e44" },
+      cannon: { e: "💣", n: "たいほう", cost: 80, up: [70, 110], range: 0.23, rate: 1.3, dmg: 20, splash: 0.09, col: "#e8590c" },
+      ice: { e: "❄️", n: "こおり", cost: 60, up: [50, 80], range: 0.23, rate: 0.9, dmg: 3, slow: 0.5, slowT: 1.6, col: "#1c7ed6" }
+    },
+    E: {
+      slime: { hp: 30, spd: 0.11, gold: 5, col: "#40c057", r: 0.032 },
+      bug: { hp: 18, spd: 0.2, gold: 5, col: "#9c36b5", r: 0.026 },
+      armor: { hp: 95, spd: 0.075, gold: 11, col: "#868e96", r: 0.038 },
+      boss: { hp: 360, spd: 0.065, gold: 60, col: "#c92a2a", r: 0.055 }
+    }
+  };
+  const TD_PATHS = [
+    [[-0.08, 0.12], [0.78, 0.12], [0.78, 0.42], [0.22, 0.42], [0.22, 0.72], [0.8, 0.72], [0.8, 1.08]],
+    [[0.18, -0.08], [0.18, 0.34], [0.66, 0.34], [0.66, 0.12], [0.88, 0.12], [0.88, 0.62], [0.12, 0.62], [0.12, 0.88], [1.08, 0.88]],
+    [[-0.08, 0.1], [0.84, 0.1], [0.84, 0.32], [0.16, 0.32], [0.16, 0.55], [0.84, 0.55], [0.84, 0.78], [0.16, 0.78], [0.16, 1.08]]
+  ];
+  function tdWave(w, last) {
+    const list = [], n = 6 + w * 2;
+    for (let i = 0; i < n; i++) list.push(w >= 3 && i % 4 === 3 ? "armor" : w >= 2 && i % 3 === 1 ? "bug" : "slime");
+    if (last) list.push("boss");
+    return list;
+  }
+  add({ id: "towerguard", e: "🏰", n: "とりでガード", c: "#2b8a3e", genre: "action", d: "道のそばの「＋」をタップしてタワーを建てよう。🏹は速い、💣はまとめてドカン、❄️は敵をおそくする。タワーをタップでパワーアップ！ ぜんぶのウェーブをお城まで通さなければ勝ち。" }, (diff) => {
+    const g = H.shell("towerguard", diff, "とりでガード", '<div class="hg-status" id="td-st"></div><canvas></canvas><div class="hg-btns"><button type="button" class="btn" id="td-go">▶ スタート</button><button type="button" class="btn" id="td-sp">⏩ ×1</button></div>');
+    const d = g.d, lv = getLv("towerguard", diff), waves = Math.min(TD.wavesMax, TD.waves0 + Math.floor((lv - 1) / 2));
+    const S = stage(g, 1.3), { W, c } = S, Hh = S.H;
+    const P = TD_PATHS[(lv - 1) % TD_PATHS.length].map(([x, y]) => [x * W, y * Hh]);
+    const segL = []; let totL = 0; for (let i = 1; i < P.length; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); segL.push(l); totL += l; }
+    const at = (s) => { for (let i = 0; i < segL.length; i++) { if (s <= segL[i]) { const k = s / segL[i]; return [P[i][0] + (P[i + 1][0] - P[i][0]) * k, P[i][1] + (P[i + 1][1] - P[i][1]) * k]; } s -= segL[i]; } return P[P.length - 1]; };
+    const distPath = (x, y) => { let m = 1e9; for (let i = 1; i < P.length; i++) { const [ax, ay] = P[i - 1], [bx, by] = P[i], dx = bx - ax, dy = by - ay, k = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1); m = Math.min(m, Math.hypot(ax + dx * k - x, ay + dy * k - y)); } return m; };
+    const pw = TD.path * W, padR = TD.padR * W, pads = [];
+    { const cand = []; for (let y = 0.08; y < 0.97; y += 0.055) for (let x = 0.08; x < 0.95; x += 0.07) { const px = x * W, py = y * Hh, dd = distPath(px, py); if (dd > pw / 2 + padR + 3 && dd < W * 0.15) { let cov = 0; for (let s = 0; s < totL; s += 8) { const q = at(s); if (Math.hypot(q[0] - px, q[1] - py) < W * 0.25) cov++; } cand.push([px, py, -cov - rf(0, 3)]); } }
+      for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }
+      cand.sort((a, b) => a[2] - b[2]);
+      for (const p of cand) { if (pads.length >= TD.pads) break; if (pads.every((q) => Math.hypot(q.x - p[0], q.y - p[1]) > padR * 2.6)) pads.push({ x: p[0], y: p[1], tw: null }); } }
+    let gold = TD.gold0[d], lives = TD.lives[d], wave = 0, phase = "build", timer = TD.firstGap, queue = [], spawnT = 0, speed = 1, menu = null, done = false, t = 0, kills = 0;
+    const foes = [], shots = [];
+    const st = () => { g.$("#td-st").innerHTML = "Lv" + lv + "　🌊 " + wave + "/" + waves + "　❤️ " + lives + "　🪙 <b>" + gold + "</b>"; g.$("#td-go").textContent = phase === "fight" ? "⚔️ たたかい中" : wave === 0 ? "▶ スタート" : "▶ つぎのウェーブ（" + Math.ceil(timer) + "）"; g.$("#td-sp").textContent = "⏩ ×" + speed; };
+    function startWave() { if (phase !== "build" || done) return; if (wave > 0 && timer > 0) { const b = Math.ceil(timer * TD.early); gold += b; S.pop(W / 2, Hh * 0.5, "はやめボーナス +" + b, "#e67700", 20); }
+      wave++; queue = tdWave(wave, wave === waves); spawnT = 0; phase = "fight"; sfx("countdown"); S.pop(W / 2, Hh * 0.45, "ウェーブ " + wave + (wave === waves ? "（ボス！）" : ""), "#1b1d3a", 28); st(); }
+    function hpOf(k) { return Math.round(TD.E[k].hp * TD.hpMul[d] * (1 + TD.hpWave * (wave - 1)) * (1 + TD.hpLv * (lv - 1))); }
+    function build(pad, k) { const T = TD.T[k]; if (gold < T.cost) { sfx("hit"); S.pop(pad.x, pad.y - 20, "コインが足りない", "#c92a2a", 16); return; } gold -= T.cost; pad.tw = { k, lvl: 1, cd: 0, spent: T.cost, ang: 0 }; sfx("itemUse"); S.burst(pad.x, pad.y, [T.col, "#ffd43b", "#fff"], 18, 160, 0.6); menu = null; st(); }
+    function upgrade(pad) { const tw = pad.tw, T = TD.T[tw.k]; if (tw.lvl >= 3) return; const cost = T.up[tw.lvl - 1]; if (gold < cost) { sfx("hit"); S.pop(pad.x, pad.y - 20, "コインが足りない", "#c92a2a", 16); return; } gold -= cost; tw.spent += cost; tw.lvl++; sfx("star"); S.burst(pad.x, pad.y, ["#ffd43b", T.col, "#fff"], 24, 200, 0.7); S.pop(pad.x, pad.y - 26, "パワーアップ！", "#e67700", 18); menu = null; st(); }
+    function sell(pad) { const v = Math.round(pad.tw.spent * TD.sell); gold += v; S.pop(pad.x, pad.y - 20, "+" + v, "#e67700", 18); pad.tw = null; sfx("whoosh"); menu = null; st(); }
+    const stat = (tw) => { const T = TD.T[tw.k], m = tw.lvl - 1; return { range: (T.range + m * 0.025) * W, rate: T.rate * Math.pow(0.85, m), dmg: T.dmg * Math.pow(1.65, m) }; };
+    const menuBtns = () => { if (!menu) return []; const p = menu.pad, up = p.y > Hh * 0.25 ? -1 : 1, by = p.y + up * padR * 2.3, R = padR * 0.95;
+      if (!p.tw) return ["arrow", "cannon", "ice"].map((k, i) => ({ x: clamp(p.x + (i - 1) * R * 2.3, R + 4, W - R - 4), y: by, r: R, k, act: () => build(p, k), label: TD.T[k].e, cost: TD.T[k].cost }));
+      const out = []; if (p.tw.lvl < 3) out.push({ x: clamp(p.x - R * 1.2, R + 4, W - R - 4), y: by, r: R, act: () => upgrade(p), label: "⬆️", cost: TD.T[p.tw.k].up[p.tw.lvl - 1] });
+      out.push({ x: clamp(p.x + R * 1.2, R + 4, W - R - 4), y: by, r: R, act: () => sell(p), label: "💰", cost: -Math.round(p.tw.spent * TD.sell) }); return out; };
+    function tapAt(x, y) {
+      if (done) return;
+      for (const b of menuBtns()) if (Math.hypot(b.x - x, b.y - y) < b.r + 6) { b.act(); return; }
+      const p = pads.find((q) => Math.hypot(q.x - x, q.y - y) < padR + 8);
+      menu = p && (!menu || menu.pad !== p) ? { pad: p } : null; if (p) sfx("whoosh");
+    }
+    g.on(S.cv, "pointerdown", (e) => { const r = S.cv.getBoundingClientRect(); tapAt((e.clientX - r.left) * (W / r.width), (e.clientY - r.top) * (Hh / r.height)); });
+    g.on(g.$("#td-go"), "click", startWave);
+    g.on(g.$("#td-sp"), "click", () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; st(); });
+    function hurt(f, dmg) { f.hp -= dmg; f.flash = 0.12; if (f.hp <= 0 && !f.dead) { f.dead = true; kills++; gold += TD.E[f.k].gold; const [x, y] = at(f.s); S.burst(x, y, [TD.E[f.k].col, "#ffd43b"], f.k === "boss" ? 40 : 10, f.k === "boss" ? 260 : 140, 0.5); S.pop(x, y - 10, "+" + TD.E[f.k].gold, "#e67700", 16); if (Math.random() < 0.4 || f.k === "boss") sfx("itemGet"); if (f.k === "boss") S.shake(8); } }
+    function step(dt) {
+      if (phase === "build" && wave > 0) { timer -= dt; if (timer <= 0) { timer = 0; startWave(); } }
+      if (phase === "build" && wave === 0) { timer -= dt; if (timer <= 0) { timer = 0; startWave(); } }
+      if (phase === "fight") {
+        spawnT -= dt; if (queue.length && spawnT <= 0) { const k = queue.shift(); const hp = hpOf(k); foes.push({ k, s: 0, hp, max: hp, slowT: 0, flash: 0, dead: false, wob: rf(0, 6) }); spawnT = k === "bug" ? 0.45 : k === "boss" ? 1.5 : 0.8; }
+        if (!queue.length && !foes.length) { if (wave >= waves) { win(); return; } phase = "build"; timer = TD.gap; sfx("boost"); st(); }
+      }
+      for (const f of foes) { const E = TD.E[f.k]; f.slowT = Math.max(0, f.slowT - dt); f.flash = Math.max(0, f.flash - dt); f.s += E.spd * W * (f.slowT > 0 ? f.slowMul : 1) * dt;
+        if (f.s >= totL && !f.dead) { f.dead = true; f.leak = true; lives = Math.max(0, lives - (f.k === "boss" ? 5 : 1)); S.shake(6); buzz(40); sfx("crash"); S.pop(P[P.length - 1][0], Math.min(Hh - 30, P[P.length - 1][1]) - 20, "−" + (f.k === "boss" ? 5 : 1) + "❤️", "#c92a2a", 20); if (lives <= 0) { lose(); return; } } }
+      for (let i = foes.length - 1; i >= 0; i--) if (foes[i].dead) foes.splice(i, 1);
+      for (const p of pads) { const tw = p.tw; if (!tw) continue; tw.cd -= dt; const s = stat(tw); if (tw.cd > 0) continue;
+        let best = null; for (const f of foes) { const [x, y] = at(f.s); if (Math.hypot(x - p.x, y - p.y) <= s.range && (!best || f.s > best.s)) best = f; }
+        if (best) { tw.cd = s.rate; const [x, y] = at(best.s); tw.ang = Math.atan2(y - p.y, x - p.x); shots.push({ x: p.x, y: p.y, f: best, k: tw.k, dmg: s.dmg, lvl: tw.lvl }); if (Math.random() < 0.25) sfx("hit"); } }
+      for (let i = shots.length - 1; i >= 0; i--) { const sh = shots[i], [tx, ty] = at(sh.f.s), dx = tx - sh.x, dy = ty - sh.y, dist = Math.hypot(dx, dy), v = (sh.k === "cannon" ? 380 : 620) * dt;
+        if (dist <= v || sh.f.dead) { shots.splice(i, 1); if (sh.f.dead && sh.k !== "cannon") continue; const T = TD.T[sh.k];
+          if (sh.k === "cannon") { const R = T.splash * W * (1 + (sh.lvl - 1) * 0.15); S.burst(tx, ty, ["#ff922b", "#495057", "#ffd43b"], 12, 160, 0.45); for (const f of foes) { const [fx, fy] = at(f.s); if (Math.hypot(fx - tx, fy - ty) <= R) hurt(f, sh.dmg); } }
+          else { hurt(sh.f, sh.dmg); if (sh.k === "ice") { sh.f.slowT = T.slowT; sh.f.slowMul = T.slow * Math.pow(0.85, sh.lvl - 1); S.burst(tx, ty, ["#a5d8ff", "#fff"], 5, 80, 0.35); } }
+          continue; }
+        sh.x += dx / dist * v; sh.y += dy / dist * v; }
+    }
+    function win() { done = true; phase = "done"; setLv("towerguard", diff, lv + 1); const nb = setBest("towerguard", lv); sfx("finish"); S.burst(W / 2, Hh / 2, ["#ffd43b", "#51cf66", "#4dabf7", "#ff6b6b"], 60, 300, 1.1);
+      g.later(() => g.finish(true, false, "お城をまもった！", "のこりハート " + lives + "・たおした敵 " + kills + (nb ? "（ベスト更新！）" : "") + "。つぎはレベル " + (lv + 1) + "。", { v: lives, unit: "❤️" }), 1000); }
+    function lose() { done = true; phase = "done"; g.later(() => g.finish(false, false, "お城がやられた…", "ウェーブ " + wave + "/" + waves + "。❄️でおそくして、🏹を曲がり角に置くと強いよ。", { v: wave, unit: "ウェーブ" }), 800); }
+    let stT = 0;
+    g.loop((dt) => {
+      t += dt; if (!done) { const n = speed * 2; for (let i = 0; i < n && !done; i++) step(dt / 2); }
+      stT -= dt; if (stT <= 0) { stT = 0.25; st(); }
+      S.pre(dt);
+      c.fillStyle = "#d8f5a2"; c.fillRect(0, 0, W, Hh);
+      c.lineJoin = "round"; c.lineCap = "round";
+      c.strokeStyle = "#e0c387"; c.lineWidth = pw + 6; c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke();
+      c.strokeStyle = "#f6e3b4"; c.lineWidth = pw; c.stroke();
+      const [ex, ey] = P[P.length - 1]; c.font = Math.round(W * 0.1) + "px system-ui, sans-serif"; c.textAlign = "center"; c.fillText("🏰", clamp(ex, 30, W - 30), clamp(ey, 40, Hh - 8));
+      for (const p of pads) { const tw = p.tw, sel = menu && menu.pad === p;
+        if (sel && tw) { c.fillStyle = "rgba(28,126,214,.12)"; c.beginPath(); c.arc(p.x, p.y, stat(tw).range, 0, 7); c.fill(); c.strokeStyle = "rgba(28,126,214,.5)"; c.lineWidth = 2; c.stroke(); }
+        if (!tw) { c.fillStyle = sel ? "#fff3bf" : "rgba(255,255,255,.75)"; c.beginPath(); c.arc(p.x, p.y, padR, 0, 7); c.fill(); c.strokeStyle = sel ? "#f59f00" : "#94d82d"; c.lineWidth = 3; c.setLineDash([5, 4]); c.stroke(); c.setLineDash([]); c.fillStyle = "#5c940d"; c.font = "900 " + Math.round(padR) + "px system-ui, sans-serif"; c.fillText("＋", p.x, p.y + padR * 0.36); continue; }
+        const T = TD.T[tw.k]; c.fillStyle = "#495057"; c.beginPath(); c.arc(p.x, p.y + 3, padR, 0, 7); c.fill(); c.fillStyle = T.col; c.beginPath(); c.arc(p.x, p.y, padR, 0, 7); c.fill();
+        c.strokeStyle = sel ? "#f59f00" : "#fff"; c.lineWidth = 3; c.stroke();
+        c.font = Math.round(padR * 1.05) + "px system-ui, sans-serif"; c.fillText(T.e, p.x, p.y + padR * 0.38);
+        for (let i = 0; i < tw.lvl; i++) { c.fillStyle = "#ffd43b"; c.beginPath(); c.arc(p.x - (tw.lvl - 1) * 5 + i * 10, p.y + padR + 6, 4, 0, 7); c.fill(); c.strokeStyle = "#e67700"; c.lineWidth = 1.5; c.stroke(); } }
+      for (const f of foes) { const E = TD.E[f.k], [x, y] = at(f.s), r = E.r * W, bob = Math.sin(t * 9 + f.wob) * 2;
+        c.fillStyle = "rgba(0,0,0,.12)"; c.beginPath(); c.ellipse(x, y + r * 0.8, r, r * 0.35, 0, 0, 7); c.fill();
+        c.fillStyle = f.flash > 0 ? "#fff" : f.slowT > 0 ? "#74c0fc" : E.col; c.beginPath(); c.arc(x, y + bob, r, 0, 7); c.fill();
+        c.fillStyle = "#fff"; c.beginPath(); c.arc(x - r * 0.35, y + bob - r * 0.15, r * 0.28, 0, 7); c.arc(x + r * 0.35, y + bob - r * 0.15, r * 0.28, 0, 7); c.fill();
+        c.fillStyle = "#212529"; c.beginPath(); c.arc(x - r * 0.3, y + bob - r * 0.12, r * 0.13, 0, 7); c.arc(x + r * 0.4, y + bob - r * 0.12, r * 0.13, 0, 7); c.fill();
+        if (f.k === "armor") { c.fillStyle = "#495057"; c.fillRect(x - r, y + bob - r * 0.95, r * 2, r * 0.4); }
+        if (f.k === "boss") { c.font = Math.round(r) + "px system-ui"; c.fillText("👑", x, y + bob - r * 0.9); }
+        if (f.hp < f.max) { c.fillStyle = "#fff"; c.fillRect(x - r, y - r - 9, r * 2, 5); c.fillStyle = f.hp / f.max > 0.4 ? "#2f9e44" : "#e03131"; c.fillRect(x - r, y - r - 9, r * 2 * Math.max(0, f.hp / f.max), 5); } }
+      for (const sh of shots) { c.fillStyle = sh.k === "cannon" ? "#343a40" : sh.k === "ice" ? "#4dabf7" : "#2b8a3e"; c.beginPath(); c.arc(sh.x, sh.y, sh.k === "cannon" ? 6 : 4, 0, 7); c.fill(); }
+      for (const b of menuBtns()) { const can = b.cost <= gold; c.fillStyle = "rgba(0,0,0,.15)"; c.beginPath(); c.arc(b.x, b.y + 3, b.r, 0, 7); c.fill(); c.fillStyle = can ? "#fff" : "#e9ecef"; c.beginPath(); c.arc(b.x, b.y, b.r, 0, 7); c.fill(); c.strokeStyle = can ? "#f59f00" : "#adb5bd"; c.lineWidth = 3; c.stroke();
+        c.globalAlpha = can ? 1 : 0.45; c.font = Math.round(b.r * 0.85) + "px system-ui"; c.fillText(b.label, b.x, b.y + b.r * 0.12); c.globalAlpha = 1;
+        c.font = "900 " + Math.round(b.r * 0.5) + "px system-ui"; c.fillStyle = b.cost < 0 ? "#2b8a3e" : can ? "#a35200" : "#868e96"; c.fillText(b.cost < 0 ? "+" + -b.cost : "🪙" + b.cost, b.x, b.y + b.r * 0.78); }
+      S.post(dt);
+    });
+    g.dbg = () => ({ phase, wave, waves, lives, gold, done, lv, kills, foes: foes.length, pads: pads.map((p) => ({ x: p.x, y: p.y, tw: p.tw && p.tw.k, lvl: p.tw && p.tw.lvl, dp: distPath(p.x, p.y), cov: 0 })), menu: menuBtns().map((b) => ({ x: b.x, y: b.y, label: b.label, cost: b.cost })), W, H: Hh, over: g.over });
+    g.fast = (k) => { speed = k; };
+    window.__TD = g;
+  });
 })();

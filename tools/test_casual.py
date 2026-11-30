@@ -96,6 +96,39 @@ with sync_playwright() as p:
     ok("やじるしぬけ：出せる順にタップするとぜんぶぬけてクリア（%d本）" % d['total'], d['done'] and d['left'] == 0 and d['hearts'] > 0, d['left'])
     pg.wait_for_timeout(1500)
     ok("やじるしぬけ：クリアでレベルが上がる", pg.evaluate("localStorage.getItem('hm-casual-lv:arrowout:easy')") == "2")
+    # ---- とりでガード ----
+    ok("とりでガード：ゲーム一覧にある", pg.evaluate("HMGames.list.some(g => g.id === 'towerguard')"))
+    pg.evaluate("localStorage.removeItem('hm-casual-lv:towerguard:easy'); GF.closeLayer && GF.closeLayer(); GCGames.open.towerguard('easy')"); pg.wait_for_timeout(600)
+    box = pg.locator(".hg canvas").bounding_box(); d = pg.evaluate("__TD.dbg()"); sc = box['width'] / d['W']
+    clk = lambda x, y: (pg.mouse.click(box['x'] + x * sc, box['y'] + y * sc), pg.wait_for_timeout(40))
+    g0 = d['gold']; p0 = d['pads'][0]; clk(p0['x'], p0['y']); m = pg.evaluate("__TD.dbg().menu")
+    ok("とりでガード：＋をタップすると3種類のタワーが出る", [b['label'] for b in m] == ["🏹", "💣", "❄️"], m)
+    b = m[0]; clk(b['x'], b['y']); d = pg.evaluate("__TD.dbg()")
+    ok("とりでガード：タップでタワーを建てるとコインがへる", d['pads'][0]['tw'] == 'arrow' and d['gold'] == g0 - 50, d['gold'])
+    pg.evaluate("__TD.fast(6)"); order = ["❄️", "🏹", "💣", "🏹", "🏹", "💣", "❄️", "🏹"]; t0 = time.time(); took = False
+    while time.time() - t0 < 120:
+        d = pg.evaluate("__TD.dbg()")
+        if d['done']: break
+        em = [i for i, q in enumerate(d['pads']) if not q['tw']]
+        if em:
+            want = order[(len(d['pads']) - len(em) - 1) % len(order)]
+            if d['gold'] >= {"🏹": 50, "💣": 80, "❄️": 60}[want]:
+                q = d['pads'][em[0]]; clk(q['x'], q['y']); b = next((b for b in pg.evaluate("__TD.dbg().menu") if b['label'] == want), None)
+                if b: clk(b['x'], b['y'])
+        if d['phase'] == 'build': pg.click("#td-go")
+        if not took and d['wave'] >= 2 and d['foes'] > 3: pg.screenshot(path="/workspace/look-game-towerguard.png"); took = True
+        pg.wait_for_timeout(250)
+    d = pg.evaluate("__TD.dbg()")
+    ok("とりでガード：タワーを建てれば全ウェーブまもれる（❤️%d）" % d['lives'], d['done'] and d['lives'] > 0 and d['wave'] == d['waves'], d)
+    pg.wait_for_timeout(1500)
+    ok("とりでガード：勝つとレベルが上がる", pg.evaluate("localStorage.getItem('hm-casual-lv:towerguard:easy')") == "2")
+    pg.evaluate("GF.closeLayer && GF.closeLayer(); GCGames.open.towerguard('normal')"); pg.wait_for_timeout(500); pg.evaluate("__TD.fast(6)"); pg.click("#td-go")
+    t0 = time.time()
+    while time.time() - t0 < 60 and not pg.evaluate("__TD.dbg().done"):
+        if pg.evaluate("__TD.dbg().phase") == 'build': pg.click("#td-go")
+        pg.wait_for_timeout(300)
+    d = pg.evaluate("__TD.dbg()")
+    ok("とりでガード：タワーなしだとお城がやられる", d['done'] and d['lives'] == 0, d)
     ok("エラーなし", not errs, errs[:3])
     br.close()
 print("\n失敗:", fails if fails else "なし"); sys.exit(1 if fails else 0)
