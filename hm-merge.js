@@ -19,6 +19,8 @@
     for (const k of new Set([...Object.keys(obj(a)), ...Object.keys(obj(b))])) {
       const x = obj(obj(a)[k]), y = obj(obj(b)[k]);
       out[k] = Object.assign({}, x, y, { best: max(x.best, y.best), plays: max(x.plays, y.plays), n: max(x.n, y.n), t: max(x.t, y.t), passed: !!(x.passed || y.passed), last: num(x.t) >= num(y.t) ? x.last : y.last });
+      // 1学年以上下での合格（nc）は、どちらかが自分の学年以上で合格していれば消す
+      if ((x.passed && !x.nc) || (y.passed && !y.nc)) delete out[k].nc; else if (x.nc || y.nc) out[k].nc = 1;
     }
     return out;
   }
@@ -122,6 +124,12 @@
     } else delete out.gift;
     return out;
   }
+  // レベル（XP）と日ごとの正解：XPは多い方、日ごとは項目ごとに多い方
+  function mergeGrow(a, b) {
+    const x = obj(a), y = obj(b), d = {};
+    for (const k of new Set([...Object.keys(obj(x.d)), ...Object.keys(obj(y.d))])) { const p = obj(obj(x.d)[k]), q = obj(obj(y.d)[k]); d[k] = { ok: max(p.ok, q.ok), xp: max(p.xp, q.xp) }; if (p.goal || q.goal) d[k].goal = 1; }
+    return { xp: max(x.xp, y.xp), best: max(x.best, y.best), d };
+  }
   // まだ何もしていない端末（はじめて開いただけ）の記録か
   function isBlank(st) {
     const days = Object.values(obj(st.days));
@@ -174,6 +182,10 @@
     out.kjCoin = Object.assign({}, obj(L.kjCoin), obj(C.kjCoin));
     out.kjWrong = unionBy(L.kjWrong, C.kjWrong, (x) => x && (x.g + "|" + x.k + "|" + x.kind), 150);
     out.lastActive = max(L.lastActive, C.lastActive);
+    out.grow = mergeGrow(L.grow, C.grow);
+    if (L.ob || C.ob) out.ob = obj(newer.ob).done ? newer.ob : (obj(L.ob).done ? L.ob : C.ob);
+    if (L.gradeAt || C.gradeAt) out.gradeAt = max(L.gradeAt, C.gradeAt);
+    if (L.gradeUp || C.gradeUp) out.gradeUp = String(L.gradeUp || "") >= String(C.gradeUp || "") ? L.gradeUp : C.gradeUp;
     if (L.acct || C.acct) out.acct = obj(newer.acct).uid ? newer.acct : L.acct || C.acct;
     out.updatedAt = Math.max(num(L.updatedAt), num(C.updatedAt));
     return out;
@@ -188,7 +200,7 @@
     while (bytes(json) > limit && arr(s.gachaLog).length) { s.gachaLog.splice(0, Math.max(1, Math.ceil(s.gachaLog.length / 4))); json = JSON.stringify(s); }
     return json;
   }
-  const api = { mergeStates, slimForCloud, isBlank, mergeUse, mergeGK };
+  const api = { mergeStates, slimForCloud, isBlank, mergeUse, mergeGK, mergeGrow };
   root.HMMerge = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

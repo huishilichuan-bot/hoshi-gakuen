@@ -8,7 +8,7 @@
     const fs = Math.max(9, Math.min(11, 76 / w)), sx = Math.min(1, 76 / (w * fs));
     return ' style="font-size:' + fs.toFixed(1) + 'px' + (sx < 0.99 ? ';--sx:' + sx.toFixed(3) : '') + '"';
   }
-  const VERSION = "1.15.9";
+  const VERSION = "1.16.0";
   // 記録はプロフィールごとに分けて保存：ゲスト＝"hoshigakuen"、アカウント＝"hoshigakuen:u:<uid>"（ログアウトで消す）
   const GUEST_KEY = "hoshigakuen";
   let KEY = GUEST_KEY;
@@ -285,6 +285,8 @@
   }
   function render() {
     applyLook();
+    if (window.HMGrow) { HMGrow.applyChar(); if (tab === "gacha" && !HMGrow.charOn()) tab = "home"; }
+    document.body.dataset.tab = tab;
     $$(".tab").forEach((b) => b.setAttribute("aria-current", b.dataset.tab === tab ? "page" : "false"));
     $("#top-stars").innerHTML = topStars();
     const back = $("#back-btn");
@@ -324,8 +326,9 @@
   function viewHome() {
     const p = GCArt.charById(state.partner), n = starsToday(), e = state.chars[p.id] || {}, need = Math.max(0, STARS_TO_UNLOCK - n);
     const line = HOME_LINES[(new Date().getDate() + n) % HOME_LINES.length];
-    let h = homeModesHtml();
-    h += window.HMGK ? HMGK.homeHero() : '';
+    let h = window.HMGrow ? HMGrow.dashHtml() : "";
+    h += window.HMGK && (!window.HMGrow || HMGrow.charOn()) ? HMGK.homeHero() : '';
+    h += homeModesHtml();
     h += '<section class="today2"><div class="t2-ring">' + ringSvg(n, STARS_TO_UNLOCK) + '<div class="t2-num"><b>' + n + '</b><small>/' + STARS_TO_UNLOCK + '</small></div></div><div class="t2-r"><div class="t2-k">今日の⭐</div>' +
       (need ? '<div class="t2-big">ゲームまで あと <b>' + need + "</b> 個</div>" : '<div class="t2-big ok">🎮 ゲーム解放中！</div>') +
       '<div class="t2-stars">' + Array.from({ length: STARS_TO_UNLOCK }, (_, i) => '<span class="t2s ' + (i < n ? "on" : "") + '" style="--i:' + i + '">★</span>').join("") + (n > STARS_TO_UNLOCK ? '<span class="t2-more">+' + (n - STARS_TO_UNLOCK) + "</span>" : "") + "</div></div></section>";
@@ -988,7 +991,7 @@
     if (examHistArr().length > 200) state.examHist = examHistArr().slice(-200);
     const ck = examCoinMap(), dayK = [EX.kind, EX.g, EX.s, today()].join("|");
     let coins = 0;
-    if (!ck[dayK] && okN) { ck[dayK] = 1; coins = grantQuiet(okN); }
+    if (!ck[dayK] && okN) { ck[dayK] = 1; coins = grantQuiet(okN, EX.g); }
     EX.coins = coins; EX.rec = rec;
     save();
     renderExamResult();
@@ -1097,15 +1100,18 @@
   function drillPartner() {
     return GCArt.charById(state.partner) || GCArt.charById((state.gk && state.gk.partner) || "") || { id: "ren", rarity: 0 };
   }
-  function grantQuiet(okN) {
+  function grantQuiet(okN, qg) {
     if (!okN) return 0;
+    const t = window.HMGrow ? HMGrow.onBatch(okN, qg) : "full";
+    if (t === "review") return 0;
+    const coins = Math.floor(okN * 10 * (t === "half" ? 0.5 : 1));
     const g = (state.gk = state.gk || {});
     if (!g.coins || typeof g.coins !== "object") g.coins = { e: 0, s: 0 };
-    g.coins.e = (+g.coins.e || 0) + okN * 10;
+    g.coins.e = (+g.coins.e || 0) + coins;
     g.correct = (+g.correct || 0) + okN;
     if (!g.bond || typeof g.bond !== "object") g.bond = {};
     if (g.partner) g.bond[g.partner] = (+g.bond[g.partner] || 0) + okN;
-    return okN * 10;
+    return coins;
   }
   function colorKey(s, g, un) { return s + "|" + g + "|" + un; }
   function colorRec(s, g, un) { const all = (state.colorTests = state.colorTests && typeof state.colorTests === "object" ? state.colorTests : {}); return all[colorKey(s, g, un)] || null; }
@@ -1292,7 +1298,7 @@
     const ck = (state.colorCoin = state.colorCoin || {});
     const dayK = k + "|" + day;
     let coins = 0;
-    if (!ck[dayK] && okN) { ck[dayK] = 1; coins = grantQuiet(okN); }
+    if (!ck[dayK] && okN) { ck[dayK] = 1; coins = grantQuiet(okN, ct.g); }
     ct.coins = coins;
     save();
     renderColorResult();
@@ -1575,7 +1581,7 @@
     const ck = (state.kjCoin = state.kjCoin || {});
     const dayK = kj.g + "|" + (kj.mode === "round" ? "test50" : kj.mode) + "|" + today();
     let coins = 0;
-    if (!ck[dayK] && okN) { ck[dayK] = 1; coins = grantQuiet(okN); }
+    if (!ck[dayK] && okN) { ck[dayK] = 1; coins = grantQuiet(okN, kj.g); }
     kj.coins = coins;
     save();
     const line = pct >= 90 ? "花丸！ この調子だよ！" : pct >= 60 ? "いい感じ！ まちがえた字はやり直しリストに入っているよ。" : "だいじょうぶ。やり直しリストから、もう一度書いてみよう！";
@@ -1697,6 +1703,7 @@
     const total = list.length;
     let h = '<div class="qz-head"><button type="button" class="qz-x" data-q="quit" aria-label="やめる">✕</button><div class="qz-prog"><i style="width:' + Math.round((Q.i / total) * 100) + '%"></i></div><span class="qz-n num">' + (Q.i + 1) + "/" + total + "</span></div>";
     h += comboHtml();
+    if (window.HMGrow && Q.mode === "main") h += HMGrow.badgeHtml(HMGrow.tier(Q.g));
     h += '<div class="qz-body">';
     if (Q.mode === "boss") h += bossHtml();
     const src = q.__src || { s: Q.s, g: Q.g, sn: Q.step.n };
@@ -1965,6 +1972,9 @@
     if (Q.starGiven) return;
     Q.starGiven = true;
     const p = state.progress[Q.key] || { best: 0, n: Q.n, plays: 1, passed: false };
+    const tierP = window.HMGrow ? HMGrow.tier(Q.g) : "full";
+    // 1学年以上下の合格は「すがたLv」に入れない（自分の学年以上で合格したら入る）
+    if (tierP === "full") { if (p.nc) delete p.nc; } else if (!p.passed) p.nc = 1;
     p.passed = true; state.progress[Q.key] = p;
     const d = dayRec(today());
     if (d.steps[Q.key]) { Q.starDup = true; save(); return; }
@@ -2036,7 +2046,7 @@
     const p = GCArt.charById(state.partner), c = exampleFor(Q.step, Q.qs), sb = subjById(Q.s);
     const pts = (HM.POINTS && (HM.POINTS[Q.unit.n + "/" + Q.step.n] || HM.POINTS[Q.unit.n])) || "";
     let h = '<div class="qz-head"><button type="button" class="qz-x" data-q="quit" aria-label="やめる">✕</button><div class="qz-prog"><i style="width:0%"></i></div><span class="qz-n num">0/' + Q.n + "</span></div>";
-    h += '<div class="card-pt" style="--sc:' + sb.c + '"><div class="cp-head">' + HMIcons.icon(Q.s, sb.c, 40) + '<div><small>' + esc(subjName(Q.s, Q.g) + " " + gradeName(Q.g) + " ／ " + Q.unit.n) + "</small><b>" + esc(SN(Q.step.n)) + '</b></div></div><div class="cp-tag">💡 今日のポイント</div>';
+    h += '<div class="card-pt" style="--sc:' + sb.c + '"><div class="cp-head">' + HMIcons.icon(Q.s, sb.c, 40) + '<div><small>' + esc(subjName(Q.s, Q.g) + " " + gradeName(Q.g) + " ／ " + Q.unit.n) + "</small><b>" + esc(SN(Q.step.n)) + '</b></div></div>' + (window.HMGrow ? HMGrow.badgeHtml(HMGrow.tier(Q.g)) : "") + '<div class="cp-tag">💡 今日のポイント</div>';
     if (pts) h += '<p class="cp-pt">' + esc(pts) + "</p>";
     if (c) { const cq = c.t === "tap" ? String(c.q).replace(/data-hit=/g, "data-x=") + (c.svg || "").replace(/data-hit=/g, "data-x=") : c.q; h += '<div class="cp-ex"><div class="cp-k">れい</div><div class="cp-q">' + (c.listen ? esc(c.say || "") : cq) + '</div><div class="cp-a">こたえ：<b>' + esc(exAnswer(c)) + '</b></div><div class="cp-why">' + esc(c.ex || "").replace(/\n/g, "<br>") + "</div></div>"; }
     h += '<div class="cp-char">' + charHtml(p.id, 84, "bob r" + p.rarity) + '<div class="bubble">' + esc(CARD_LINES[Math.floor(Math.random() * CARD_LINES.length)]) + "</div></div>";
@@ -2054,7 +2064,9 @@
   function afterAnswer(q, ok) {
     Q.combo = ok ? (Q.combo || 0) + 1 : 0;
     if (Q.combo > (state.bestCombo || 0)) state.bestCombo = Q.combo;
-    try { if (window.HMGK) HMGK.onAnswer(ok, Q.combo); } catch (e) {}
+    let tierNow = "full";
+    try { if (window.HMGrow) tierNow = HMGrow.onAnswer(ok, (q && q.__src && q.__src.g) || Q.g); } catch (e) {}
+    try { if (window.HMGK) HMGK.onAnswer(ok, Q.combo, tierNow); } catch (e) {}
     if (!ok && Q.mode !== "box") boxAdd(q);
     if (ok && (Q.mode === "box" || Q.mode === "retry")) { if (boxRemove(q) && Q.mode === "box") Q.cleared = (Q.cleared || 0) + 1; }
     save();
@@ -2503,9 +2515,10 @@
     h += grp("表示", [
       row("🔤", "#339af0", "文字の大きさ", seg("fs", [["s", "小"], ["m", "ふつう"], ["l", "大"], ["xl", "特大"]]), { cls: "segrow" }),
       row("🌀", "#22b8cf", "動きをへらす", tg("rmotion"), { sub: "アニメーションを短くします" }),
+      row("🧑‍🎓", "#7048e8", "キャラクター", '<input type="checkbox" class="ios-sw" data-set="charOn" ' + (window.HMGrow && HMGrow.charOn() ? "checked" : "") + ">", { sub: "オン：相棒・プレゼント・仲良し度を表示／オフ：シンプル表示" }),
     ]);
     h += grp("学習", [
-      nav("🎒", "#51cf66", "自分の学年", "set-grade", gradeLabel, "教科をえらぶと、その学年の単元がすぐ開きます"),
+      nav("🎒", "#51cf66", "自分の学年", "set-grade", gradeLabel, window.HMGrow && HMGrow.lockedUntil() ? "次に変えられる日：" + (new Date(HMGrow.lockedUntil()).getMonth() + 1) + "月" + new Date(HMGrow.lockedUntil()).getDate() + "日" : "学年は30日に1回変えられます"),
       row("💡", "#fcc419", "ヒントボタン", tg("hint"), { sub: "問題で「💡ヒント」を3段階まで出せます" }),
     ].concat((state.wrongBox || []).length ? [nav("📦", "#ff8787", "まちがえた問題ボックス", "box", state.wrongBox.length + "問")] : []));
     h += grp("データ", [
@@ -2535,7 +2548,7 @@
   }
   function gradePicker() {
     const g = state.settings.grade || 0;
-    return '<div class="grade-pick">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => '<button type="button" data-pick-grade="' + n + '" class="' + (n === g ? "on" : "") + '">' + (n ? gradeName(n) : "えらばない") + "</button>").join("") + "</div>";
+    return (window.HMGrow ? HMGrow.gradeInfoHtml() : "") + '<div class="grade-pick">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => '<button type="button" data-pick-grade="' + n + '" class="' + (n === g ? "on" : "") + '">' + (n ? gradeName(n) : "えらばない") + "</button>").join("") + "</div>";
   }
   function openReports() {
     let h = '<h2>問題の報告 <small class="muted">' + state.reports.length + "件</small></h2>";
@@ -2632,7 +2645,7 @@
     const ti = t.closest("[data-title]"); if (ti) { state.look.title = ti.dataset.title; save(); render(); return; }
     const rd = t.closest("[data-rep-del]"); if (rd) { state.reports.splice(+rd.dataset.repDel, 1); save(); if (t.closest("#sheet-root")) openReports(); else render(); return; }
     const sg = t.closest("[data-seg]"); if (sg) { state.settings[sg.dataset.seg] = sg.dataset.v; save(); applyDisplay(); render(); return; }
-    const pg = t.closest("[data-pick-grade]"); if (pg) { state.settings.grade = +pg.dataset.pickGrade; save(); $$("[data-pick-grade]").forEach((b) => b.classList.toggle("on", b === pg)); toast(state.settings.grade ? "🎒 " + gradeName(state.settings.grade) + "にしました" : "学年は「えらばない」にしました"); return; }
+    const pg = t.closest("[data-pick-grade]"); if (pg) { if (window.HMGrow ? HMGrow.setGrade(+pg.dataset.pickGrade) : ((state.settings.grade = +pg.dataset.pickGrade), save(), true)) { $$("[data-pick-grade]").forEach((b) => b.classList.toggle("on", b === pg)); const gi = $(".gr-lock"); if (gi && window.HMGrow) gi.outerHTML = HMGrow.gradeInfoHtml().replace(/<div class="gr-rule">[\s\S]*$/, ""); } return; }
     const ml = t.closest("[data-mail]"); if (ml) { const k = ml.dataset.mail; mailto(k === "bug" ? "ほしの学園 不具合のお知らせ" : k === "del" ? "ほしの学園 データ削除の依頼" : "ほしの学園 質問・ご意見", (k === "bug" ? "どの画面で、何をしたら、どうなったか：\n" : k === "del" ? "削除したいアカウントのメールアドレス：\n" : "") + envText()); return; }
     const gn = t.closest("[data-genre]"); if (gn) { gameGenre = gn.dataset.genre; render(); return; }
     const ac = t.closest("[data-act]");
@@ -2661,7 +2674,7 @@
       else if (a === "mode-test-new") { testDraft = newDraft(); modeNav = [{ v: "test" }, { v: "test-new" }]; navDir = "fwd"; render(); window.scrollTo(0, 0); }
       else if (a === "mode-test-edit") { const t2 = testsArr().find((x) => x.id === ac.dataset.id); if (!t2) return; testDraft = draftFromTest(t2); modeNav = [{ v: "test" }, { v: "test-one", id: t2.id }, { v: "test-edit" }]; navDir = "fwd"; render(); window.scrollTo(0, 0); }
       else if (a === "mode-test-one") { modeNav = [{ v: "test" }, { v: "test-one", id: ac.dataset.id }]; navDir = "fwd"; render(); window.scrollTo(0, 0); }
-      else if (a === "prep-grade") { state.settings.grade = +ac.dataset.g; save(); toast("🎒 " + gradeName(state.settings.grade) + "にしました"); render(); }
+      else if (a === "prep-grade") { if (window.HMGrow) HMGrow.setGrade(+ac.dataset.g); else { state.settings.grade = +ac.dataset.g; save(); } render(); }
       else if (a === "marks-g") { const cur = modeNav[modeNav.length - 1]; if (cur && cur.v === "marks") { cur.g = +ac.dataset.g; render(); } }
       else if (a === "marks-s") { const cur = modeNav[modeNav.length - 1]; if (cur && cur.v === "marks") { cur.s = ac.dataset.s || ""; render(); } }
       else if (a === "go-unit" || a === "go-unit-start") { goUnit(ac.dataset.s, +ac.dataset.g, +ac.dataset.ui, a === "go-unit-start"); }
@@ -2707,7 +2720,7 @@
     }
   });
   document.addEventListener("change", (e) => {
-    const s = e.target.closest("[data-set]"); if (s) { state.settings[s.dataset.set] = s.checked; if (s.dataset.set === "remind") state.settings.remindDone = null; save(); applyDisplay(); bgmUpdate(); return; }
+    const s = e.target.closest("[data-set]"); if (s) { if (s.dataset.set === "charOn") { if (window.HMGrow) HMGrow.setChar(s.checked); return; } state.settings[s.dataset.set] = s.checked; if (s.dataset.set === "remind") state.settings.remindDone = null; save(); applyDisplay(); bgmUpdate(); return; }
     if (e.target.id === "vol") { state.settings.vol = +e.target.value; save(); sound("tap"); return; }
     if (e.target.id === "bgmvol") { state.settings.bgmVol = +e.target.value; save(); bgmUpdate(); return; }
     if (e.target.id === "remind-at") { state.settings.remindAt = e.target.value || "17:00"; state.settings.remindDone = null; save(); return; }

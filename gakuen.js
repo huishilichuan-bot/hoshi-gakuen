@@ -18,7 +18,7 @@
   function passedSections() {
     try {
       const p = (S() || {}).progress || {};
-      return Object.values(p).filter((x) => x && x.passed).length;
+      return Object.values(p).filter((x) => x && x.passed && !x.nc).length;
     } catch (e) { return 0; }
   }
   function lookLv(n) {
@@ -334,17 +334,23 @@
 
   // ---------- 正解・まちがいのとき ----------
   let lastCheer = 0;
-  function onAnswer(ok, combo) {
-    const g = G(), c = partner(), ev = { coins: 0, lvUp: 0, rivalWin: false, bonus: [] };
+  // tier：学年ルール（full＝全部／half＝1学年下はコイン半分／review＝2学年以上下は復習モードでごほうびなし）
+  const charOn = () => !window.HMGrow || HMGrow.charOn();
+  function onAnswer(ok, combo, tier) {
+    const g = G(), c0 = partner(), show = charOn(), ev = { coins: 0, lvUp: 0, rivalWin: false, bonus: [] };
+    const c = show ? c0 : null;
     if (!ok) { if (c && Math.random() < 0.6) cheer(c, line(c, "ng")); return ev; }
-    const lv0 = c ? lvOf(c.id) : 0;
-    g.correct++; earn(R.correct); ev.coins += R.correct;
-    if (c) g.bond[c.id] = bondOf(c.id) + R.bondCorrect;
-    if (combo === 5) { earn(R.c5); ev.coins += R.c5; ev.bonus.push("5問連続ボーナス +" + R.c5); }
-    if (combo > 0 && combo % 10 === 0) { earn(R.c10); ev.coins += R.c10; ev.bonus.push(combo + "問連続ボーナス +" + R.c10); if (c) g.bond[c.id] = bondOf(c.id) + R.bondC10; }
+    if (tier === "review") return ev;
+    const mul = tier === "half" ? 0.5 : 1, pay = (n) => { const v = Math.floor(n * mul); earn(v); return v; };
+    const lv0 = c0 ? lvOf(c0.id) : 0;
+    g.correct++; ev.coins += pay(R.correct);
+    if (c0) g.bond[c0.id] = bondOf(c0.id) + R.bondCorrect;
+    if (combo === 5) { const v = pay(R.c5); ev.coins += v; ev.bonus.push("5問連続ボーナス +" + v); }
+    if (combo > 0 && combo % 10 === 0) { const v = pay(R.c10); ev.coins += v; ev.bonus.push(combo + "問連続ボーナス +" + v); if (c0) g.bond[c0.id] = bondOf(c0.id) + R.bondC10; }
     const r = rivalRec(); if (combo > r.best) r.best = combo;
     if (!r.won && r.best >= rivalTarget()) { r.won = 1; earn(R.rivalWin); ev.coins += R.rivalWin; ev.rivalWin = true; }
-    if (c && lvOf(c.id) > lv0) ev.lvUp = lvOf(c.id);
+    if (c0 && lvOf(c0.id) > lv0) ev.lvUp = lvOf(c0.id);
+    if (!show) return ev;
     // 画面の演出（Lvアップ・勝利の大きな演出は、問題が終わってから）
     if (c) {
       if (ev.lvUp) { const lv = ev.lvUp; queue.push(() => levelUp(c, lv)); cheer(c, "💖 仲良し度 Lv" + lv + "！ " + line(c, "lvup"), true); }
@@ -522,12 +528,13 @@
     return !seen && !user;
   }
   function afterRender(tab) {
-    if (checking) return;
+    if (checking || !charOn()) return;
     const busy = () => !!(document.getElementById("consent") || document.getElementById("gk-ov") || document.querySelector("#quiz:not([hidden])") || document.querySelector(".game-layer:not([hidden])") || document.querySelector(".auth-ov,#auth-ov") || document.getElementById("splash") || authBusy() || window.__HM_NO_GK);
     const go = () => {
       checking = false;
       if (busy()) { checking = true; return setTimeout(go, 700); }
       const g = G();
+      if (!charOn() || (window.HMGrow && HMGrow.obNeeded() && !window.__HM_NO_GK)) return;
       if (!g.partner) { if (!g.seen.intro) { g.seen.intro = 1; } intro(); return; }
       if (g.login.last !== today()) return greet();
       if (queue.length) queue.shift()();
