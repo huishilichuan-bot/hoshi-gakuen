@@ -202,4 +202,105 @@
     g.dropAt = (x) => { aimX = clamp(x, R(next), W - R(next)); cool = 0; drop(); };
     window.__FD = g;
   });
+  // =====================================================================
+  // 3) いろみずパズル：同じ色の水を1本のびんにそろえる
+  // =====================================================================
+  const CS = {
+    cap: 4, colors0: [3, 4, 5, 6], colorsMax: 9, lvStep: 2, empty: 2, undo: 5, nodeMax: 60000,
+    cols: ["#e03131", "#1971c2", "#f59f00", "#2f9e44", "#9c36b5", "#f76707", "#0c8599", "#d6336c", "#5c940d"],
+    marks: ["●", "▲", "■", "★", "◆", "♥", "♣", "✚", "◎"]
+  };
+  const csDone = (tb) => tb.every((t) => t.length === 0 || (t.length === CS.cap && t.every((v) => v === t[0])));
+  const csRun = (t) => { let k = 1; while (k < t.length && t[t.length - 1 - k] === t[t.length - 1]) k++; return k; };
+  const csCan = (tb, a, b) => a !== b && tb[a].length > 0 && tb[b].length < CS.cap && (tb[b].length === 0 || tb[b][tb[b].length - 1] === tb[a][tb[a].length - 1]);
+  const csPour = (tb, a, b) => { const k = Math.min(csRun(tb[a]), CS.cap - tb[b].length); for (let i = 0; i < k; i++) tb[b].push(tb[a].pop()); return k; };
+  function csSolve(start) {
+    const seen = new Set(), key = (tb) => tb.map((t) => t.join(",")).sort().join("|"), path = [];
+    let nodes = 0;
+    const dfs = (tb) => {
+      if (csDone(tb)) return true; if (++nodes > CS.nodeMax) return false;
+      const k = key(tb); if (seen.has(k)) return false; seen.add(k);
+      for (let a = 0; a < tb.length; a++) for (let b = 0; b < tb.length; b++) {
+        if (!csCan(tb, a, b)) continue;
+        if (tb[b].length === 0 && tb[a].every((v) => v === tb[a][0])) continue; // 1色だけのびんを空びんへ移すのはむだ
+        const nt = tb.map((t) => t.slice()); csPour(nt, a, b); path.push([a, b]);
+        if (dfs(nt)) return true; path.pop();
+      }
+      return false;
+    };
+    return dfs(start.map((t) => t.slice())) ? path : null;
+  }
+  function csMake(n) {
+    for (let tries = 0; tries < 40; tries++) {
+      const all = []; for (let i = 0; i < n; i++) for (let j = 0; j < CS.cap; j++) all.push(i);
+      for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+      const tb = []; for (let i = 0; i < n; i++) tb.push(all.slice(i * CS.cap, i * CS.cap + CS.cap)); for (let i = 0; i < CS.empty; i++) tb.push([]);
+      if (tb.some((t) => t.length && t.every((v) => v === t[0]))) continue;
+      const sol = csSolve(tb); if (sol) return { tb, sol };
+    }
+    return null;
+  }
+  add({ id: "colorsort", e: "🧪", n: "いろみずパズル", c: "#1971c2", genre: "puzzle", d: "びんをタップして、別のびんをタップすると水がうつる。上の色が同じか、空のびんにだけ入れられる。ぜんぶのびんを1色ずつにそろえたらクリア！ レベルが上がると色がふえる。" }, (diff) => {
+    const g = H.shell("colorsort", diff, "いろみずパズル", '<div class="hg-status" id="cs-st"></div><canvas></canvas><div class="hg-btns"><button type="button" class="btn" id="cs-undo">↶ もどす</button><button type="button" class="btn" id="cs-hint">💡 ヒント</button><button type="button" class="btn" id="cs-reset">↺ 最初から</button></div>');
+    const d = g.d, lv = getLv("colorsort", diff), nCol = Math.min(CS.colorsMax, CS.colors0[d] + Math.floor((lv - 1) / CS.lvStep));
+    const made = csMake(nCol) || csMake(Math.max(3, nCol - 1));
+    const start = made.tb.map((t) => t.slice()); let tb = start.map((t) => t.slice());
+    const nT = tb.length, perRow = nT <= 6 ? nT : Math.ceil(nT / 2), rowsN = Math.ceil(nT / perRow);
+    const S = stage(g, rowsN > 1 ? 1.25 : 0.95), { W, c } = S, Hh = S.H;
+    const tw = Math.min(54, (W - 20) / perRow * 0.62), seg = Math.min(46, ((Hh - 40) / rowsN - 60) / CS.cap), th = seg * CS.cap + 18;
+    const rects = []; for (let i = 0; i < nT; i++) { const r = Math.floor(i / perRow), inRow = Math.min(perRow, nT - r * perRow), col = i - r * perRow, gapX = W / inRow; rects.push({ x: gapX * (col + 0.5) - tw / 2, y: (Hh / rowsN) * r + (Hh / rowsN - th) / 2 + 14, w: tw, h: th }); }
+    let sel = -1, moves = 0, undos = CS.undo, hist = [], done = false, t = 0, hintT = 0, hint = null;
+    const lift = new Array(nT).fill(0), wob = new Array(nT).fill(0), streams = [];
+    const st = () => { g.$("#cs-st").innerHTML = "レベル " + lv + "　🎨 " + nCol + "色　👆 " + moves + "手　🏆 ベスト Lv" + getBest("colorsort"); g.$("#cs-undo").textContent = "↶ もどす（" + undos + "）"; };
+    st();
+    const fullTubes = () => tb.filter((x) => x.length === CS.cap && x.every((v) => v === x[0])).length;
+    function tap(i) {
+      if (done || i < 0) return;
+      if (sel < 0) { if (tb[i].length) { sel = i; sfx("whoosh"); } else { wob[i] = 0.3; } return; }
+      if (sel === i) { sel = -1; return; }
+      if (!csCan(tb, sel, i)) { wob[i] = 0.35; sfx("hit"); buzz(20); if (tb[i].length) { sel = -1; } return; }
+      const before = fullTubes(); hist.push(tb.map((x) => x.slice()));
+      const col = tb[sel][tb[sel].length - 1], k = csPour(tb, sel, i); moves++; hint = null;
+      const a = rects[sel], b = rects[i]; streams.push({ x0: a.x + a.w / 2, y0: a.y - 18, x1: b.x + b.w / 2, y1: b.y + 6, col: CS.cols[col], t: 0 });
+      S.burst(b.x + b.w / 2, b.y + 8, [CS.cols[col], "#fff"], 6 + k * 3, 110, 0.5); sfx("itemGet"); sel = -1;
+      if (fullTubes() > before) { const r = rects[i]; S.burst(r.x + r.w / 2, r.y + r.h / 2, [CS.cols[col], "#ffd43b", "#fff"], 26, 220, 0.8); S.pop(r.x + r.w / 2, r.y - 10, "そろった！", "#2b8a3e", 20); sfx("star"); buzz(15); }
+      if (csDone(tb)) { done = true; setLv("colorsort", diff, lv + 1); const nb = setBest("colorsort", lv); sfx("finish"); S.shake(4);
+        for (const r of rects) S.burst(r.x + r.w / 2, r.y + r.h / 2, ["#ffd43b", "#51cf66", "#4dabf7", "#ff6b6b"], 12, 240, 1);
+        g.later(() => g.finish(true, false, "ぜんぶそろった！", moves + "手でクリア" + (nb ? "（ベスト更新！）" : "") + "。つぎはレベル " + (lv + 1) + "・" + Math.min(CS.colorsMax, CS.colors0[d] + Math.floor(lv / CS.lvStep)) + "色。", { v: moves, unit: "手" }), 1100); }
+      st();
+    }
+    const hitTube = (x, y) => rects.findIndex((r) => x > r.x - 10 && x < r.x + r.w + 10 && y > r.y - 30 && y < r.y + r.h + 14);
+    g.on(S.cv, "pointerdown", (e) => { const r = S.cv.getBoundingClientRect(); tap(hitTube((e.clientX - r.left) * (W / r.width), (e.clientY - r.top) * (Hh / r.height))); });
+    g.on(window, "keydown", (e) => { const k = "1234567890qw".indexOf(e.key); if (k >= 0 && k < nT) tap(k); });
+    g.on(g.$("#cs-undo"), "click", () => { if (done || !hist.length || undos <= 0) { sfx("hit"); return; } tb = hist.pop(); undos--; moves = Math.max(0, moves - 1); sel = -1; sfx("whoosh"); st(); });
+    g.on(g.$("#cs-reset"), "click", () => { if (done) return; tb = start.map((x) => x.slice()); hist = []; moves = 0; undos = CS.undo; sel = -1; hint = null; sfx("whoosh"); st(); });
+    g.on(g.$("#cs-hint"), "click", () => { if (done) return; const p = csSolve(tb); if (p && p.length) { hint = p[0]; hintT = 2.5; sfx("star"); } else { S.pop(W / 2, Hh / 2, "もどすか、最初からやってみよう", "#c92a2a", 18); sfx("hit"); } });
+    g.loop((dt) => {
+      t += dt; hintT = Math.max(0, hintT - dt); if (!hintT) hint = null;
+      S.pre(dt); c.fillStyle = "#f1f7ff"; c.fillRect(0, 0, W, Hh);
+      for (let i = 0; i < nT; i++) {
+        lift[i] += ((sel === i ? 1 : 0) - lift[i]) * Math.min(1, dt * 14); wob[i] = Math.max(0, wob[i] - dt);
+        const r = rects[i], ox = Math.sin(wob[i] * 40) * wob[i] * 14, y = r.y - lift[i] * 22, x = r.x + ox;
+        const glow = hint && (hint[0] === i || hint[1] === i) && Math.sin(t * 10) > -0.3;
+        if (glow) { rr(c, x - 6, y - 6, r.w + 12, r.h + 12, r.w / 2 + 6); c.fillStyle = hint[0] === i ? "rgba(250,176,5,.45)" : "rgba(64,192,87,.45)"; c.fill(); }
+        // びん（中身→ガラス）
+        c.save(); rr(c, x, y, r.w, r.h, r.w / 2); c.clip();
+        const tube = tb[i];
+        for (let j = 0; j < tube.length; j++) { const sy = y + r.h - 8 - (j + 1) * seg; c.fillStyle = CS.cols[tube[j]]; c.fillRect(x, sy, r.w, seg + 1);
+          c.fillStyle = "rgba(255,255,255,.85)"; c.font = "900 " + Math.round(seg * 0.42) + "px system-ui, sans-serif"; c.textAlign = "center"; c.fillText(CS.marks[tube[j]], x + r.w / 2, sy + seg * 0.64); }
+        if (tube.length) { const topY = y + r.h - 8 - tube.length * seg; c.fillStyle = "rgba(255,255,255,.35)"; c.fillRect(x, topY, r.w, 3 + Math.sin(t * 4 + i) * 1.2); }
+        c.fillStyle = "rgba(255,255,255,.28)"; c.fillRect(x + r.w * 0.16, y + 10, r.w * 0.14, r.h - 30);
+        c.restore();
+        rr(c, x, y, r.w, r.h, r.w / 2); c.lineWidth = 3; c.strokeStyle = sel === i ? "#f59f00" : "#495057"; c.stroke();
+        c.fillStyle = "#495057"; rr(c, x - 4, y - 4, r.w + 8, 8, 4); c.fill();
+        if (tube.length === CS.cap && tube.every((v) => v === tube[0])) { c.font = "900 18px system-ui, sans-serif"; c.textAlign = "center"; c.fillStyle = "#2b8a3e"; c.fillText("✓", x + r.w / 2, y + r.h + 20); }
+      }
+      for (let i = streams.length - 1; i >= 0; i--) { const s = streams[i]; s.t += dt; if (s.t > 0.35) { streams.splice(i, 1); continue; } const k = s.t / 0.35;
+        c.strokeStyle = s.col; c.lineWidth = 7 * (1 - k) + 2; c.lineCap = "round"; c.beginPath(); c.moveTo(s.x0, s.y0); c.quadraticCurveTo((s.x0 + s.x1) / 2, Math.min(s.y0, s.y1) - 50, s.x1, s.y1); c.stroke(); }
+      S.post(dt);
+    });
+    g.dbg = () => ({ tb: tb.map((x) => x.slice()), sel, moves, done, lv, nCol, nT, undos, rects, W, H: Hh, over: g.over });
+    g.solve = () => csSolve(tb);
+    window.__CS = g;
+  });
 })();

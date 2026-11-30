@@ -55,6 +55,26 @@ with sync_playwright() as p:
     if not pg.evaluate("__FD.dbg().done"):
         pg.mouse.move(box['x'] + 40, box['y'] + 60); pg.mouse.down(); pg.mouse.move(box['x'] + 60, box['y'] + 60); pg.mouse.up(); pg.wait_for_timeout(400)
         ok("くだものドロップ：指をはなすと落ちる", pg.evaluate("__FD.dbg().n") != n0 or pg.evaluate("__FD.dbg().score") > d['score'])
+    # ---- いろみずパズル ----
+    ok("いろみずパズル：ゲーム一覧にある", pg.evaluate("HMGames.list.some(g => g.id === 'colorsort')"))
+    pg.evaluate("localStorage.removeItem('hm-casual-lv:colorsort:normal'); GF.closeLayer && GF.closeLayer(); GCGames.open.colorsort('normal')"); pg.wait_for_timeout(600)
+    box = pg.locator(".hg canvas").bounding_box(); d = pg.evaluate("__CS.dbg()")
+    sc = box['width'] / d['W']
+    def tapT(i):
+        r = d['rects'][i]; pg.mouse.click(box['x'] + (r['x'] + r['w'] / 2) * sc, box['y'] + (r['y'] + r['h'] / 2) * sc); pg.wait_for_timeout(60)
+    ok("いろみずパズル：ふつうは4色＋空びん2本", d['nCol'] == 4 and d['nT'] == 6, d['nCol'])
+    tb0 = d['tb']
+    bad = next(((a, b) for a in range(d['nT']) for b in range(d['nT']) if a != b and tb0[a] and tb0[b] and tb0[a][-1] != tb0[b][-1]), None)
+    if bad:
+        tapT(bad[0]); tapT(bad[1]); ok("いろみずパズル：ちがう色の上には入れられない", pg.evaluate("__CS.dbg()")['tb'] == tb0)
+    sol = pg.evaluate("__CS.solve()"); shot = False
+    for k, (a, b) in enumerate(sol):
+        tapT(a); tapT(b)
+        if k == len(sol) // 2: pg.wait_for_timeout(150); pg.screenshot(path="/workspace/look-game-colorsort.png"); shot = True
+    pg.wait_for_timeout(300); d2 = pg.evaluate("__CS.dbg()")
+    ok("いろみずパズル：タップで正しく注ぐとクリア（%d手）" % d2['moves'], d2['done'] and d2['moves'] == len(sol), d2['moves'])
+    pg.wait_for_timeout(1500)
+    ok("いろみずパズル：クリアでレベルが上がる", pg.evaluate("localStorage.getItem('hm-casual-lv:colorsort:normal')") == "2")
     ok("エラーなし", not errs, errs[:3])
     br.close()
 print("\n失敗:", fails if fails else "なし"); sys.exit(1 if fails else 0)
