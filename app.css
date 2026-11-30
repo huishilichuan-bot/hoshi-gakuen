@@ -395,7 +395,7 @@ button { -webkit-tap-highlight-color: transparent; }
 @keyframes slotIn { from { transform: scale(.9); } }
 .ord-n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; color: #fff; font-size: 14px; background: linear-gradient(135deg, #5b4ce0, #8b5cf6); }
 .ord-pool { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
-.ord-chip { min-height: 46px; padding: 8px 14px; border-radius: 14px; border: 0; font-weight: 800; font-size: 16px; color: #fff; background: linear-gradient(135deg, #ff922b, #f76707); box-shadow: 0 4px 0 #c25200; }
+.ord-chip { min-height: 46px; padding: 8px 14px; border-radius: 14px; border: 0; font-weight: 800; font-size: 16px; color: #2a1200; background: linear-gradient(135deg, #ffb35c, #ff922b); box-shadow: 0 4px 0 #c25200; }
 .ord-chip:active { transform: translateY(3px); box-shadow: 0 1px 0 #c25200; }
 .ord-chip.ghost { background: rgba(0,0,0,.06); box-shadow: none; min-width: 60px; }
 .ord-slot.right, .mt-item.right, .pc-card.right { border-color: #2fb36a !important; background: #e6fcf5 !important; }
@@ -797,8 +797,8 @@ body.auth-open { overflow: hidden; }
 .tf-b { min-height: 128px; border: 0; border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-weight: 900; color: #fff; box-shadow: 0 6px 0 rgba(0,0,0,.18); -webkit-tap-highlight-color: transparent; }
 .tf-b span { font-size: 64px; line-height: 1; }
 .tf-b small { font-size: 15px; letter-spacing: .1em; }
-.tf-b.maru { background: linear-gradient(160deg, #ff8787, #e03131); }
-.tf-b.batsu { background: linear-gradient(160deg, #74c0fc, #1971c2); }
+.tf-b.maru { background: linear-gradient(160deg, #d63333, #a51d24); }
+.tf-b.batsu { background: linear-gradient(160deg, #1971c2, #124f8c); }
 .tf-b:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.18); }
 .tf-b.right { outline: 5px solid #2fb36a; outline-offset: 3px; animation: optRight .5s cubic-bezier(.2,1.6,.4,1); }
 .tf-b.wrong { filter: grayscale(.7) brightness(.85); animation: shake .4s; }
@@ -1805,3 +1805,60 @@ body:not([data-tab="gacha"]) .gr-rule div { background: rgba(255,255,255,.05); }
 body:not([data-tab="gacha"]) .acct-card { background: var(--surface) !important; border: 1px solid var(--line); box-shadow: var(--shadow) !important; color: var(--text); }
 body:not([data-tab="gacha"]) .acct-card b { color: var(--text) !important; }
 body:not([data-tab="gacha"]) .acct-card :is(small, p, .small) { color: var(--muted) !important; }
+
+/* ===== v1.16.3 答えのボタンを 紺の背景でも くっきり ===== */
+body:not([data-tab="gacha"]) { --ans-bg: linear-gradient(180deg, #22305a, #1a2547); --ans-bg1: #22305a; --ans-line: #3a4c85; --ans-ink: #f4f7ff; --ans-dim: #aeb8d6;
+  --ans-ok-bg: linear-gradient(180deg, #1b5636, #14432a); --ans-ok-line: #51cf66; --ans-ok-ink: #eafff0;
+  --ans-ng-bg: linear-gradient(180deg, #5a1d2b, #461621); --ans-ng-line: #ff6b6b; --ans-ng-ink: #fff0f1;
+  --ans-sel-bg: linear-gradient(180deg, #3b2f86, #2e2569); --ans-sel-line: #9775fa; }
+/* 4択などの答えボタン：問題カードより明るい面＋青白い枠で はっきり分ける */
+body:not([data-tab="gacha"]) .opt { position: relative; background: var(--ans-bg) !important; color: var(--ans-ink) !important; border: 2px solid var(--ans-line) !important; border-bottom: 4px solid #0c1228 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 6px 16px rgba(0,0,0,.35) !important; letter-spacing: .01em; }
+body:not([data-tab="gacha"]) .opt:focus-visible { outline: 3px solid #74c0fc; outline-offset: 2px; }
+@media (hover: hover) { body:not([data-tab="gacha"]) .opt:not([disabled]):hover { border-color: #74c0fc !important; } }
+body:not([data-tab="gacha"]) .opt.right { background: var(--ans-ok-bg) !important; border-color: var(--ans-ok-line) !important; border-bottom-color: #2b8a3e !important; color: var(--ans-ok-ink) !important; padding-right: 44px;
+  box-shadow: 0 0 0 3px rgba(81,207,102,.25), 0 0 22px rgba(81,207,102,.28) !important; }
+body:not([data-tab="gacha"]) .opt.wrong { background: var(--ans-ng-bg) !important; border-color: var(--ans-ng-line) !important; border-bottom-color: #c92a2a !important; color: var(--ans-ng-ink) !important; padding-right: 44px;
+  box-shadow: 0 0 0 3px rgba(255,107,107,.22) !important; }
+body:not([data-tab="gacha"]) .opt.right::after, body:not([data-tab="gacha"]) .opt.wrong::after { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 900; line-height: 1; }
+body:not([data-tab="gacha"]) .opt.right::after { content: "✓"; background: #51cf66; color: #0b2e18; }
+body:not([data-tab="gacha"]) .opt.wrong::after { content: "✕"; background: #ff6b6b; color: #3a0a12; }
+body:not([data-tab="gacha"]) .opt[disabled]:not(.right):not(.wrong):not(.on) { color: var(--ans-dim) !important; border-color: #2a3866 !important; box-shadow: none !important; }
+/* ぜんぶえらぶ */
+body:not([data-tab="gacha"]) .mul-o.on { background: var(--ans-sel-bg) !important; border-color: var(--ans-sel-line) !important; color: #fff !important; box-shadow: 0 0 0 2.5px rgba(151,117,250,.45) !important; }
+body:not([data-tab="gacha"]) .mul-ck { border-color: #8f9fd6; }
+body:not([data-tab="gacha"]) .mul-o.on .mul-ck { background: #9775fa; border-color: #9775fa; }
+body:not([data-tab="gacha"]) .mul-o.miss { background: var(--ans-ok-bg) !important; border-color: var(--ans-ok-line) !important; color: var(--ans-ok-ink) !important; box-shadow: 0 0 0 2.5px rgba(81,207,102,.4) !important; }
+/* 線でつなぐ・カードあわせ・ならべかえ */
+body:not([data-tab="gacha"]) :is(.mt-item, .pc-card) { background: var(--ans-bg) !important; color: var(--ans-ink) !important; border-color: var(--pc, var(--ans-line)); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 6px 14px rgba(0,0,0,.35) !important; }
+body:not([data-tab="gacha"]) :is(.mt-item, .pc-card).sel { background: var(--ans-sel-bg) !important; border-color: var(--ans-sel-line) !important; box-shadow: 0 0 0 4px rgba(151,117,250,.35) !important; }
+body:not([data-tab="gacha"]) .ord-slot { background: rgba(255,255,255,.04); border-color: rgba(151,117,250,.5); color: var(--ans-ink); }
+body:not([data-tab="gacha"]) .ord-slot.on { background: var(--ans-bg); border-color: var(--ans-line); box-shadow: 0 6px 14px rgba(0,0,0,.35); }
+body:not([data-tab="gacha"]) .ord-chip { color: #2a1200; background: linear-gradient(135deg, #ffb35c, #ff922b); }
+body:not([data-tab="gacha"]) .ord-chip.ghost { background: rgba(255,255,255,.06); color: transparent; }
+body:not([data-tab="gacha"]) :is(.ord-slot, .mt-item, .pc-card).right { background: var(--ans-ok-bg) !important; border-color: var(--ans-ok-line) !important; color: var(--ans-ok-ink) !important; }
+body:not([data-tab="gacha"]) :is(.ord-slot, .mt-item, .pc-card).wrong { background: var(--ans-ng-bg) !important; border-color: var(--ans-ng-line) !important; color: var(--ans-ng-ink) !important; }
+/* なかま分け */
+body:not([data-tab="gacha"]) .srt-bin { background: rgba(255,255,255,.04); border-color: rgba(151,117,250,.5); }
+body:not([data-tab="gacha"]) .srt-bin.over { background: rgba(151,117,250,.18); border-color: #9775fa; }
+body:not([data-tab="gacha"]) .srt-bh { color: #c5b5ff; }
+/* ◯×：ボタンの色を深めて 白い字を読みやすく／「このこたえ」の枠も紺に */
+body:not([data-tab="gacha"]) .tf-b.maru { background: linear-gradient(160deg, #d63333, #a51d24); }
+body:not([data-tab="gacha"]) .tf-b.batsu { background: linear-gradient(160deg, #1971c2, #124f8c); }
+body:not([data-tab="gacha"]) .quiz-layer .tf-cand { background: rgba(151,117,250,.1); border-color: rgba(151,117,250,.55); color: var(--ans-ink); }
+body:not([data-tab="gacha"]) .quiz-layer .tf-cand::before { color: #c5b5ff; }
+/* 数字キー */
+body:not([data-tab="gacha"]) .key { background: var(--ans-bg); color: var(--ans-ink); border-bottom-color: #0c1228; box-shadow: inset 0 0 0 1.5px var(--ans-line); }
+body:not([data-tab="gacha"]) .key.ok { background: #1971c2; color: #fff; border-bottom-color: #0f3f73; box-shadow: none; }
+/* 英語の4択・カード */
+body:not([data-tab="gacha"]) .quiz-layer .e4-opt { background: var(--ans-bg); color: var(--ans-ink); border-color: var(--ans-line); border-bottom-color: #0c1228; }
+body:not([data-tab="gacha"]) .quiz-layer .e4-opt.right { background: var(--ans-ok-bg); border-color: var(--ans-ok-line); color: var(--ans-ok-ink); }
+body:not([data-tab="gacha"]) .quiz-layer .e4-opt.wrong { background: var(--ans-ng-bg); border-color: var(--ans-ng-line); color: var(--ans-ng-ink); }
+body:not([data-tab="gacha"]) .memo-fab { color: #2b1600; }
+/* 紙のテスト（漢字テスト・定期テスト・単元テスト）は 白い紙に こい字 */
+body:not([data-tab="gacha"]) :is(.kj50, .kj-cover, .kj-hero-card, .ex-paper, .ct-sheet, .ct-paper) { --text: #1b1d3a; --ink: #1b1d3a; --muted: #5c6378; --faint: #7b8199; --surface: #fff; --line: #e9ecef; --line2: #dee2e6; color: #1b1d3a; }
+body:not([data-tab="gacha"]) .kj50 .qz-n { color: #3b4a6b; }
+body:not([data-tab="gacha"]) .ex-paper .tf-cand { background: #fff; border-color: #b8bce0; color: #1b1d3a; }
+body:not([data-tab="gacha"]) .ex-paper .tf-cand::before { color: #7048e8; }
+body:not([data-tab="gacha"]) :is(.ct-no, .kj50-kind) { background: #1971c2; }
+body:not([data-tab="gacha"]) .kj-hero-card .kj-hk { color: #1864ab; }
