@@ -75,6 +75,27 @@ with sync_playwright() as p:
     ok("いろみずパズル：タップで正しく注ぐとクリア（%d手）" % d2['moves'], d2['done'] and d2['moves'] == len(sol), d2['moves'])
     pg.wait_for_timeout(1500)
     ok("いろみずパズル：クリアでレベルが上がる", pg.evaluate("localStorage.getItem('hm-casual-lv:colorsort:normal')") == "2")
+    # ---- やじるしぬけ ----
+    ok("やじるしぬけ：ゲーム一覧にある", pg.evaluate("HMGames.list.some(g => g.id === 'arrowout')"))
+    pg.evaluate("localStorage.removeItem('hm-casual-lv:arrowout:easy'); GF.closeLayer && GF.closeLayer(); GCGames.open.arrowout('easy')"); pg.wait_for_timeout(600)
+    box = pg.locator(".hg canvas").bounding_box(); d = pg.evaluate("__AR.dbg()"); sc = box['width'] / d['W']
+    def tapC(x, y):
+        pg.mouse.click(box['x'] + (d['ox'] + (x + 0.5) * d['cs']) * sc, box['y'] + (d['oy'] + (y + 0.5) * d['cs']) * sc); pg.wait_for_timeout(70)
+    fs = set(map(tuple, d['free']))
+    blocked = next(((x, y) for y in range(d['N']) for x in range(d['N']) if d['grid'][y][x] >= 0 and (x, y) not in fs), None)
+    if blocked:
+        h0 = d['hearts']; tapC(*blocked); d2 = pg.evaluate("__AR.dbg()")
+        ok("やじるしぬけ：前がふさがっているとぶつかってハートがへる", d2['hearts'] == h0 - 1 and d2['left'] == d['total'], d2['hearts'])
+    k = 0
+    while k < 200:
+        d = pg.evaluate("__AR.dbg()")
+        if d['done'] or not d['free']: break
+        tapC(*d['free'][0]); k += 1
+        if k == 6: pg.wait_for_timeout(60); pg.screenshot(path="/workspace/look-game-arrowout.png")
+    d = pg.evaluate("__AR.dbg()")
+    ok("やじるしぬけ：出せる順にタップするとぜんぶぬけてクリア（%d本）" % d['total'], d['done'] and d['left'] == 0 and d['hearts'] > 0, d['left'])
+    pg.wait_for_timeout(1500)
+    ok("やじるしぬけ：クリアでレベルが上がる", pg.evaluate("localStorage.getItem('hm-casual-lv:arrowout:easy')") == "2")
     ok("エラーなし", not errs, errs[:3])
     br.close()
 print("\n失敗:", fails if fails else "なし"); sys.exit(1 if fails else 0)

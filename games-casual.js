@@ -303,4 +303,72 @@
     g.solve = () => csSolve(tb);
     window.__CS = g;
   });
+  // =====================================================================
+  // 4) やじるしぬけ：矢印をタップして、ぶつからない順に外へ出す
+  // =====================================================================
+  const AR = { n0: [5, 6, 7, 8], nMax: 9, lvStep: 3, hearts: [5, 3, 2, 2], hints: [3, 2, 1, 1], slide: 900, fill: [0.7, 0.8, 0.9, 0.95] };
+  const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // 上・右・下・左
+  function arMake(n, fill) {
+    const grid = Array.from({ length: n }, () => new Array(n).fill(-1)), cells = [];
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) cells.push([x, y]);
+    for (let i = cells.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cells[i], cells[j]] = [cells[j], cells[i]]; }
+    const ray = (x, y, dd) => { let cx = x + DIRS[dd][0], cy = y + DIRS[dd][1]; while (cx >= 0 && cy >= 0 && cx < n && cy < n) { if (grid[cy][cx] >= 0) return false; cx += DIRS[dd][0]; cy += DIRS[dd][1]; } return true; };
+    // 後から置いた矢印から順に外へ出せる＝必ず解ける
+    for (const [x, y] of cells) { if (Math.random() > fill) continue; const ok = [0, 1, 2, 3].filter((dd) => ray(x, y, dd)); if (ok.length) grid[y][x] = ok[Math.floor(Math.random() * ok.length)]; }
+    return grid;
+  }
+  add({ id: "arrowout", e: "➡️", n: "やじるしぬけ", c: "#6741d9", genre: "puzzle", d: "矢印をタップすると、その向きにすべって外へ出ていく。前に別の矢印があるとぶつかってハートがへる！ 出せる順番を見ぬいて、ぜんぶ外に出したらクリア。" }, (diff) => {
+    const g = H.shell("arrowout", diff, "やじるしぬけ", '<div class="hg-status" id="ar-st"></div><canvas></canvas><div class="hg-btns"><button type="button" class="btn" id="ar-hint">💡 ヒント</button></div>');
+    const d = g.d, lv = getLv("arrowout", diff), N = Math.min(AR.nMax, AR.n0[d] + Math.floor((lv - 1) / AR.lvStep));
+    const grid = arMake(N, AR.fill[d]); let left = 0; grid.forEach((r) => r.forEach((v) => { if (v >= 0) left++; }));
+    const total = left, S = stage(g, 1.05), { W, c } = S, Hh = S.H, cs = Math.floor(Math.min(W - 24, Hh - 24) / N), ox = (W - cs * N) / 2, oy = (Hh - cs * N) / 2;
+    let hearts = AR.hearts[d], hints = AR.hints[d], done = false, t = 0, hintCell = null, hintT = 0, combo = 0, lastT = -9;
+    const flying = [], bumps = [];
+    const st = () => { g.$("#ar-st").innerHTML = "レベル " + lv + "　" + "❤️".repeat(hearts) + "🤍".repeat(Math.max(0, AR.hearts[d] - hearts)) + "　のこり " + left + "　🏆 Lv" + getBest("arrowout"); g.$("#ar-hint").textContent = "💡 ヒント（" + hints + "）"; };
+    st();
+    const blocker = (x, y, dd) => { let cx = x + DIRS[dd][0], cy = y + DIRS[dd][1]; while (cx >= 0 && cy >= 0 && cx < N && cy < N) { if (grid[cy][cx] >= 0) return [cx, cy]; cx += DIRS[dd][0]; cy += DIRS[dd][1]; } return null; };
+    const free = () => { const out = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (grid[y][x] >= 0 && !blocker(x, y, grid[y][x])) out.push([x, y]); return out; };
+    function tap(x, y) {
+      if (done || x < 0 || y < 0 || x >= N || y >= N || grid[y][x] < 0) return;
+      const dd = grid[y][x], b = blocker(x, y, dd);
+      if (b) { hearts--; combo = 0; bumps.push({ x, y, dd, dist: (Math.abs(b[0] - x) + Math.abs(b[1] - y) - 1), t: 0 }); S.shake(7); buzz(40); sfx("crash");
+        S.pop(ox + (b[0] + 0.5) * cs, oy + (b[1] + 0.5) * cs, "ゴツン！", "#c92a2a", 22);
+        if (hearts <= 0) { done = true; g.later(() => g.finish(false, false, "ハートがなくなった…", "のこり " + left + "本。前に矢印がないものから出そう。", { v: total - left, unit: "本" }), 800); }
+        st(); return; }
+      grid[y][x] = -1; left--; combo = t - lastT < 1.2 ? combo + 1 : 1; lastT = t; hintCell = null;
+      flying.push({ x: ox + (x + 0.5) * cs, y: oy + (y + 0.5) * cs, dd, v: AR.slide * 0.4 });
+      S.burst(ox + (x + 0.5) * cs, oy + (y + 0.5) * cs, ["#9775fa", "#ffd43b", "#fff"], 8, 120, 0.45); sfx(combo >= 3 ? "star" : "whoosh");
+      if (combo >= 3) S.pop(ox + (x + 0.5) * cs, oy + (y + 0.2) * cs, combo + "れんぞく！", "#e8590c", 18);
+      if (left === 0) { done = true; setLv("arrowout", diff, lv + 1); const nb = setBest("arrowout", lv); sfx("finish"); S.burst(W / 2, Hh / 2, ["#ffd43b", "#51cf66", "#4dabf7", "#ff6b6b", "#9775fa"], 60, 300, 1.1);
+        g.later(() => g.finish(true, false, "ぜんぶぬけた！", total + "本クリア・のこりハート " + hearts + (nb ? "（ベスト更新！）" : "") + "。つぎはレベル " + (lv + 1) + "。", { v: total, unit: "本" }), 1000); }
+      st();
+    }
+    g.on(S.cv, "pointerdown", (e) => { const r = S.cv.getBoundingClientRect(), px = (e.clientX - r.left) * (W / r.width), py = (e.clientY - r.top) * (Hh / r.height); tap(Math.floor((px - ox) / cs), Math.floor((py - oy) / cs)); });
+    g.on(g.$("#ar-hint"), "click", () => { if (done || hints <= 0) { sfx("hit"); return; } const f = free(); if (!f.length) return; hintCell = f[Math.floor(Math.random() * f.length)]; hintT = 3; hints--; sfx("star"); st(); });
+    function arrow(cx, cy, dd, s, col) {
+      c.save(); c.translate(cx, cy); c.rotate(dd * Math.PI / 2); c.fillStyle = col; c.beginPath();
+      c.moveTo(0, -s * 0.36); c.lineTo(s * 0.3, -s * 0.02); c.lineTo(s * 0.11, -s * 0.02); c.lineTo(s * 0.11, s * 0.34); c.lineTo(-s * 0.11, s * 0.34); c.lineTo(-s * 0.11, -s * 0.02); c.lineTo(-s * 0.3, -s * 0.02); c.closePath(); c.fill(); c.restore();
+    }
+    const TILE = ["#e5dbff", "#d0ebff", "#d3f9d8", "#fff3bf"], INK = ["#5f3dc4", "#1864ab", "#2b8a3e", "#e67700"];
+    g.loop((dt) => {
+      t += dt; hintT = Math.max(0, hintT - dt); if (!hintT) hintCell = null;
+      S.pre(dt); c.fillStyle = "#f8f9ff"; c.fillRect(0, 0, W, Hh);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { c.fillStyle = "#edf0f7"; rr(c, ox + x * cs + 2, oy + y * cs + 2, cs - 4, cs - 4, cs * 0.18); c.fill(); }
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const dd = grid[y][x]; if (dd < 0) continue;
+        let bx = ox + x * cs, by = oy + y * cs; const bm = bumps.find((b) => b.x === x && b.y === y);
+        if (bm) { const k = Math.sin(Math.min(1, bm.t / 0.3) * Math.PI) * (bm.dist + 0.35) * cs; bx += DIRS[dd][0] * k; by += DIRS[dd][1] * k; }
+        const hl = hintCell && hintCell[0] === x && hintCell[1] === y, pulse = hl ? 1 + Math.sin(t * 12) * 0.06 : 1;
+        c.save(); c.translate(bx + cs / 2, by + cs / 2); c.scale(pulse, pulse);
+        c.fillStyle = bm ? "#ffe3e3" : hl ? "#fff3bf" : TILE[dd]; rr(c, -cs / 2 + 3, -cs / 2 + 3, cs - 6, cs - 6, cs * 0.2); c.fill();
+        if (hl) { c.lineWidth = 3; c.strokeStyle = "#f59f00"; c.stroke(); }
+        c.restore(); arrow(bx + cs / 2, by + cs / 2, dd, cs * pulse, bm ? "#c92a2a" : INK[dd]); }
+      for (let i = bumps.length - 1; i >= 0; i--) { bumps[i].t += dt; if (bumps[i].t > 0.3) bumps.splice(i, 1); }
+      for (let i = flying.length - 1; i >= 0; i--) { const f = flying[i]; f.v += AR.slide * 3 * dt; f.x += DIRS[f.dd][0] * f.v * dt; f.y += DIRS[f.dd][1] * f.v * dt;
+        if (f.x < -cs || f.y < -cs || f.x > W + cs || f.y > Hh + cs) { flying.splice(i, 1); continue; }
+        c.globalAlpha = 0.9; c.fillStyle = TILE[f.dd]; rr(c, f.x - cs / 2 + 3, f.y - cs / 2 + 3, cs - 6, cs - 6, cs * 0.2); c.fill(); arrow(f.x, f.y, f.dd, cs, INK[f.dd]); c.globalAlpha = 1; }
+      S.post(dt);
+    });
+    g.dbg = () => ({ grid: grid.map((r) => r.slice()), N, left, total, hearts, done, lv, free: free(), ox, oy, cs, W, over: g.over });
+    window.__AR = g;
+  });
 })();
