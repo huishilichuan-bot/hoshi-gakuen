@@ -1727,3 +1727,50 @@ html.ob-open, html.ob-open body { overflow: hidden; }
 body[data-tab="study"] .subj { border-top: 4px solid var(--sc) !important; color: var(--nvt) !important; }
 body[data-tab="study"] .subj > b, body[data-tab="study"] .subj span:not(.se) { color: var(--nvt) !important; }
 .dash + .gk-hero { margin-top: 22px; }
+.dash-top { position: relative; }
+.dash-coin { position: absolute; top: -4px; right: -2px; padding: 4px 10px; border-radius: 99px; background: rgba(255,212,59,.12); border: 1px solid rgba(255,212,59,.3); color: #ffe066; font-size: 13px; font-weight: 800; }
+.dash-coin b { color: #fff3bf; }
+.me-coin { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 12px 14px; border-radius: 16px; background: linear-gradient(135deg, rgba(255,212,59,.14), rgba(240,140,0,.08)); border: 1px solid rgba(255,212,59,.28); }
+.me-coin .mc-ic { font-size: 26px; }
+.me-coin b { font-size: 22px; font-weight: 900; color: var(--text); margin-right: 4px; }
+.me-coin small { color: var(--muted); font-weight: 700; }
+.me-coin .mc-how { font-size: 11px; color: var(--muted); text-align: right; max-width: 46%; line-height: 1.4; }
+
+/* ===== v1.16.1 紺のテーマを クイズ・マイページ・ゲームにも ===== */
+body:not([data-tab="gacha"]) {
+  --bg: #070b17; --bg2: #0d1426; --surface: #141d35; --surface2: #1a2441; --line: rgba(255,255,255,.08); --line2: rgba(255,255,255,.15);
+  --text: #e9eefb; --muted: #8e9ab8; --faint: #6b7591; --accent: #4dabf7; --accent-ink: #fff; --accent-soft: rgba(77,171,247,.14);
+  --gold: #ffd43b; --gold-soft: rgba(255,212,59,.14); --good: #51cf66; --warn: #ffa94d; --danger: #ff6b6b; --ink: #e9eefb; --glass: rgba(20,29,53,.78);
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35); --shadow-lg: 0 18px 50px rgba(0,0,0,.55); --card-sh: 0 8px 24px rgba(0,0,0,.35);
+  --brand: #7c6cf2;
+  background: radial-gradient(120% 50% at 50% -10%, #1a2550 0%, transparent 60%), linear-gradient(180deg, var(--nv1), var(--nv0)) !important; background-attachment: fixed !important;
+  color: var(--text);
+}
+body:not([data-tab="gacha"]) .topbar { background: rgba(9,13,27,.82) !important; border-bottom: 1px solid var(--nvl) !important; }
+body:not([data-tab="gacha"]) .top-title, body:not([data-tab="gacha"]) .back-btn { color: var(--nvt) !important; }
+body:not([data-tab="gacha"]) .tabbar { background: rgba(9,13,27,.9) !important; border-top: 1px solid var(--nvl) !important; }
+body:not([data-tab="gacha"]) .tab { color: var(--nvm); }
+body:not([data-tab="gacha"]) .tab[aria-current="page"] { color: #fff; }
+body:not([data-tab="gacha"]) .tab[aria-current="page"]::before { background: linear-gradient(135deg, rgba(77,171,247,.25), rgba(151,117,250,.25)); }
+body:not([data-tab="gacha"]) .top-stars .ts { color: rgba(255,255,255,.22); }
+body:not([data-tab="gacha"]) .top-stars .ts.on { color: #ffd43b; }
+body:not([data-tab="gacha"]) :is(.sec, .sec2, .foot, .lead, .ios-h, .ios-f) { color: var(--nvm) !important; }
+/* クイズ */
+body:not([data-tab="gacha"]) .quiz-layer, body:not([data-tab="gacha"]) .qz-head { background: var(--nv0) !important; }
+body:not([data-tab="gacha"]) .quiz-layer { background: radial-gradient(120% 40% at 50% -5%, #18224a 0%, transparent 60%), var(--nv0) !important; color: var(--text); }
+body:not([data-tab="gacha"]) .opt.right { background: rgba(47,179,106,.18) !important; border-color: #51cf66 !important; color: #d3f9d8 !important; }
+body:not([data-tab="gacha"]) .opt.wrong { background: rgba(229,56,59,.16) !important; border-color: #ff6b6b !important; color: #ffe3e3 !important; }
+body:not([data-tab="gacha"]) .fb.ok { background: linear-gradient(180deg, rgba(47,179,106,.16), rgba(47,179,106,.06)); border-color: rgba(81,207,102,.45); }
+body:not([data-tab="gacha"]) .fb.ng { background: linear-gradient(180deg, rgba(229,56,59,.16), rgba(229,56,59,.06)); border-color: rgba(255,107,107,.45); }
+body:not([data-tab="gacha"]) .fb :is(p, .fb-a) { color: var(--text); }
+body:not([data-tab="gacha"]) .fb.ok .fb-h { color: #69db7c; } body:not([data-tab="gacha"]) .fb.ng .fb-h { color: #ff8787; }
+body:not([data-tab="gacha"]) .cp-ex { background: rgba(124,108,242,.12) !important; border: 1px solid rgba(124,108,242,.28); }
+body:not([data-tab="gacha"]) .cp-ex :is(.cp-q, .cp-why) { color: var(--text) !important; }
+body:not([data-tab="gacha"]) .cp-ex .cp-a { color: #8ce99a !important; }
+body:not([data-tab="gacha"]) .btn.ghost { color: var(--text); border-color: var(--line2); }
+body:not([data-tab="gacha"]) .gate { background: linear-gradient(135deg, rgba(255,212,59,.12), rgba(255,122,26,.08)) !important; border: 1px solid rgba(255,212,59,.28) !important; color: #ffe8a3 !important; }
+body:not([data-tab="gacha"]) .gate.open { background: linear-gradient(135deg, rgba(81,207,102,.16), rgba(32,201,151,.08)) !important; border-color: rgba(81,207,102,.4) !important; color: #b2f2bb !important; }
+body:not([data-tab="gacha"]) .tier-badge.review { background: rgba(77,171,247,.14); color: #a5d8ff; border-color: rgba(77,171,247,.4); }
+body:not([data-tab="gacha"]) .tier-badge.half { background: rgba(151,117,250,.14); color: #d0bfff; border-color: rgba(151,117,250,.4); }
+body:not([data-tab="gacha"]) .gr-lock { color: var(--muted); }
+body:not([data-tab="gacha"]) .gr-rule div { background: rgba(255,255,255,.05); } body:not([data-tab="gacha"]) .gr-rule span { color: var(--muted); }

@@ -103,7 +103,7 @@ try:
         seed()
         dismiss()
         ver = E("HM_APP.version")
-        ok("VERSION が 1.16.0", ver == "1.16.0", ver)
+        ok("VERSION が 1.16.1", ver == "1.16.1", ver)
         ok("ガチャ回数が残っている（再現用）", E("HM_APP.pullsLeft()") >= 1, E("HM_APP.pullsLeft()"))
         ok("ホームにテスト入口がある", pg.locator('[data-act="mode-kj"]').count() == 1 and pg.locator('[data-act="mode-color"]').count() == 1 and pg.locator('[data-act="mode-exam"]').count() == 1)
 
@@ -636,6 +636,57 @@ try:
           const L = { schema: 1, totalStars: 1, progress: { k: { passed: true, nc: 1 } }, grow: { xp: 5 } }, C = { schema: 1, totalStars: 1, progress: { k: { passed: true } }, grow: { xp: 9 } };
           const m = HMMerge.mergeStates(L, C); return { xp: g.xp, best: g.best, a: g.d.a, b: g.d.b.ok, nc: m.progress.k.nc || 0, mx: m.grow.xp }; }""")
         ok("マージ：XPは多い方・日ごとは多い方・自分の学年での合格が優先", mg == {"xp": 100, "best": 5, "a": {"ok": 4, "xp": 20, "goal": 1}, "b": 1, "nc": 0, "mx": 9}, mg)
+        # ---- v1.16.1 復習モードは⭐なし・キャラ オフのコイン表示とログインボーナス・紺のテーマ ----
+        E("""() => { const st = HM_APP.exportState(); st.settings.grade = 9; st.gradeAt = 0; HM_APP.importState(st); }""")
+        st0 = E("() => [HM_APP.state().totalStars, HM_APP.starsToday()]")
+        E("HM_APP.startStep('math', 5, 0, 1)")
+        pg.wait_for_timeout(300)
+        inf = E("""() => (document.querySelector('#quiz .cp-info') || {}).textContent || ''""")
+        ok("復習モードのカードは「〇問正解で合格」", "合格" in inf and "⭐" not in inf, inf)
+        tap('[data-q="card-go"]')
+        for _ in range(30):
+            if pg.locator('#quiz .sum').count(): break
+            E("HM_APP._ans(true)"); pg.wait_for_timeout(60)
+            if pg.locator('[data-q="next"]').count(): pg.locator('[data-q="next"]').first.click(); pg.wait_for_timeout(60)
+        pg.wait_for_timeout(300)
+        st1 = E("() => [HM_APP.state().totalStars, HM_APP.starsToday()]")
+        sm = E("""() => (document.querySelector('#quiz .sum-star') || {}).textContent || ''""")
+        ok("復習モードで合格しても⭐は増えない", st1 == st0, [st0, st1])
+        ok("復習モードの結果は「復習モードの練習として記録」", "復習モード" in sm, sm)
+        close_quiz()
+        E("""() => { const st = HM_APP.exportState(); st.settings.grade = 7; HM_APP.importState(st); }""")
+        E("HM_APP.startStep('math', 7, 0, 1)")
+        pg.wait_for_timeout(300)
+        tap('[data-q="card-go"]')
+        st2 = E("() => HM_APP.state().totalStars")
+        for _ in range(30):
+            if pg.locator('#quiz .sum').count(): break
+            E("HM_APP._ans(true)"); pg.wait_for_timeout(60)
+            if pg.locator('[data-q="next"]').count(): pg.locator('[data-q="next"]').first.click(); pg.wait_for_timeout(60)
+        pg.wait_for_timeout(300)
+        ok("自分の学年の合格は⭐+1", E("() => HM_APP.state().totalStars") == st2 + 1, [st2, E("() => HM_APP.state().totalStars")])
+        qbg = E("() => getComputedStyle(document.getElementById('quiz')).backgroundColor")
+        ok("クイズ画面は紺のテーマ", qbg in ("rgb(7, 11, 23)",) or "7, 11, 23" in E("() => getComputedStyle(document.getElementById('quiz')).backgroundImage + getComputedStyle(document.getElementById('quiz')).backgroundColor"), qbg)
+        close_quiz()
+        # キャラ オフ：ログインボーナスはトーストで・コインを表示
+        lg = E("""() => { HMGrow.setChar(false); const g = HMGK.G(); const t = HM_APP.today(); const d = new Date(t + 'T12:00:00'); d.setDate(d.getDate() - 1);
+          g.login = { last: HM_APP.dkey(d.getTime()), streak: 6, best: 6 }; const b = HMGK.bal(); const rw = HMGK.quietLogin(); const again = HMGK.quietLogin();
+          return { gain: HMGK.bal() - b, rw: rw, again: again, streak: g.login.streak, toast: document.getElementById('toast-root').textContent }; }""")
+        ok("キャラ オフ：今日はじめてのログイン +30 と 7日連続 +200 がトーストで出る（1日1回）", lg["gain"] == 230 and lg["again"] is None and lg["streak"] == 7 and "+30" in lg["toast"] and "+200" in lg["toast"], lg)
+        lg2 = E("""() => { const g = HMGK.G(); const t = HM_APP.today(); const d = new Date(t + 'T12:00:00'); d.setDate(d.getDate() - 3); g.login = { last: HM_APP.dkey(d.getTime()), streak: 6, best: 6 }; const b = HMGK.bal(); HMGK.quietLogin(); return [HMGK.bal() - b, g.login.streak]; }""")
+        ok("連続がとぎれたら +30 だけ・連続1日目", lg2 == [30, 1], lg2)
+        E("() => HM_APP.setTab('settings')"); pg.wait_for_timeout(200)
+        mc = E("""() => { const el = document.querySelector('#me-coin b'); return el ? el.textContent.replace(/,/g, '') : null; }""")
+        ok("キャラ オフ：マイページにコイン", mc is not None and int(mc) == E("HMGK.bal()"), mc)
+        sv = E("() => getComputedStyle(document.body).getPropertyValue('--surface').trim()")
+        ok("マイページは紺のテーマ", sv == "#141d35", sv)
+        E("() => HM_APP.setTab('home')"); pg.wait_for_timeout(200)
+        ok("キャラ オフ：ホームのレベル欄にコイン", E("!!document.querySelector('#dash-coin')"))
+        E("() => HM_APP.setTab('games')"); pg.wait_for_timeout(200)
+        ok("ゲーム画面も紺のテーマ", E("() => getComputedStyle(document.body).getPropertyValue('--surface').trim()") == "#141d35")
+        E("() => { HMGrow.setChar(true); HM_APP.setTab('settings'); }"); pg.wait_for_timeout(200)
+        ok("キャラ オン：マイページのコイン欄は出さない（相棒の画面にある）", E("!document.querySelector('#me-coin')"))
+        E("() => HM_APP.setTab('home')")
         ok("SCHEMA は 1 のまま", E("HM_APP.exportState().schema") == 1, E("HM_APP.exportState().schema"))
 
         js_err = [e for e in errors if "Failed to load" not in e and "net::" not in e]

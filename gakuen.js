@@ -398,9 +398,9 @@
   }
   function closeOverlay(instant) { const d = document.getElementById("gk-ov"); if (!d) return; if (instant) return d.remove(); d.classList.remove("show"); setTimeout(() => d.remove(), 320); }
 
-  function greet() {
-    const g = G(), c = partner(); if (!c) return;
-    const t = today(); if (g.login.last === t) return;
+  // 今日はじめてのログイン：+30、7日連続ごとに +200（キャラ オフのときはトーストで知らせる）
+  function loginReward() {
+    const g = G(), t = today(); if (g.login.last === t) return null;
     const y = new Date(dateOf(t)); y.setDate(y.getDate() - 1);
     g.login.streak = g.login.last === keyOf(y) ? (+g.login.streak || 0) + 1 : 1;
     g.login.best = Math.max(+g.login.best || 0, g.login.streak);
@@ -408,6 +408,17 @@
     earn(R.daily); const rewards = ["🪙 今日のログイン +" + R.daily];
     if (g.login.streak % 7 === 0) { earn(R.week7); rewards.push("🎁 " + g.login.streak + "日連続ボーナス +" + R.week7); }
     A().save();
+    return rewards;
+  }
+  function quietLogin() {
+    const rw = loginReward(); if (!rw) return null;
+    try { A().toast(rw.join("　")); A().sound("star"); } catch (e) {}
+    try { if (A().tab() === "settings" || A().tab() === "home") A().render(); } catch (e) {}
+    return rw;
+  }
+  function greet() {
+    const g = G(), c = partner(); if (!c) return;
+    const rewards = loginReward(); if (!rewards) return;
     const lv = lvOf(c.id);
     let ln = line(c, timeKey());
     if (g.login.streak >= 2) ln = line(c, "streak", { d: g.login.streak }) + " " + ln;
@@ -528,7 +539,12 @@
     return !seen && !user;
   }
   function afterRender(tab) {
-    if (checking || !charOn()) return;
+    if (checking) return;
+    if (!charOn()) {
+      if (G().login.last === today()) return;
+      const go2 = () => { checking = false; if (document.getElementById("consent") || document.getElementById("ob") || document.getElementById("splash") || document.querySelector("#quiz:not([hidden])") || document.querySelector(".game-layer:not([hidden])") || authBusy() || window.__HM_NO_GK || (window.HMGrow && HMGrow.obNeeded())) { if (!window.__HM_NO_GK) { checking = true; setTimeout(go2, 900); } return; } quietLogin(); };
+      checking = true; setTimeout(go2, 450); return;
+    }
     const busy = () => !!(document.getElementById("consent") || document.getElementById("gk-ov") || document.querySelector("#quiz:not([hidden])") || document.querySelector(".game-layer:not([hidden])") || document.querySelector(".auth-ov,#auth-ov") || document.getElementById("splash") || authBusy() || window.__HM_NO_GK);
     const go = () => {
       checking = false;
@@ -546,5 +562,5 @@
 
   window.HMGK = { CHARS, R, TITLES, LOOK, GIFTS, G, bal, partner, lvOf, bondOf, titleOf, skyLv, rivalTarget, rivalRec, weekKey,
     passedSections, lookLv, lookName, lookProg, homeHero, view, face, onAnswer, sumLine, afterRender, intro, greet, maxRank, setPartner: (id) => setPartner(id), closeOverlay,
-    giftGivenToday, canGive, giveGift };
+    giftGivenToday, canGive, giveGift, loginReward, quietLogin };
 })();

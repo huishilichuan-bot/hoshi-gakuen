@@ -123,7 +123,7 @@
     const tot = wk.reduce((a, x) => a + x.ok, 0);
     let h = '<section class="dash" id="dash">';
     h += '<div class="dash-top"><div class="dash-lv"><span class="lv-badge"><small>Lv</small><b class="num" id="dash-lv">' + L.lv + "</b></span>" +
-      '<div class="lv-r"><div class="lv-k">プレイヤーレベル</div><div class="xp-bar"><i style="width:' + pct + '%"></i></div><div class="xp-t num">' + (L.max ? "MAX" : L.cur + " / " + L.need + " XP") + "</div></div></div></div>";
+      '<div class="lv-r"><div class="lv-k">プレイヤーレベル</div><div class="xp-bar"><i style="width:' + pct + '%"></i></div><div class="xp-t num">' + (L.max ? "MAX" : L.cur + " / " + L.need + " XP") + "</div></div></div>" + (!charOn() && window.HMGK ? '<span class="dash-coin" id="dash-coin">🪙 <b class="num">' + HMGK.bal().toLocaleString("ja-JP") + "</b></span>" : "") + "</div>";
     h += '<div class="dash-row">' +
       '<div class="dash-tile st' + (s.done ? " on" : "") + '" data-g="streak"><span class="flame" aria-hidden="true">' + flameSvg(s.done) + '</span><b class="num">' + s.cur + '</b><small>日連続</small></div>' +
       '<div class="dash-tile gl"><div class="dg">' + ring(d.ok, GOAL) + '<b class="num">' + Math.min(d.ok, 999) + '</b></div><small>今日の目標 ' + GOAL + "問</small></div>" +

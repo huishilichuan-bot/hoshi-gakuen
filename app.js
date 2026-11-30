@@ -8,7 +8,7 @@
     const fs = Math.max(9, Math.min(11, 76 / w)), sx = Math.min(1, 76 / (w * fs));
     return ' style="font-size:' + fs.toFixed(1) + 'px' + (sx < 0.99 ? ';--sx:' + sx.toFixed(3) : '') + '"';
   }
-  const VERSION = "1.16.0";
+  const VERSION = "1.16.1";
   // 記録はプロフィールごとに分けて保存：ゲスト＝"hoshigakuen"、アカウント＝"hoshigakuen:u:<uid>"（ログアウトで消す）
   const GUEST_KEY = "hoshigakuen";
   let KEY = GUEST_KEY;
@@ -1976,6 +1976,8 @@
     // 1学年以上下の合格は「すがたLv」に入れない（自分の学年以上で合格したら入る）
     if (tierP === "full") { if (p.nc) delete p.nc; } else if (!p.passed) p.nc = 1;
     p.passed = true; state.progress[Q.key] = p;
+    // 2学年以上下（復習モード）は練習として記録だけ（⭐なし）
+    if (tierP === "review") { Q.starReview = true; save(); return; }
     const d = dayRec(today());
     if (d.steps[Q.key]) { Q.starDup = true; save(); return; }
     d.steps[Q.key] = true; d.stars += 1;
@@ -1986,7 +1988,7 @@
   function celebrateStar(inline) {
     sound("star");
     const fx = $("#fx-root"), d = document.createElement("div");
-    d.className = "star-pop"; d.innerHTML = "<span>⭐</span><b>" + (Q && Q.starDup ? "合格！（このステップの⭐は今日もうもらったよ）" : "⭐ ゲット！") + "</b>";
+    d.className = "star-pop"; d.innerHTML = Q && Q.starReview ? "<span>🔁</span><b>合格！ 復習モードで記録したよ</b>" : "<span>⭐</span><b>" + (Q && Q.starDup ? "合格！（このステップの⭐は今日もうもらったよ）" : "⭐ ゲット！") + "</b>";
     fx.appendChild(d); setTimeout(() => d.remove(), 1800);
     if (!(Q && Q.starDup)) { confetti(50); burstAt(innerWidth / 2, innerHeight * 0.45, 26); haptic([20, 30, 50]); }
     $("#top-stars").innerHTML = topStars();
@@ -2012,7 +2014,7 @@
     if (Q.mode === "main" && Q.prevBest != null) h += '<div class="small">前回までのベスト ' + Q.prevBest + " → 今回 " + Q.baseCorrect + (Q.baseCorrect > Q.prevBest ? ' <b class="up">+' + (Q.baseCorrect - Q.prevBest) + "</b>" : "") + "</div>";
     if (Q.mode === "retry") h += '<div class="small">最初 ' + Q.baseCorrect + "問 ＋ やり直し " + Q.retryCorrect + "問</div>";
     h += "</div></div>";
-    h += '<div class="sum-star ' + (Q.starGiven ? "got" : "") + '">' + (Q.starGiven ? (Q.starNew ? "⭐ を1こゲット！ 学園の空がまた明るくなったよ" : "合格！（このステップの⭐は今日もうもらったよ。ほかのステップで⭐を集めよう）") : "⭐ はまだ。まちがえた問題をやり直すと、合わせて6割で⭐！") + "</div>";
+    h += '<div class="sum-star ' + (Q.starGiven ? "got" : "") + '">' + (Q.starGiven ? (Q.starReview ? "🔁 合格！ 復習モードの練習として記録したよ" : Q.starNew ? "⭐ を1こゲット！ 学園の空がまた明るくなったよ" : "合格！（このステップの⭐は今日もうもらったよ。ほかのステップで⭐を集めよう）") : "⭐ はまだ。まちがえた問題をやり直すと、合わせて6割で⭐！") + "</div>";
     h += '<div class="sum-char">' + charHtml(p.id, 110, "bob r" + p.rarity + (p.rarity >= 4 ? " glow" : "")) + '<div class="bubble">' + esc(line) + "</div></div>";
     h += '<div class="today-mini">今日の⭐ ' + topStars() + (gamesOpen() ? ' <span class="ok">🎮 ゲーム解放中</span>' : " あと" + (STARS_TO_UNLOCK - starsToday()) + "こでゲーム") + "</div>";
     h += '<div class="sum-act">';
@@ -2050,7 +2052,7 @@
     if (pts) h += '<p class="cp-pt">' + esc(pts) + "</p>";
     if (c) { const cq = c.t === "tap" ? String(c.q).replace(/data-hit=/g, "data-x=") + (c.svg || "").replace(/data-hit=/g, "data-x=") : c.q; h += '<div class="cp-ex"><div class="cp-k">れい</div><div class="cp-q">' + (c.listen ? esc(c.say || "") : cq) + '</div><div class="cp-a">こたえ：<b>' + esc(exAnswer(c)) + '</b></div><div class="cp-why">' + esc(c.ex || "").replace(/\n/g, "<br>") + "</div></div>"; }
     h += '<div class="cp-char">' + charHtml(p.id, 84, "bob r" + p.rarity) + '<div class="bubble">' + esc(CARD_LINES[Math.floor(Math.random() * CARD_LINES.length)]) + "</div></div>";
-    h += '<div class="cp-info">' + Q.n + "問 ・ 約" + STEP_MIN + "分 ・ " + Q.need + "問正解で⭐</div>";
+    h += '<div class="cp-info">' + Q.n + "問 ・ 約" + STEP_MIN + "分 ・ " + Q.need + (window.HMGrow && HMGrow.tier(Q.g) === "review" ? "問正解で合格</div>" : "問正解で⭐</div>");
     h += '<button type="button" class="btn primary block big" data-q="card-go">はじめる ▶</button></div>';
     Q.card = true; const el = $("#quiz"); el.innerHTML = h; el.scrollTop = 0;
   }
@@ -2496,6 +2498,7 @@
     const gradeLabel = st.grade ? gradeName(st.grade) : "えらばない";
     let h = '<button type="button" class="ios-profile" data-act="set-profile">' + charHtml(p.id, 64, "r" + p.rarity) + '<span class="grow"><b class="me-n">' + esc(st.nick || "なまえ未設定") + '</b><span class="chip-t">🏅 ' + esc(titleName()) + '</span><small class="ios-sub">' + esc(gradeLabel) + " ・ プロフィールを編集</small></span><span class=\"ios-chev\">›</span></button>";
     h += '<div class="me-stats"><div><b class="num">' + state.totalStars + "</b><small>累計⭐</small></div><div><b class=\"num\">" + nd + "</b><small>合格ステップ</small></div><div><b class=\"num\">" + nb + "</b><small>ボス撃破</small></div><div><b class=\"num\">" + (state.bestCombo || 0) + "</b><small>最高コンボ</small></div></div>";
+    if (window.HMGrow && !HMGrow.charOn() && window.HMGK) h += '<div class="me-coin" id="me-coin"><span class="mc-ic">🪙</span><span class="grow"><b class="num">' + HMGK.bal().toLocaleString("ja-JP") + '</b><small>コイン</small></span><span class="mc-how">正解 +10 ・ 毎日のログイン +30 ・ 7日連続 +200</span></div>';
     if ((state.wrongBox || []).length) h += '<button type="button" class="box-card" data-act="box"><span class="bx-i">📦</span><span class="grow"><b>まちがえた問題ボックス</b><small>' + state.wrongBox.length + " 問 ・ これまでのクリア " + (state.boxCleared || 0) + ' 問</small></span><span class="go">▶</span></button>';
     h += '<div class="ios-h">アカウント</div><div id="acct-sec">' + (window.HMAuthUI ? HMAuthUI.sectionHtml() : "") + "</div>";
     const vol = st.vol == null ? 0.8 : st.vol, bv = st.bgmVol == null ? 0.5 : st.bgmVol;
