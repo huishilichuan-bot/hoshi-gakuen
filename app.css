@@ -1774,3 +1774,34 @@ body:not([data-tab="gacha"]) .tier-badge.review { background: rgba(77,171,247,.1
 body:not([data-tab="gacha"]) .tier-badge.half { background: rgba(151,117,250,.14); color: #d0bfff; border-color: rgba(151,117,250,.4); }
 body:not([data-tab="gacha"]) .gr-lock { color: var(--muted); }
 body:not([data-tab="gacha"]) .gr-rule div { background: rgba(255,255,255,.05); } body:not([data-tab="gacha"]) .gr-rule span { color: var(--muted); }
+
+/* ===== v1.16.2 はじめての設定（ようこそ・同意）・ログイン画面（キャラなし・紺）・キャラクター表示の設定 ===== */
+.ob-logo { display: grid; place-items: center; margin: 0 auto 10px; width: 112px; height: 112px; border-radius: 30px; background: radial-gradient(circle at 50% 35%, rgba(255,212,59,.22), rgba(255,255,255,.03) 70%); border: 1px solid rgba(255,255,255,.08); animation: obFloat 3.2s ease-in-out infinite; }
+@keyframes obFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.ob-feats { list-style: none; margin: 4px 0 20px; padding: 0; display: grid; gap: 8px; text-align: left; }
+.ob-feats li { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.07); }
+.ob-feats li > span { font-size: 24px; } .ob-feats b { display: block; font-size: 15px; color: #fff; } .ob-feats small { color: var(--nvm); font-size: 12.5px; }
+.ob-policy { text-align: left; max-height: 38vh; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); font-size: 13.5px; line-height: 1.65; color: var(--nvt); -webkit-user-select: text; user-select: text; }
+.ob-policy ul { margin: 0; padding-left: 18px; } .ob-policy li + li { margin-top: 8px; } .ob-policy b { color: #fff; }
+.ob-links { margin: 12px 0 0; } .ob-links a { color: #74c0fc; font-size: 14px; font-weight: 700; }
+.auth-layer.v-welcome, .auth-layer.v-done, .auth-layer.v-carry { background: radial-gradient(120% 60% at 50% 0%, #1d2a5c, transparent 60%), linear-gradient(180deg, #0d1426, #070b17) !important; }
+.auth-layer.v-email, .auth-layer.v-reset { background: linear-gradient(180deg, #0d1426, #070b17) !important; color: #e9eefb !important; }
+.auth-layer.v-email :is(.au-h2, .au-mini b, .au-field span), .auth-layer.v-reset :is(.au-h2, .au-mini b, .au-field span) { color: #e9eefb !important; }
+.auth-layer.v-email :is(.au-sub2, .au-switch, .au-legal, .au-rules), .auth-layer.v-reset :is(.au-sub2, .au-legal) { color: #8e9ab8 !important; }
+.auth-layer.v-email .au-in, .auth-layer.v-reset .au-in { background: #141d35 !important; color: #fff !important; border-color: rgba(255,255,255,.14) !important; }
+.auth-layer.v-email .au-seg, .auth-layer.v-email .au-back, .auth-layer.v-reset .au-back { background: rgba(255,255,255,.07) !important; color: #e9eefb !important; }
+.auth-layer.v-email .au-seg button { color: #8e9ab8; } .auth-layer.v-email .au-seg button.on { color: #fff; }
+.au-icon { display: grid; place-items: center; width: 108px; height: 108px; margin: 6px auto 4px; border-radius: 30px; background: radial-gradient(circle at 50% 35%, rgba(116,192,252,.22), rgba(255,255,255,.03) 70%); border: 1px solid rgba(255,255,255,.08); }
+.au-done .au-check { margin-top: 18vh; }
+.ch-set { margin: 0 0 6px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+.ch-set.on { border-color: rgba(151,117,250,.45); box-shadow: 0 0 0 1px rgba(151,117,250,.2), 0 8px 24px rgba(0,0,0,.3); }
+.ch-top { display: flex; align-items: center; gap: 12px; padding: 14px; }
+.ch-ic { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 11px; background: #7048e8; font-size: 22px; }
+.ch-top b { display: block; font-size: 16px; color: var(--text); } .ch-top small { color: var(--muted); font-size: 12.5px; }
+.ch-prev { padding: 0 14px 14px; } .ch-pk { font-size: 11.5px; font-weight: 800; color: var(--muted); letter-spacing: .05em; }
+.ch-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.ch-chips span { padding: 5px 10px; border-radius: 99px; font-size: 12.5px; font-weight: 700; background: rgba(255,255,255,.06); color: var(--muted); border: 1px solid var(--line); transition: all .25s; }
+.ch-set.on .ch-chips span { background: rgba(151,117,250,.16); color: #e5dbff; border-color: rgba(151,117,250,.4); }
+body:not([data-tab="gacha"]) .acct-card { background: var(--surface) !important; border: 1px solid var(--line); box-shadow: var(--shadow) !important; color: var(--text); }
+body:not([data-tab="gacha"]) .acct-card b { color: var(--text) !important; }
+body:not([data-tab="gacha"]) .acct-card :is(small, p, .small) { color: var(--muted) !important; }

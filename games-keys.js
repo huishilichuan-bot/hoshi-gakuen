@@ -277,6 +277,8 @@
   const clamp01 = (v, a, b) => Math.max(a, Math.min(b, v));
   let ad = null; // アダプターの状態
   let cross = null;
+  // タッチやマウスで遊びはじめたら照準は消す
+  document.addEventListener("pointerdown", (e) => { if (e.isTrusted && cross) showCross(false); }, true);
   function showCross(on) {
     if (on && !cross) { cross = document.createElement("div"); cross.className = "hk-cross"; document.body.appendChild(cross); }
     if (!on && cross) { cross.remove(); cross = null; }
@@ -290,8 +292,8 @@
     dirs.left = dirs.right = dirs.up = dirs.down = 0;
     const k = cur ? cur.cfg.kind : "";
     ad = { k, cx: 0.5, cy: k === "aim" ? (cur.cfg.aimY || 0.4) : 0.5, tx: 0.5, ty: 0.8, last: 0, face: { x: 0, y: -1 }, dragX: 0.5, dragY: 0.72 };
-    showCross(k === "aim" || k === "slash" || k === "golf");
-    placeCross();
+    // 赤い照準は、キーボードの矢印で動かしたときだけ（タッチ・マウスでは出さない）。ゴルフはゲームの矢印で十分なので出さない
+    showCross(false);
   }
   function releaseAll() { Object.keys(P).forEach((k) => up(+k)); dirs.left = dirs.right = dirs.up = dirs.down = 0; if (nav) nav.keys = {}; }
   const ID = { main: 77, sub: 78, stick: 79, aim: 80, drag: 81 };
@@ -299,6 +301,7 @@
     const k = ad && ad.k; if (!k) return false;
     if (r in dirs) {
       dirs[r] = isDown ? 1 : 0;
+      if (isDown && (k === "aim" || k === "slash")) { showCross(true); placeCross(); }
       if (k === "run") { if (isDown && !e.repeat) { if (r === "up") tap(ID.main, 0.5, 0.45); if (r === "down") { down(ID.main, 0.5, 0.35); move(ID.main, 0.5, 0.35 + 70 / cvPx().h); up(ID.main); } } return true; }
       return ["drag", "stick", "twin", "tx", "txy", "aim", "slash", "golf"].includes(k);
     }

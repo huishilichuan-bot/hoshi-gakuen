@@ -145,7 +145,13 @@
   function mergeStates(local, cloud) {
     const L = obj(local), C = obj(cloud);
     if (!Object.keys(C).length) return JSON.parse(JSON.stringify(L));
-    if (!Object.keys(L).length || isBlank(L)) return JSON.parse(JSON.stringify(C));
+    if (!Object.keys(L).length || isBlank(L)) {
+      // まっさらな端末でも、この端末でした同意（版つき）と年れいの確認は引きつぐ
+      const o = JSON.parse(JSON.stringify(C)), lc = obj(L.consent), cc = obj(C.consent);
+      if (lc.t && !(cc.v === lc.v && num(cc.t))) o.consent = Object.assign({}, lc);
+      const lo = obj(L.ob); if (lo.pre && !obj(o.ob).done) o.ob = Object.assign({}, obj(o.ob), { pre: lo.pre, u13: lo.u13, pc: lo.pc });
+      return o;
+    }
     const newer = num(C.updatedAt) > num(L.updatedAt) ? C : L;
     const out = Object.assign({}, L, C);
     out.created = Math.min(num(L.created) || Infinity, num(C.created) || Infinity); if (out.created === Infinity) out.created = Date.now();
@@ -183,6 +189,7 @@
     out.kjWrong = unionBy(L.kjWrong, C.kjWrong, (x) => x && (x.g + "|" + x.k + "|" + x.kind), 150);
     out.lastActive = max(L.lastActive, C.lastActive);
     out.grow = mergeGrow(L.grow, C.grow);
+    if (L.consent || C.consent) { const a = obj(L.consent), b = obj(C.consent); out.consent = Object.assign({}, String(a.v || "") > String(b.v || "") || (a.v === b.v && num(a.t) >= num(b.t)) ? a : b); }
     if (L.ob || C.ob) out.ob = obj(newer.ob).done ? newer.ob : (obj(L.ob).done ? L.ob : C.ob);
     if (L.gradeAt || C.gradeAt) out.gradeAt = max(L.gradeAt, C.gradeAt);
     if (L.gradeUp || C.gradeUp) out.gradeUp = String(L.gradeUp || "") >= String(C.gradeUp || "") ? L.gradeUp : C.gradeUp;

@@ -163,10 +163,17 @@
   function setChar(on) { S().settings.charOn = !!on; A().save(); applyChar(); }
 
   // ---------- はじめての設定 ----------
+  // 順番：①ようこそ → ②年れい（13さい未満は保護者の同意）→ ③プライバシーポリシー・利用規約の同意 → ④アカウント（auth.js）→ ⑤学年 → ⑥画面のスタイル → ホーム
+  // ①〜③＝ログインの前（pre）、⑤⑥＝ログインの後（post）。キャラクターの絵はどの画面にも出さない
+  // 同意は版つきで state.consent と端末（localStorage）に記録。版が変わると、もう一度出る
   function hasData(st) {
     const o = (x) => (x && typeof x === "object" ? x : {});
     return !!(Object.keys(o(st.progress)).length || +st.totalStars || o(st.gk).partner || +o(o(st.gk).coins).e || Object.keys(o(st.colorTests)).length || (Array.isArray(st.tests) && st.tests.length));
   }
+  const POLICY_V = () => (window.HM_CONSENT && HM_CONSENT.version) || "2026-11-21";
+  function consentNeeded() { const c = S().consent; return !(c && c.v === POLICY_V() && c.t); }
+  function ageNeeded() { const st = S(), ob = st.ob || {}; return !ob.done && !ob.pre && !hasData(st); }
+  function preNeeded() { if (window.__HM_NO_GK && !window.__HM_OB_FORCE) return false; try { return consentNeeded() || ageNeeded(); } catch (e) { return false; } }
   let OB = null;
   function obNeeded() { const st = S(); return !(st.ob && st.ob.done); }
   function busyOther() {
@@ -179,29 +186,47 @@
   function maybeStart() {
     if (window.__HM_NO_GK && !window.__HM_OB_FORCE) return;
     if (document.getElementById("ob")) return;
+    if (preNeeded()) {
+      if (document.getElementById("splash")) return setTimeout(maybeStart, 300);
+      return startOb("pre");
+    }
     if (obNeeded()) {
       if (busyOther()) return setTimeout(maybeStart, 700);
-      return startOb();
+      return startOb("post");
     }
     maybeApril();
   }
-  function startOb(forceNew) {
-    const st = S(), existing = forceNew ? false : hasData(st);
-    OB = { existing, step: "grade", g: myGrade() || 0, u13: null, pc: false, ch: existing ? true : false };
-    const el = document.createElement("div"); el.id = "ob"; el.className = "ob"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
-    document.body.appendChild(el); document.documentElement.classList.add("ob-open");
-    el.addEventListener("click", onObClick);
+  // phase：pre（ようこそ・年れい・同意）／post（学年・スタイル）。forceNew はテスト用（新しい人としてあつかう）
+  function startOb(phase, forceNew) {
+    const st = S();
+    phase = phase || (preNeeded() ? "pre" : "post");
+    const ob = st.ob || {};
+    const newbie = forceNew || !!ob.pre || (!ob.done && !hasData(st));
+    let ss;
+    if (phase === "pre") ss = ((forceNew || ageNeeded()) ? ["welcome", "age"] : []).concat(forceNew || consentNeeded() ? ["policy"] : []);
+    else ss = ["grade", "char"];
+    if (!ss.length) return;
+    OB = { phase, base: ss, newbie, step: ss[0], g: myGrade() || 0, u13: null, pc: false, agree: false, ch: !newbie };
+    if (window.HM_CONSENT && phase === "pre") HM_CONSENT.ok = false;
+    let el = document.getElementById("ob");
+    if (!el) { el = document.createElement("div"); el.id = "ob"; el.className = "ob"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el); el.addEventListener("click", onObClick); }
+    document.documentElement.classList.add("ob-open");
     drawOb();
   }
-  function steps() { return OB.existing ? ["grade", "char"] : ["grade", "age"].concat(OB.u13 ? ["parent"] : []).concat(["char"]); }
+  function steps() {
+    const b = OB.base, out = [];
+    for (const s of b) { out.push(s); if (s === "age" && OB.u13) out.push("parent"); }
+    return out;
+  }
+  const LOGO = '<svg viewBox="0 0 64 64" width="76" height="76" aria-hidden="true"><defs><linearGradient id="ob-lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#ff922b"/></linearGradient></defs><path d="M32 4l8.2 17.6 19.3 2.3-14.2 13.2 3.8 19.1L32 46.6 14.9 56.2l3.8-19.1L4.5 23.9l19.3-2.3z" fill="url(#ob-lg)" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>';
   function drawOb() {
     const el = document.getElementById("ob"); if (!el) return;
     const ss = steps(), i = ss.indexOf(OB.step);
-    let h = '<div class="ob-card" key="' + OB.step + '"><div class="ob-dots">' + ss.map((_, j) => '<i class="' + (j <= i ? "on" : "") + '"></i>').join("") + "</div>";
-    if (OB.step === "grade") {
-      h += '<div class="ob-ic">🎒</div><h2>' + (OB.existing ? "学年を教えてね" : "何年生？") + '</h2><p class="ob-lead">学年に合わせて、ごほうびと「次の単元」が決まるよ。</p>' +
-        '<div class="ob-grades"><div class="ob-gh">小学校</div>' + [1, 2, 3, 4, 5, 6].map(gb).join("") + '<div class="ob-gh">中学校</div>' + [7, 8, 9].map(gb).join("") + "</div>" +
-        '<button type="button" class="ob-btn" data-ob="next"' + (OB.g ? "" : " disabled") + ">つぎへ</button>";
+    let h = '<div class="ob-card" data-step="' + OB.step + '">' + (ss.length > 1 ? '<div class="ob-dots">' + ss.map((_, j) => '<i class="' + (j <= i ? "on" : "") + '"></i>').join("") + "</div>" : "");
+    if (OB.step === "welcome") {
+      h += '<div class="ob-logo">' + LOGO + '</div><h2>ほしの学園へようこそ</h2><p class="ob-lead">小1〜中3の5教科を、1ステップ約7分で。</p>' +
+        '<ul class="ob-feats"><li><span>📈</span><div><b>レベルと連続記録</b><small>正解するたびに XP がたまる</small></div></li><li><span>🎯</span><div><b>毎日の目標 ' + GOAL + '問</b><small>グラフで毎日の成長が見える</small></div></li><li><span>🔒</span><div><b>広告・課金なし</b><small>安心して使える無料の学習アプリ</small></div></li></ul>' +
+        '<button type="button" class="ob-btn" data-ob="next">はじめる</button>';
     } else if (OB.step === "age") {
       h += '<div class="ob-ic">🎂</div><h2>年れいを教えてね</h2><p class="ob-lead">13さい未満の人は、おうちの人の同意が必要です。</p><div class="ob-age">' +
         [6, 7, 8, 9, 10, 11, 12].map((a) => '<button type="button" data-ob="age" data-a="' + a + '" class="' + (OB.age === a ? "on" : "") + '">' + a + "さい</button>").join("") +
@@ -210,9 +235,24 @@
     } else if (OB.step === "parent") {
       h += '<div class="ob-ic">👪</div><h2>保護者の方へ</h2><p class="ob-lead">お子さまが「ほしの学園」を使うことに同意してください。</p>' +
         '<ul class="ob-list"><li>勉強の記録は端末に保存し、ログインしたときだけクラウド（Firebase）に保存します</li><li>広告・課金・アクセス解析はありません</li><li>記録とアカウントは、マイページからいつでも消せます</li></ul>' +
-        '<p class="ob-links"><a href="./privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a> ・ <a href="./terms.html" target="_blank" rel="noopener">利用規約</a></p>' +
         '<label class="ob-check"><input type="checkbox" id="ob-pc"' + (OB.pc ? " checked" : "") + '><span>私は保護者で、内容を確認し、子どもの利用に同意します</span></label>' +
         '<button type="button" class="ob-btn" data-ob="next"' + (OB.pc ? "" : " disabled") + ">同意してつぎへ</button>";
+    } else if (OB.step === "policy") {
+      h += '<div class="ob-ic">🔒</div><h2>' + (OB.base.length === 1 ? "プライバシーポリシーを確認してね" : "プライバシーポリシーと利用規約") + '</h2><p class="ob-lead">' + (OB.u13 ? "おうちの人といっしょに読んでね。" : "データのあつかいを読んでから進んでね。") + "</p>" +
+        '<div class="ob-policy" tabindex="0"><ul>' +
+        "<li><b>ログインしないとき</b>：勉強の記録は、この端末の中（ブラウザ）だけに保存します。外には送りません。</li>" +
+        "<li><b>ログインしたとき</b>：メールアドレスと勉強の記録（勉強した時間や正解の数など）を Google の Firebase（主にアメリカのサーバー）に保存し、ほかの端末と同期します。アプリを良くするために、運営者も記録を見ることができます。</li>" +
+        "<li><b>声に出して言う問題</b>：🎤ボタンをタップしたときだけ、ブラウザの音声認識でマイクを使います。声は録音も保存もしません。</li>" +
+        "<li><b>漢字の手書き</b>：書いた線はこの端末の中で判定するだけで、保存も送信もしません。</li>" +
+        "<li><b>広告・課金・アクセス解析はありません。</b>情報を売ったり、ほかの会社にわたしたりしません。</li>" +
+        "<li>記録やアカウントは、マイページからいつでも消せます。</li></ul></div>" +
+        '<p class="ob-links"><a href="./privacy.html" target="_blank" rel="noopener">プライバシーポリシー（全文）</a> ・ <a href="./terms.html" target="_blank" rel="noopener">利用規約（全文）</a></p>' +
+        '<label class="ob-check"><input type="checkbox" id="ob-agree"' + (OB.agree ? " checked" : "") + '><span>プライバシーポリシーと利用規約を読んで、同意します</span></label>' +
+        '<button type="button" class="ob-btn" data-ob="agree"' + (OB.agree ? "" : " disabled") + ">同意して" + (OB.base.length === 1 && !obNeeded() ? "続ける" : "つぎへ") + "</button>";
+    } else if (OB.step === "grade") {
+      h += '<div class="ob-ic">🎒</div><h2>' + (OB.newbie ? "何年生？" : "学年を教えてね") + '</h2><p class="ob-lead">学年に合わせて、ごほうびと「次の単元」が決まるよ。</p>' +
+        '<div class="ob-grades"><div class="ob-gh">小学校</div>' + [1, 2, 3, 4, 5, 6].map(gb).join("") + '<div class="ob-gh">中学校</div>' + [7, 8, 9].map(gb).join("") + "</div>" +
+        '<button type="button" class="ob-btn" data-ob="next"' + (OB.g ? "" : " disabled") + ">つぎへ</button>";
     } else {
       h += '<div class="ob-ic">✨</div><h2>画面のスタイル</h2><p class="ob-lead">あとからマイページでいつでも変えられるよ。</p><div class="ob-styles">' +
         '<button type="button" data-ob="ch" data-v="0" class="ob-st' + (!OB.ch ? " on" : "") + '"><span class="ob-prev simple"><i class="p1"></i><i class="p2"></i><i class="p3"></i></span><b>シンプル</b><small>レベル・連続記録・グラフで進める</small></button>' +
@@ -221,33 +261,50 @@
     }
     if (i > 0) h += '<button type="button" class="ob-back" data-ob="back">‹ もどる</button>';
     h += "</div>";
-    el.innerHTML = h;
+    el.innerHTML = h; el.scrollTop = 0;
     const pc = el.querySelector("#ob-pc"); if (pc) pc.addEventListener("change", () => { OB.pc = pc.checked; el.querySelector('[data-ob="next"]').disabled = !pc.checked; });
+    const ag = el.querySelector("#ob-agree"); if (ag) ag.addEventListener("change", () => { OB.agree = ag.checked; el.querySelector('[data-ob="agree"]').disabled = !ag.checked; });
   }
   const gb = (g) => '<button type="button" data-ob="g" data-g="' + g + '" class="' + (OB.g === g ? "on" : "") + '">' + gradeName(g) + "</button>";
   function onObClick(e) {
-    const b = e.target.closest("[data-ob]"); if (!b || b.disabled) return;
+    const b = e.target.closest("[data-ob]"); if (!b || b.disabled || !OB) return;
     const a = b.dataset.ob, ss = steps(), i = ss.indexOf(OB.step);
     try { A().sound("soft"); } catch (er) {}
     if (a === "g") { OB.g = +b.dataset.g; drawOb(); return; }
-    if (a === "age") { OB.age = +b.dataset.a; OB.u13 = OB.age < 13; drawOb(); return; }
+    if (a === "age") { OB.age = +b.dataset.a; OB.u13 = OB.age < 13; if (!OB.u13) OB.pc = false; drawOb(); return; }
     if (a === "ch") { OB.ch = b.dataset.v === "1"; drawOb(); return; }
     if (a === "back") { OB.step = ss[Math.max(0, i - 1)]; drawOb(); return; }
-    if (a === "next") { const n = steps(); OB.step = n[Math.min(n.length - 1, n.indexOf(OB.step) + 1)]; drawOb(); return; }
-    if (a === "done") finishOb();
+    if (a === "next") { const n = steps(); const j = n.indexOf(OB.step); if (j >= n.length - 1) return finishPhase(); OB.step = n[j + 1]; drawOb(); return; }
+    if (a === "agree") { if (!OB.agree) return; recordConsent(); const n = steps(); const j = n.indexOf(OB.step); if (j >= n.length - 1) return finishPhase(); OB.step = n[j + 1]; drawOb(); return; }
+    if (a === "done") finishPhase();
   }
-  function finishOb() {
-    const st = S();
+  function recordConsent() {
+    const st = S(), t = nowT();
+    st.consent = { v: POLICY_V(), t };
+    if (OB && OB.u13) st.consent.parent = 1;
+    try { if (window.HM_CONSENT && HM_CONSENT.record) HM_CONSENT.record(t); } catch (e) {}
+    A().save();
+  }
+  function closeOb() {
+    const el = document.getElementById("ob"); if (el) { el.id = "ob-out"; el.classList.add("out"); setTimeout(() => el.remove(), 320); }
+    document.documentElement.classList.remove("ob-open");
+  }
+  function finishPhase() {
+    const st = S(), ph = OB.phase;
+    if (ph === "pre") {
+      if (OB.base.includes("age")) { st.ob = Object.assign({}, st.ob || {}, { pre: nowT(), u13: OB.u13 ? 1 : 0 }); if (OB.u13) st.ob.pc = nowT(); }
+      A().save(); OB = null; closeOb();
+      // つぎは④アカウント（auth.js が出す）→ ⑤⑥はそのあと
+      setTimeout(maybeStart, 400);
+      return;
+    }
     if (OB.g && OB.g !== myGrade()) { st.settings.grade = OB.g; st.gradeAt = nowT(); }
     st.settings.charOn = !!OB.ch;
-    st.ob = { v: 1, done: nowT(), ex: OB.existing ? 1 : 0 };
-    if (!OB.existing) { st.ob.u13 = OB.u13 ? 1 : 0; if (OB.u13) st.ob.pc = nowT(); }
+    st.ob = Object.assign({}, st.ob || {}, { v: 2, done: nowT(), ex: OB.newbie ? 0 : 1 });
     // 4月にはじめた人には、その年の「学年が上がった？」は出さない
     if (today().slice(5, 7) === "04") st.gradeUp = today().slice(0, 4);
     A().save(); applyChar();
-    const el = document.getElementById("ob"); if (el) { el.classList.add("out"); setTimeout(() => el.remove(), 320); }
-    document.documentElement.classList.remove("ob-open");
-    OB = null; A().render();
+    OB = null; closeOb(); A().render();
   }
 
   // ---------- 4月の「学年が上がった？」 ----------
@@ -274,5 +331,5 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else setTimeout(init, 0);
 
   window.HMGrow = { XP, GOAL, LOCK_DAYS, tier, coinMul, xpOf, onAnswer, onBatch, level, need, streak, week, dashHtml, badgeHtml, charOn, setChar, applyChar, setGrade, lockedUntil, gradeInfoHtml, myGrade,
-    startOb, maybeStart, obNeeded, aprilDue, maybeApril, W };
+    startOb, maybeStart, obNeeded, preNeeded, consentNeeded, aprilDue, maybeApril, W };
 })();

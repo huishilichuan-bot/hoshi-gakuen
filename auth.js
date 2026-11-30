@@ -233,7 +233,9 @@ const EYE = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
 const EYE_OFF = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 3l18 18M10.6 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 let view = null, mode = "login", busy = false, lastEmail = "";
 function layer() { let L = $("#auth-layer"); if (!L) { L = document.createElement("div"); L.id = "auth-layer"; L.className = "auth-layer"; L.setAttribute("role", "dialog"); L.setAttribute("aria-label", "ログイン"); document.body.appendChild(L); } return L; }
-function partner(size) { try { const st = APP().state(); return APP().charHtml(st.partner, size, "au-char"); } catch (e) { return ""; } }
+// ログインまわりの画面にはキャラクターを出さない（設定に関係なく）。シンプルなアイコンだけ
+const CLOUD = '<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><defs><linearGradient id="au-cl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#74c0fc"/><stop offset="1" stop-color="#9775fa"/></linearGradient></defs><path d="M20 46h26a11 11 0 0 0 1.5-21.9A15 15 0 0 0 18.6 28 9 9 0 0 0 20 46z" fill="url(#au-cl)"/><path d="M32 40V28m0 0l-5 5m5-5l5 5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function partner() { return '<span class="au-icon">' + CLOUD + "</span>"; }
 function show(v, opt = {}) {
   view = v; const L = layer(); L.hidden = false; document.body.classList.add("auth-open");
   let h = "";
@@ -266,7 +268,7 @@ function show(v, opt = {}) {
       '<div class="au-carry-box"><div><b>⭐ ' + (g.totalStars || 0) + '</b><small>集めた⭐</small></div><div><b>🐾 ' + n + '</b><small>なかま</small></div><div><b>📘 ' + Object.keys(g.progress || {}).length + '</b><small>やったステップ</small></div></div>' +
       '<div class="au-btns"><button type="button" class="au-btn primary" data-au="carry-yes">引きついで始める</button><button type="button" class="au-btn mail" data-au="carry-no">引きつがずに新しく始める</button></div><p class="au-legal">引きつがないときは、ゲストの記録はこの端末にのこるよ（ログアウトするとゲストにもどれます）。</p></div>';
   } else if (v === "done") {
-    h = '<div class="au-done"><div class="au-hero">' + partner(140) + '</div><div class="au-check">✓</div><h2 class="au-h">ログインしました！</h2><p class="au-sub">' + esc(S.user ? S.user.email : "") + '<br>記録はアカウントに保存されるよ。<br>ほかの端末でログインしても、同じ記録で遊べるよ。</p><button type="button" class="au-btn primary" data-au="close">はじめる</button></div>';
+    h = '<div class="au-done"><div class="au-check">✓</div><h2 class="au-h">ログインしました！</h2><p class="au-sub">' + esc(S.user ? S.user.email : "") + '<br>記録はアカウントに保存されるよ。<br>ほかの端末でログインしても、同じ記録で遊べるよ。</p><button type="button" class="au-btn primary" data-au="close">はじめる</button></div>';
   }
   L.innerHTML = h; L.className = "auth-layer v-" + v;
   const f = $("#au-form", L); if (f) f.addEventListener("submit", (e) => { e.preventDefault(); submitEmail(); });
@@ -318,7 +320,7 @@ function statusLine() {
 }
 function sectionHtml() {
   if (!ENABLED) return "";
-  let h = '<div class="sec">アカウント</div>';
+  let h = "";
   if (S.user) {
     const ini = (S.user.email || "?").slice(0, 1).toUpperCase();
     h += '<div class="acct-card"><div class="acct-row"><span class="acct-av">' + esc(ini) + '</span><div class="grow"><b class="acct-mail">' + esc(S.user.email) + '</b><small>' + (S.user.provider === "google.com" ? "Google でログイン中" : "メールアドレスでログイン中") + '</small></div></div><div class="acct-sync" id="acct-sync">' + statusLine() + '<small class="acct-note">ほかの端末とも自動で同期するよ</small></div><div class="acct-btns"><button type="button" class="btn" data-acct="logout">ログアウト</button>' + (ADMINS.includes(String(S.user.email || "").toLowerCase()) ? '<a class="btn primary" href="./admin.html" data-acct="admin" style="text-align:center;text-decoration:none">📊 管理画面（利用のようす）</a>' : "") + '</div><button type="button" class="link-btn acct-del" data-acct="delete">アカウントを削除する</button></div>';
@@ -423,6 +425,6 @@ async function main() {
   });
   try { if (S.fb.redirectResult) { const r = await S.fb.redirectResult(); if (r && r.user) { localStorage.setItem(SEEN_KEY, "1"); afterLogin(); } } } catch (e) { setTimeout(() => { show("welcome"); err(jaError(e)); }, 900); }
   const u = await firstSeen;
-  if (!u && (!localStorage.getItem(SEEN_KEY) || localStorage.getItem("hoshigakuen-show-welcome"))) { localStorage.removeItem("hoshigakuen-show-welcome"); const wait = () => { if (document.getElementById("splash")) setTimeout(wait, 120); else if (!view) show("welcome"); }; wait(); }
+  if (!u && (!localStorage.getItem(SEEN_KEY) || localStorage.getItem("hoshigakuen-show-welcome"))) { localStorage.removeItem("hoshigakuen-show-welcome"); const wait = () => { if (document.getElementById("splash") || document.getElementById("ob") || (window.HMGrow && HMGrow.preNeeded())) setTimeout(wait, 150); else if (!view) show("welcome"); }; wait(); }
 }
 main();

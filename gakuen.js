@@ -545,7 +545,7 @@
       const go2 = () => { checking = false; if (document.getElementById("consent") || document.getElementById("ob") || document.getElementById("splash") || document.querySelector("#quiz:not([hidden])") || document.querySelector(".game-layer:not([hidden])") || authBusy() || window.__HM_NO_GK || (window.HMGrow && HMGrow.obNeeded())) { if (!window.__HM_NO_GK) { checking = true; setTimeout(go2, 900); } return; } quietLogin(); };
       checking = true; setTimeout(go2, 450); return;
     }
-    const busy = () => !!(document.getElementById("consent") || document.getElementById("gk-ov") || document.querySelector("#quiz:not([hidden])") || document.querySelector(".game-layer:not([hidden])") || document.querySelector(".auth-ov,#auth-ov") || document.getElementById("splash") || authBusy() || window.__HM_NO_GK);
+    const busy = () => !!(document.getElementById("consent") || document.getElementById("ob") || document.getElementById("gk-ov") || document.querySelector("#quiz:not([hidden])") || document.querySelector(".game-layer:not([hidden])") || document.querySelector(".auth-ov,#auth-ov") || document.getElementById("splash") || authBusy() || window.__HM_NO_GK);
     const go = () => {
       checking = false;
       if (busy()) { checking = true; return setTimeout(go, 700); }

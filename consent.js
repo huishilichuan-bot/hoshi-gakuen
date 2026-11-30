@@ -6,7 +6,10 @@
   var POLICY_V = "2026-11-21", KEY = "hoshigakuen:consent";
   var cur = null; try { cur = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
   window.HM_CONSENT = { version: POLICY_V, ok: !!(cur && cur.v === POLICY_V), get: function () { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } } };
-  if (window.HM_CONSENT.ok) return;
+  // v1.16.2：同意の画面は「はじめての設定」（growth.js）で出す。ここでは版と記録の読み書きだけ
+  window.HM_CONSENT.key = KEY;
+  window.HM_CONSENT.record = function (t) { try { localStorage.setItem(KEY, JSON.stringify({ v: POLICY_V, t: t || Date.now() })); } catch (e) {} window.HM_CONSENT.ok = true; try { window.dispatchEvent(new Event("hm-consent")); } catch (e) {} };
+  return;
   var again = !!cur;
   var el = document.createElement("div");
   el.id = "consent"; el.className = "consent"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "プライバシーポリシーへの同意");

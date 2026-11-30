@@ -8,7 +8,7 @@
     const fs = Math.max(9, Math.min(11, 76 / w)), sx = Math.min(1, 76 / (w * fs));
     return ' style="font-size:' + fs.toFixed(1) + 'px' + (sx < 0.99 ? ';--sx:' + sx.toFixed(3) : '') + '"';
   }
-  const VERSION = "1.16.1";
+  const VERSION = "1.16.2";
   // 記録はプロフィールごとに分けて保存：ゲスト＝"hoshigakuen"、アカウント＝"hoshigakuen:u:<uid>"（ログアウトで消す）
   const GUEST_KEY = "hoshigakuen";
   let KEY = GUEST_KEY;
@@ -314,7 +314,7 @@
     if (window.HMGK) HMGK.afterRender(tab);
   }
   function charLevelFor(id) { const e = state.chars[id]; const s = e ? e.star || 0 : 0; return [5, 15, 15, 30, 30, 50][s]; }
-  function charHtml(id, size, cls = "") { if (window.HMGK && HMGK.partner()) return HMGK.face(size, cls); return '<div class="char ' + cls + '" style="width:' + size + "px;height:" + size + 'px">' + GCArt.charSvg(id, charLevelFor(id), { size }) + "</div>"; }
+  function charHtml(id, size, cls = "") { if (window.HMGrow && !HMGrow.charOn() && tab !== "gacha") return ""; if (window.HMGK && HMGK.partner()) return HMGK.face(size, cls); return '<div class="char ' + cls + '" style="width:' + size + "px;height:" + size + 'px">' + GCArt.charSvg(id, charLevelFor(id), { size }) + "</div>"; }
   function rarityTag(r) { const R = GCArt.RARITIES[r]; return '<span class="rtag r' + r + '" style="--rc:' + R.c + '">' + R.n + "</span>"; }
   function starMarks(n) { return n ? '<span class="cstars">' + "★".repeat(n) + "</span>" : ""; }
   const titleName = () => (TITLES.find((t) => t.id === state.look.title && t.ok(titleCtx())) || TITLES[0]).n;
@@ -2500,6 +2500,11 @@
     h += '<div class="me-stats"><div><b class="num">' + state.totalStars + "</b><small>累計⭐</small></div><div><b class=\"num\">" + nd + "</b><small>合格ステップ</small></div><div><b class=\"num\">" + nb + "</b><small>ボス撃破</small></div><div><b class=\"num\">" + (state.bestCombo || 0) + "</b><small>最高コンボ</small></div></div>";
     if (window.HMGrow && !HMGrow.charOn() && window.HMGK) h += '<div class="me-coin" id="me-coin"><span class="mc-ic">🪙</span><span class="grow"><b class="num">' + HMGK.bal().toLocaleString("ja-JP") + '</b><small>コイン</small></span><span class="mc-how">正解 +10 ・ 毎日のログイン +30 ・ 7日連続 +200</span></div>';
     if ((state.wrongBox || []).length) h += '<button type="button" class="box-card" data-act="box"><span class="bx-i">📦</span><span class="grow"><b>まちがえた問題ボックス</b><small>' + state.wrongBox.length + " 問 ・ これまでのクリア " + (state.boxCleared || 0) + ' 問</small></span><span class="go">▶</span></button>';
+    if (window.HMGrow) {
+      const on = HMGrow.charOn();
+      h += '<div class="ios-h">キャラクター表示</div><div class="ch-set' + (on ? " on" : "") + '" id="ch-set"><label class="ch-top"><span class="ch-ic">🧑‍🎓</span><span class="grow"><b>キャラクター表示</b><small>' + (on ? "オン：相棒といっしょに学ぶ" : "オフ：シンプル表示（レベル・連続記録・グラフ）") + '</small></span><input type="checkbox" class="ios-sw" data-set="charOn" aria-label="キャラクター表示" ' + (on ? "checked" : "") + '></label>' +
+        '<div class="ch-prev"><span class="ch-pk">オンにすると出るもの</span><div class="ch-chips"><span>💖 相棒タブ</span><span>💬 相棒の絵とセリフ</span><span>🎁 プレゼント</span><span>📈 仲良し度</span><span>👕 すがたLv</span><span>🔥 ライバル勝負</span></div></div></div>';
+    }
     h += '<div class="ios-h">アカウント</div><div id="acct-sec">' + (window.HMAuthUI ? HMAuthUI.sectionHtml() : "") + "</div>";
     const vol = st.vol == null ? 0.8 : st.vol, bv = st.bgmVol == null ? 0.5 : st.bgmVol;
     h += grp("サウンド", [
@@ -2518,7 +2523,6 @@
     h += grp("表示", [
       row("🔤", "#339af0", "文字の大きさ", seg("fs", [["s", "小"], ["m", "ふつう"], ["l", "大"], ["xl", "特大"]]), { cls: "segrow" }),
       row("🌀", "#22b8cf", "動きをへらす", tg("rmotion"), { sub: "アニメーションを短くします" }),
-      row("🧑‍🎓", "#7048e8", "キャラクター", '<input type="checkbox" class="ios-sw" data-set="charOn" ' + (window.HMGrow && HMGrow.charOn() ? "checked" : "") + ">", { sub: "オン：相棒・プレゼント・仲良し度を表示／オフ：シンプル表示" }),
     ]);
     h += grp("学習", [
       nav("🎒", "#51cf66", "自分の学年", "set-grade", gradeLabel, window.HMGrow && HMGrow.lockedUntil() ? "次に変えられる日：" + (new Date(HMGrow.lockedUntil()).getMonth() + 1) + "月" + new Date(HMGrow.lockedUntil()).getDate() + "日" : "学年は30日に1回変えられます"),
@@ -2723,7 +2727,7 @@
     }
   });
   document.addEventListener("change", (e) => {
-    const s = e.target.closest("[data-set]"); if (s) { if (s.dataset.set === "charOn") { if (window.HMGrow) HMGrow.setChar(s.checked); return; } state.settings[s.dataset.set] = s.checked; if (s.dataset.set === "remind") state.settings.remindDone = null; save(); applyDisplay(); bgmUpdate(); return; }
+    const s = e.target.closest("[data-set]"); if (s) { if (s.dataset.set === "charOn") { if (window.HMGrow) { HMGrow.setChar(s.checked); toast(s.checked ? "🧑‍🎓 キャラクター表示をオンにしました" : "シンプル表示にしました"); const y = window.scrollY; render(); window.scrollTo(0, y); } return; } state.settings[s.dataset.set] = s.checked; if (s.dataset.set === "remind") state.settings.remindDone = null; save(); applyDisplay(); bgmUpdate(); return; }
     if (e.target.id === "vol") { state.settings.vol = +e.target.value; save(); sound("tap"); return; }
     if (e.target.id === "bgmvol") { state.settings.bgmVol = +e.target.value; save(); bgmUpdate(); return; }
     if (e.target.id === "remind-at") { state.settings.remindAt = e.target.value || "17:00"; state.settings.remindDone = null; save(); return; }
