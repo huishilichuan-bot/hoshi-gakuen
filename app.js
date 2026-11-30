@@ -8,7 +8,7 @@
     const fs = Math.max(9, Math.min(11, 76 / w)), sx = Math.min(1, 76 / (w * fs));
     return ' style="font-size:' + fs.toFixed(1) + 'px' + (sx < 0.99 ? ';--sx:' + sx.toFixed(3) : '') + '"';
   }
-  const VERSION = "1.16.3";
+  const VERSION = "1.16.4";
   // 記録はプロフィールごとに分けて保存：ゲスト＝"hoshigakuen"、アカウント＝"hoshigakuen:u:<uid>"（ログアウトで消す）
   const GUEST_KEY = "hoshigakuen";
   let KEY = GUEST_KEY;
@@ -270,6 +270,9 @@
     const de = document.documentElement, st = state.settings;
     de.classList.toggle("fs-s", st.fs === "s"); de.classList.toggle("fs-l", st.fs === "l"); de.classList.toggle("fs-xl", st.fs === "xl");
     de.classList.toggle("rmotion", !!st.rmotion);
+    const dark = st.theme === "dark";
+    de.classList.toggle("theme-dark", dark);
+    const mc = document.querySelector('meta[name="theme-color"]'); if (mc) mc.setAttribute("content", dark ? "#070b17" : "#ffffff");
   }
   function applyLook() {
     applyDisplay();
@@ -2519,8 +2522,9 @@
       row("⏰", "#fab005", "毎日のおしらせ", tg("remind"), { sub: "その日の⭐が0のとき、時刻をすぎたらおしらせ" }),
       row("🕔", "#fd7e14", "おしらせの時刻", '<input type="time" class="ios-time" id="remind-at" value="' + esc(st.remindAt || "17:00") + '">'),
     ].concat(perm === "default" ? [nav("📣", "#20c997", "端末の通知を使う", "notif-perm", "", "アプリを開いていないタブのときも通知でおしらせ")] : perm === "granted" ? [row("📣", "#20c997", "端末の通知", '<span class="ios-v">オン</span>')] : []));
-    const seg = (k, opts) => '<span class="ios-seg">' + opts.map(([v, l]) => '<button type="button" data-seg="' + k + '" data-v="' + v + '" class="' + (String(st[k]) === String(v) ? "on" : "") + '">' + l + "</button>").join("") + "</span>";
+    const seg = (k, opts) => '<span class="ios-seg">' + opts.map(([v, l]) => '<button type="button" data-seg="' + k + '" data-v="' + v + '" class="' + (String(k === "theme" ? st[k] || "light" : st[k]) === String(v) ? "on" : "") + '">' + l + "</button>").join("") + "</span>";
     h += grp("表示", [
+      row("🎨", "#495057", "画面の色", seg("theme", [["light", "白"], ["dark", "紺"]]), { cls: "segrow", sub: "ふだんは白。紺はくらい色の画面です" }),
       row("🔤", "#339af0", "文字の大きさ", seg("fs", [["s", "小"], ["m", "ふつう"], ["l", "大"], ["xl", "特大"]]), { cls: "segrow" }),
       row("🌀", "#22b8cf", "動きをへらす", tg("rmotion"), { sub: "アニメーションを短くします" }),
     ]);
@@ -2770,7 +2774,7 @@
   (() => { const ext = ((window.HMGames && HMGames.list) || []).filter((g) => !DROPPED.includes(g.id)); for (let i = 0; i < GAMES.length; i++) { const r = ext.find((x) => x.id === GAMES[i].id); if (r) GAMES[i] = r; } ext.forEach((x) => { if (!GAMES.some((y) => y.id === x.id)) GAMES.push(x); }); })();
   // スプラッシュ（起動画面）を消す
   (() => { const sp = document.getElementById("splash"); if (!sp) return; const hide = () => { sp.classList.add("out"); setTimeout(() => sp.remove(), 500); }; setTimeout(hide, Math.max(150, 650 - performance.now())); })();
-  window.HM_APP = { state: () => state, save, render, today, dkey, setClockOffset: (ms) => { clockOffset = ms; render(); }, GAMES, gachaPull, rates: () => ({ normal: GACHA_RATES.slice(), sr: GACHA_RATES_SR.slice() }), drawRarity, startStep, findStep, judgeNum, passNeed: HM.passNeed, STARS_TO_UNLOCK, READ_MS, starsToday, gamesOpen, pullsLeft, startGame, openGameMenu, gameRank, version: VERSION, quiz: () => Q, showQ: () => showQ(), tab: () => tab, exportState: () => JSON.parse(JSON.stringify(state)), importState: (d) => { state = migrate(JSON.parse(JSON.stringify(d))); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} render(); },
+  window.HM_APP = { state: () => state, save, render, today, dkey, setClockOffset: (ms) => { clockOffset = ms; render(); }, GAMES, gachaPull, rates: () => ({ normal: GACHA_RATES.slice(), sr: GACHA_RATES_SR.slice() }), drawRarity, startStep, findStep, judgeNum, passNeed: HM.passNeed, STARS_TO_UNLOCK, READ_MS, starsToday, gamesOpen, pullsLeft, startGame, openGameMenu, gameRank, version: VERSION, quiz: () => Q, showQ: () => showQ(), tab: () => tab, exportState: () => JSON.parse(JSON.stringify(state)), importState: (d) => { state = migrate(JSON.parse(JSON.stringify(d))); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} applyDisplay(); render(); },
     // プロフィール（保存場所）を切りかえる。data があればそれを使い、なければその場所の記録を読む
     useProfile: (key, data, opt) => { KEY = key || GUEST_KEY; let d = data; if (d === undefined) { try { d = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { d = null; } } state = migrate(d ? JSON.parse(JSON.stringify(d)) : null); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} if (Q && !$("#quiz").hidden) { try { quitQuiz(); } catch (e) {} } if (opt && opt.home) { tab = "home"; nav = []; navDir = "tab"; } render(); },
     setAcct: (a) => { if (!a || !a.uid) return; const cur = state.acct || {}; if (cur.uid === a.uid && cur.email === a.email && cur.name === a.name && cur.provider === a.provider) return; state.acct = { uid: a.uid, email: a.email || "", name: a.name || "", provider: a.provider || "" }; save(); },

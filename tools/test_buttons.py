@@ -103,7 +103,7 @@ try:
         seed()
         dismiss()
         ver = E("HM_APP.version")
-        ok("VERSION が 1.16.3", ver == "1.16.3", ver)
+        ok("VERSION が 1.16.4", ver == "1.16.4", ver)
         ok("ガチャ回数が残っている（再現用）", E("HM_APP.pullsLeft()") >= 1, E("HM_APP.pullsLeft()"))
         ok("ホームにテスト入口がある", pg.locator('[data-act="mode-kj"]').count() == 1 and pg.locator('[data-act="mode-color"]').count() == 1 and pg.locator('[data-act="mode-exam"]').count() == 1)
 
@@ -731,7 +731,8 @@ try:
         pg.wait_for_timeout(300)
         ok("自分の学年の合格は⭐+1", E("() => HM_APP.state().totalStars") == st2 + 1, [st2, E("() => HM_APP.state().totalStars")])
         qbg = E("() => getComputedStyle(document.getElementById('quiz')).backgroundColor")
-        ok("クイズ画面は紺のテーマ", qbg in ("rgb(7, 11, 23)",) or "7, 11, 23" in E("() => getComputedStyle(document.getElementById('quiz')).backgroundImage + getComputedStyle(document.getElementById('quiz')).backgroundColor"), qbg)
+        qimg = E("() => getComputedStyle(document.getElementById('quiz')).backgroundImage + getComputedStyle(document.getElementById('quiz')).backgroundColor")
+        ok("クイズ画面は白のテーマ（標準・紺ではない）", "7, 11, 23" not in qimg and not E("document.documentElement.classList.contains('theme-dark')"), qimg[:80])
         close_quiz()
         # キャラ オフ：ログインボーナスはトーストで・コインを表示
         lg = E("""() => { HMGrow.setChar(false); const g = HMGK.G(); const t = HM_APP.today(); const d = new Date(t + 'T12:00:00'); d.setDate(d.getDate() - 1);
@@ -744,15 +745,17 @@ try:
         mc = E("""() => { const el = document.querySelector('#me-coin b'); return el ? el.textContent.replace(/,/g, '') : null; }""")
         ok("キャラ オフ：マイページにコイン", mc is not None and int(mc) == E("HMGK.bal()"), mc)
         sv = E("() => getComputedStyle(document.body).getPropertyValue('--surface').trim()")
-        ok("マイページは紺のテーマ", sv == "#141d35", sv)
+        ok("マイページは白のテーマ（標準）", sv != "#141d35" and E("() => getComputedStyle(document.body).backgroundColor") != "rgb(7, 11, 23)", sv)
+        thr = E("() => [...document.querySelectorAll('[data-seg=\"theme\"]')].map((b) => b.dataset.v + (b.classList.contains('on') ? '*' : ''))")
+        ok("マイページ＞表示に「画面の色 白／紺」・標準は白", thr == ["light*", "dark"], thr)
         E("() => HM_APP.setTab('home')"); pg.wait_for_timeout(200)
         ok("キャラ オフ：ホームのレベル欄にコイン", E("!!document.querySelector('#dash-coin')"))
         E("() => HM_APP.setTab('games')"); pg.wait_for_timeout(200)
-        ok("ゲーム画面も紺のテーマ", E("() => getComputedStyle(document.body).getPropertyValue('--surface').trim()") == "#141d35")
+        ok("ゲーム画面も白のテーマ（標準）", E("() => getComputedStyle(document.body).getPropertyValue('--surface').trim()") != "#141d35")
         E("() => { HMGrow.setChar(true); HM_APP.setTab('settings'); }"); pg.wait_for_timeout(200)
         ok("キャラ オン：マイページのコイン欄は出さない（相棒の画面にある）", E("!document.querySelector('#me-coin')"))
         E("() => HM_APP.setTab('home')")
-        # ---- v1.16.3 紺の背景でも 答えのボタンが くっきり（文字のコントラスト 4.5 以上） ----
+        # ---- v1.16.3/v1.16.4 白（標準）と紺の両方で 答えのボタンが くっきり（文字のコントラスト 4.5 以上） ----
         CR = """(el) => { const P = (s) => { const m = s.match(/rgba?\\(([^)]+)\\)/); const p = m[1].split(/[ ,\\/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; };
           const F = (img) => { const m = img.match(/rgba?\\([^)]+\\)/g); return m ? P(m[0]) : null; };
           const L = (c) => { const f = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
@@ -762,24 +765,29 @@ try:
           const a = L(fg), b = L(bg); return Math.round((Math.max(a, b) + .05) / (Math.min(a, b) + .05) * 100) / 100; }"""
         def min_cr(sel):
             return E("(sel) => { const cr = " + CR + "; const a = [...document.querySelectorAll(sel)].filter((x) => x.getBoundingClientRect().width > 0); return a.length ? Math.min(...a.map(cr)) : -1; }", sel)
-        E("() => { const st = HM_APP.exportState(); st.settings.grade = 7; HM_APP.importState(st); HM_APP.setTab('study'); }")
-        E("HM_APP.startStep('tech', 7, 0, 0, { noCard: true })"); pg.wait_for_timeout(400)
-        c0 = min_cr('#quiz .opt')
-        ok("紺の背景：4択の答えボタンの文字が 4.5 以上", c0 >= 4.5, c0)
-        obg = E("() => getComputedStyle(document.querySelector('#quiz .opt')).backgroundImage")
-        ok("答えボタンは問題カードより明るい面（グラデーション）", "34, 48, 90" in obg, obg[:80])
-        E("() => { const a = document.querySelectorAll('#quiz .opt'); a[0].classList.add('right'); a[1].classList.add('wrong'); a.forEach((b) => b.disabled = true); }")
-        c1 = [min_cr('#quiz .opt.right'), min_cr('#quiz .opt.wrong'), min_cr('#quiz .opt:not(.right):not(.wrong)')]
-        ok("正解・まちがい・ほかの答えも 4.5 以上", min(c1) >= 4.5, c1)
-        mk = E("() => [getComputedStyle(document.querySelector('#quiz .opt.right'), '::after').content, getComputedStyle(document.querySelector('#quiz .opt.wrong'), '::after').content]")
-        ok("正解に ✓・まちがいに ✕ のしるし（色だけにたよらない）", mk == ['"✓"', '"✕"'], mk)
-        close_quiz()
-        for key, sel in (("match", ".mt-item"), ("pair", ".pc-card"), ("ord", ".ord-chip"), ("tf", ".tf-b small")):
-            a = {"match": "'math', 2, 4, 9", "pair": "'math', 1, 3, 8", "ord": "'math', 1, 0, 5", "tf": "'tech', 7, 0, 4"}[key]
-            E("HM_APP.startStep(" + a + ", { noCard: true })"); pg.wait_for_timeout(400)
-            c = min_cr('#quiz ' + sel)
-            ok("紺の背景：" + key + " の答えの文字が 4.5 以上", c >= 4.5, c)
+        for TN, TV in (("白", "light"), ("紺", "dark")):
+            E("(v) => { const st = HM_APP.exportState(); st.settings.theme = v; HM_APP.importState(st); }", TV)
+            ok(TN + "：テーマのクラス", E("document.documentElement.classList.contains('theme-dark')") == (TV == "dark"))
+            E("() => { const st = HM_APP.exportState(); st.settings.grade = 7; HM_APP.importState(st); HM_APP.setTab('study'); }")
+            E("HM_APP.startStep('tech', 7, 0, 0, { noCard: true })"); pg.wait_for_timeout(400)
+            c0 = min_cr('#quiz .opt')
+            ok(TN + "の背景：4択の答えボタンの文字が 4.5 以上", c0 >= 4.5, c0)
+            obg = E("() => getComputedStyle(document.querySelector('#quiz .opt')).backgroundImage")
+            ok(TN + "：答えボタンは問題カードと分かれる面", ("34, 48, 90" in obg) if TN == "紺" else (E("() => getComputedStyle(document.querySelector('#quiz .opt')).backgroundColor") == "rgb(255, 255, 255)" and E("() => getComputedStyle(document.querySelector('#quiz .opt')).borderTopColor") != "rgba(0, 0, 0, 0)"), obg[:80])
+            E("() => { const a = document.querySelectorAll('#quiz .opt'); a[0].classList.add('right'); a[1].classList.add('wrong'); a.forEach((b) => b.disabled = true); }")
+            c1 = [min_cr('#quiz .opt.right'), min_cr('#quiz .opt.wrong'), min_cr('#quiz .opt:not(.right):not(.wrong)')]
+            ok(TN + "：正解・まちがい・ほかの答えも 4.5 以上", min(c1) >= 4.5, c1)
+            mk = E("() => [getComputedStyle(document.querySelector('#quiz .opt.right'), '::after').content, getComputedStyle(document.querySelector('#quiz .opt.wrong'), '::after').content]")
+            ok(TN + "：正解に ✓・まちがいに ✕ のしるし（色だけにたよらない）", mk == ['"✓"', '"✕"'], mk)
             close_quiz()
+            for key, sel in (("match", ".mt-item"), ("pair", ".pc-card"), ("ord", ".ord-chip"), ("tf", ".tf-b small")):
+                a = {"match": "'math', 2, 4, 9", "pair": "'math', 1, 3, 8", "ord": "'math', 1, 0, 5", "tf": "'tech', 7, 0, 4"}[key]
+                E("HM_APP.startStep(" + a + ", { noCard: true })"); pg.wait_for_timeout(400)
+                c = min_cr('#quiz ' + sel)
+                ok(TN + "の背景：" + key + " の答えの文字が 4.5 以上", c >= 4.5, c)
+                close_quiz()
+        E("() => { const st = HM_APP.exportState(); delete st.settings.theme; HM_APP.importState(st); }")
+        ok("前のデータ（テーマなし）は白になる", not E("document.documentElement.classList.contains('theme-dark')"))
         ok("SCHEMA は 1 のまま", E("HM_APP.exportState().schema") == 1, E("HM_APP.exportState().schema"))
 
         js_err = [e for e in errors if "Failed to load" not in e and "net::" not in e]

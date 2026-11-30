@@ -1605,20 +1605,20 @@ html.rmotion .mode-sel, html.rmotion .ms-slot { animation: none; }
 
 /* ===== v1.16.0 シンプル＆クール（紺のベース）・レベル・連続記録・今日の目標・学年ルール・はじめての設定 ===== */
 :root { --nv0: #070b17; --nv1: #0d1426; --nv2: #141d35; --nv3: #1c2744; --nvl: rgba(255,255,255,.08); --nvt: #e9eefb; --nvm: #8e9ab8; --acc2: #4dabf7; --fl: #ff8a1f; }
-body[data-tab="home"], body[data-tab="study"] { background: radial-gradient(120% 50% at 50% -10%, #1a2550 0%, transparent 60%), linear-gradient(180deg, var(--nv1), var(--nv0)) !important; background-attachment: fixed !important; }
-body[data-tab="home"] .topbar, body[data-tab="study"] .topbar { background: rgba(9,13,27,.82) !important; color: var(--nvt); border-bottom: 1px solid var(--nvl); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-body[data-tab="home"] .top-title, body[data-tab="study"] .top-title, body[data-tab="home"] .back-btn, body[data-tab="study"] .back-btn { color: var(--nvt); }
-body[data-tab="home"] .tabbar, body[data-tab="study"] .tabbar { background: rgba(9,13,27,.9) !important; border-top: 1px solid var(--nvl); }
-body[data-tab="home"] .marks-link, body[data-tab="study"] .marks-link { background: rgba(255,255,255,.06) !important; color: var(--nvt) !important; border: 1px solid var(--nvl) !important; box-shadow: none !important; }
-body[data-tab="home"] .top-stars .ts, body[data-tab="study"] .top-stars .ts { color: rgba(255,255,255,.22); }
-body[data-tab="home"] .top-stars .ts.on, body[data-tab="study"] .top-stars .ts.on { color: #ffd43b; }
-body[data-tab="home"] .tab, body[data-tab="study"] .tab { color: var(--nvm); }
-body[data-tab="home"] .tab[aria-current="page"], body[data-tab="study"] .tab[aria-current="page"] { color: #fff; }
-body[data-tab="home"] .sec, body[data-tab="home"] .sec2, body[data-tab="home"] .foot, body[data-tab="home"] .lead, body[data-tab="study"] .sec, body[data-tab="study"] .sec2, body[data-tab="study"] .foot, body[data-tab="study"] .lead, body[data-tab="study"] .main > p, body[data-tab="home"] .muted, body[data-tab="study"] .muted { color: var(--nvm) !important; }
-body[data-tab="home"] .main h2, body[data-tab="study"] .main h2 { color: var(--nvt); }
-body[data-tab="home"] :is(.today2, .cont2, .box-card, .qb2, .row-btn), body[data-tab="study"] :is(.subj, .qb2, .grade, .row-btn, .unit-row, .box-card) { background: linear-gradient(180deg, var(--nv2), var(--nv1)) !important; border: 1px solid var(--nvl) !important; color: var(--nvt) !important; box-shadow: 0 8px 24px rgba(0,0,0,.35) !important; }
-body[data-tab="home"] :is(.today2, .cont2, .box-card, .qb2, .row-btn, .card) :is(b, .t2-big, .t2-num b), body[data-tab="study"] :is(.subj, .qb2, .grade, .row-btn, .box-card) b { color: var(--nvt) !important; }
-body[data-tab="home"] :is(.today2, .cont2, .box-card, .qb2, .row-btn) :is(small, .small, .t2-k), body[data-tab="study"] :is(.subj, .qb2, .grade, .row-btn, .box-card) :is(small, .small) { color: var(--nvm) !important; }
+html.theme-dark body[data-tab="home"], html.theme-dark body[data-tab="study"] { background: radial-gradient(120% 50% at 50% -10%, #1a2550 0%, transparent 60%), linear-gradient(180deg, var(--nv1), var(--nv0)) !important; background-attachment: fixed !important; }
+html.theme-dark body[data-tab="home"] .topbar, html.theme-dark body[data-tab="study"] .topbar { background: rgba(9,13,27,.82) !important; color: var(--nvt); border-bottom: 1px solid var(--nvl); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+html.theme-dark body[data-tab="home"] .top-title, html.theme-dark body[data-tab="study"] .top-title, html.theme-dark body[data-tab="home"] .back-btn, html.theme-dark body[data-tab="study"] .back-btn { color: var(--nvt); }
+html.theme-dark body[data-tab="home"] .tabbar, html.theme-dark body[data-tab="study"] .tabbar { background: rgba(9,13,27,.9) !important; border-top: 1px solid var(--nvl); }
+html.theme-dark body[data-tab="home"] .marks-link, html.theme-dark body[data-tab="study"] .marks-link { background: rgba(255,255,255,.06) !important; color: var(--nvt) !important; border: 1px solid var(--nvl) !important; box-shadow: none !important; }
+html.theme-dark body[data-tab="home"] .top-stars .ts, html.theme-dark body[data-tab="study"] .top-stars .ts { color: rgba(255,255,255,.22); }
+html.theme-dark body[data-tab="home"] .top-stars .ts.on, html.theme-dark body[data-tab="study"] .top-stars .ts.on { color: #ffd43b; }
+html.theme-dark body[data-tab="home"] .tab, html.theme-dark body[data-tab="study"] .tab { color: var(--nvm); }
+html.theme-dark body[data-tab="home"] .tab[aria-current="page"], html.theme-dark body[data-tab="study"] .tab[aria-current="page"] { color: #fff; }
+html.theme-dark body[data-tab="home"] .sec, html.theme-dark body[data-tab="home"] .sec2, html.theme-dark body[data-tab="home"] .foot, html.theme-dark body[data-tab="home"] .lead, html.theme-dark body[data-tab="study"] .sec, html.theme-dark body[data-tab="study"] .sec2, html.theme-dark body[data-tab="study"] .foot, html.theme-dark body[data-tab="study"] .lead, html.theme-dark body[data-tab="study"] .main > p, html.theme-dark body[data-tab="home"] .muted, html.theme-dark body[data-tab="study"] .muted { color: var(--nvm) !important; }
+html.theme-dark body[data-tab="home"] .main h2, html.theme-dark body[data-tab="study"] .main h2 { color: var(--nvt); }
+html.theme-dark body[data-tab="home"] :is(.today2, .cont2, .box-card, .qb2, .row-btn), html.theme-dark body[data-tab="study"] :is(.subj, .qb2, .grade, .row-btn, .unit-row, .box-card) { background: linear-gradient(180deg, var(--nv2), var(--nv1)) !important; border: 1px solid var(--nvl) !important; color: var(--nvt) !important; box-shadow: 0 8px 24px rgba(0,0,0,.35) !important; }
+html.theme-dark body[data-tab="home"] :is(.today2, .cont2, .box-card, .qb2, .row-btn, .card) :is(b, .t2-big, .t2-num b), html.theme-dark body[data-tab="study"] :is(.subj, .qb2, .grade, .row-btn, .box-card) b { color: var(--nvt) !important; }
+html.theme-dark body[data-tab="home"] :is(.today2, .cont2, .box-card, .qb2, .row-btn) :is(small, .small, .t2-k), html.theme-dark body[data-tab="study"] :is(.subj, .qb2, .grade, .row-btn, .box-card) :is(small, .small) { color: var(--nvm) !important; }
 
 /* キャラ表示オフ：相棒・プレゼント・仲良し度・すがた・セリフをすべて隠す */
 .char-off .tab[data-tab="gacha"], .char-off .gk-hero, .char-off .gk-rival, .char-off .sum-char, .char-off .cp-char, .char-off .mn-here, .char-off .rs-char, .char-off .gk-cheer, .char-off .gk-coinpop, .char-off #gk-ov, .char-off .ios-profile > .char, .char-off .ios-profile > .gk-face, .char-off .ios-profile > :first-child:not(.grow), .char-off .hx-char, .char-off #partner { display: none !important; }
@@ -1704,7 +1704,7 @@ html.ob-open, html.ob-open body { overflow: hidden; }
 .ob-grades button.on, .ob-age button.on { background: linear-gradient(145deg, #4dabf7, #5f3dc4); border-color: transparent; transform: scale(1.04); box-shadow: 0 6px 18px rgba(77,171,247,.35); }
 .ob-age { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
 .ob-age .wide { grid-column: span 4; }
-.ob-btn { width: 100%; padding: 15px; border: 0; border-radius: 16px; background: linear-gradient(90deg, #4dabf7, #7950f2); color: #fff; font-size: 17px; font-weight: 900; box-shadow: 0 8px 22px rgba(121,80,242,.35); }
+.ob-btn { width: 100%; padding: 15px; border: 0; border-radius: 16px; background: linear-gradient(90deg, #1971c2, #6741d9); color: #fff; font-size: 17px; font-weight: 900; box-shadow: 0 8px 22px rgba(121,80,242,.35); }
 .ob-btn:disabled { opacity: .35; box-shadow: none; }
 .ob-back { margin-top: 12px; background: none; border: 0; color: var(--nvm); font-size: 14px; font-weight: 700; }
 .ob-list { text-align: left; margin: 0 0 12px; padding: 12px 14px 12px 30px; border-radius: 14px; background: rgba(255,255,255,.05); font-size: 13.5px; line-height: 1.6; color: var(--nvt); }
@@ -1724,8 +1724,8 @@ html.ob-open, html.ob-open body { overflow: hidden; }
 .apr { text-align: center; } .apr-ic { font-size: 44px; } .apr-g { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 12px 0 16px; font-size: 22px; font-weight: 900; } .apr-g .to { color: #e64980; }
 @media (prefers-reduced-motion: reduce) { .dash, .xp-bar i, .wk-c i, .lvup-pop b, .lvu-ring, .dash-tile.st.on .flame { animation: none !important; } }
 
-body[data-tab="study"] .subj { border-top: 4px solid var(--sc) !important; color: var(--nvt) !important; }
-body[data-tab="study"] .subj > b, body[data-tab="study"] .subj span:not(.se) { color: var(--nvt) !important; }
+html.theme-dark body[data-tab="study"] .subj { border-top: 4px solid var(--sc) !important; color: var(--nvt) !important; }
+html.theme-dark body[data-tab="study"] .subj > b, html.theme-dark body[data-tab="study"] .subj span:not(.se) { color: var(--nvt) !important; }
 .dash + .gk-hero { margin-top: 22px; }
 .dash-top { position: relative; }
 .dash-coin { position: absolute; top: -4px; right: -2px; padding: 4px 10px; border-radius: 99px; background: rgba(255,212,59,.12); border: 1px solid rgba(255,212,59,.3); color: #ffe066; font-size: 13px; font-weight: 800; }
@@ -1737,7 +1737,7 @@ body[data-tab="study"] .subj > b, body[data-tab="study"] .subj span:not(.se) { c
 .me-coin .mc-how { font-size: 11px; color: var(--muted); text-align: right; max-width: 46%; line-height: 1.4; }
 
 /* ===== v1.16.1 紺のテーマを クイズ・マイページ・ゲームにも ===== */
-body:not([data-tab="gacha"]) {
+html.theme-dark body:not([data-tab="gacha"]) {
   --bg: #070b17; --bg2: #0d1426; --surface: #141d35; --surface2: #1a2441; --line: rgba(255,255,255,.08); --line2: rgba(255,255,255,.15);
   --text: #e9eefb; --muted: #8e9ab8; --faint: #6b7591; --accent: #4dabf7; --accent-ink: #fff; --accent-soft: rgba(77,171,247,.14);
   --gold: #ffd43b; --gold-soft: rgba(255,212,59,.14); --good: #51cf66; --warn: #ffa94d; --danger: #ff6b6b; --ink: #e9eefb; --glass: rgba(20,29,53,.78);
@@ -1746,34 +1746,34 @@ body:not([data-tab="gacha"]) {
   background: radial-gradient(120% 50% at 50% -10%, #1a2550 0%, transparent 60%), linear-gradient(180deg, var(--nv1), var(--nv0)) !important; background-attachment: fixed !important;
   color: var(--text);
 }
-body:not([data-tab="gacha"]) .topbar { background: rgba(9,13,27,.82) !important; border-bottom: 1px solid var(--nvl) !important; }
-body:not([data-tab="gacha"]) .top-title, body:not([data-tab="gacha"]) .back-btn { color: var(--nvt) !important; }
-body:not([data-tab="gacha"]) .tabbar { background: rgba(9,13,27,.9) !important; border-top: 1px solid var(--nvl) !important; }
-body:not([data-tab="gacha"]) .tab { color: var(--nvm); }
-body:not([data-tab="gacha"]) .tab[aria-current="page"] { color: #fff; }
-body:not([data-tab="gacha"]) .tab[aria-current="page"]::before { background: linear-gradient(135deg, rgba(77,171,247,.25), rgba(151,117,250,.25)); }
-body:not([data-tab="gacha"]) .top-stars .ts { color: rgba(255,255,255,.22); }
-body:not([data-tab="gacha"]) .top-stars .ts.on { color: #ffd43b; }
-body:not([data-tab="gacha"]) :is(.sec, .sec2, .foot, .lead, .ios-h, .ios-f) { color: var(--nvm) !important; }
+html.theme-dark body:not([data-tab="gacha"]) .topbar { background: rgba(9,13,27,.82) !important; border-bottom: 1px solid var(--nvl) !important; }
+html.theme-dark body:not([data-tab="gacha"]) .top-title, html.theme-dark body:not([data-tab="gacha"]) .back-btn { color: var(--nvt) !important; }
+html.theme-dark body:not([data-tab="gacha"]) .tabbar { background: rgba(9,13,27,.9) !important; border-top: 1px solid var(--nvl) !important; }
+html.theme-dark body:not([data-tab="gacha"]) .tab { color: var(--nvm); }
+html.theme-dark body:not([data-tab="gacha"]) .tab[aria-current="page"] { color: #fff; }
+html.theme-dark body:not([data-tab="gacha"]) .tab[aria-current="page"]::before { background: linear-gradient(135deg, rgba(77,171,247,.25), rgba(151,117,250,.25)); }
+html.theme-dark body:not([data-tab="gacha"]) .top-stars .ts { color: rgba(255,255,255,.22); }
+html.theme-dark body:not([data-tab="gacha"]) .top-stars .ts.on { color: #ffd43b; }
+html.theme-dark body:not([data-tab="gacha"]) :is(.sec, .sec2, .foot, .lead, .ios-h, .ios-f) { color: var(--nvm) !important; }
 /* クイズ */
-body:not([data-tab="gacha"]) .quiz-layer, body:not([data-tab="gacha"]) .qz-head { background: var(--nv0) !important; }
-body:not([data-tab="gacha"]) .quiz-layer { background: radial-gradient(120% 40% at 50% -5%, #18224a 0%, transparent 60%), var(--nv0) !important; color: var(--text); }
-body:not([data-tab="gacha"]) .opt.right { background: rgba(47,179,106,.18) !important; border-color: #51cf66 !important; color: #d3f9d8 !important; }
-body:not([data-tab="gacha"]) .opt.wrong { background: rgba(229,56,59,.16) !important; border-color: #ff6b6b !important; color: #ffe3e3 !important; }
-body:not([data-tab="gacha"]) .fb.ok { background: linear-gradient(180deg, rgba(47,179,106,.16), rgba(47,179,106,.06)); border-color: rgba(81,207,102,.45); }
-body:not([data-tab="gacha"]) .fb.ng { background: linear-gradient(180deg, rgba(229,56,59,.16), rgba(229,56,59,.06)); border-color: rgba(255,107,107,.45); }
-body:not([data-tab="gacha"]) .fb :is(p, .fb-a) { color: var(--text); }
-body:not([data-tab="gacha"]) .fb.ok .fb-h { color: #69db7c; } body:not([data-tab="gacha"]) .fb.ng .fb-h { color: #ff8787; }
-body:not([data-tab="gacha"]) .cp-ex { background: rgba(124,108,242,.12) !important; border: 1px solid rgba(124,108,242,.28); }
-body:not([data-tab="gacha"]) .cp-ex :is(.cp-q, .cp-why) { color: var(--text) !important; }
-body:not([data-tab="gacha"]) .cp-ex .cp-a { color: #8ce99a !important; }
-body:not([data-tab="gacha"]) .btn.ghost { color: var(--text); border-color: var(--line2); }
-body:not([data-tab="gacha"]) .gate { background: linear-gradient(135deg, rgba(255,212,59,.12), rgba(255,122,26,.08)) !important; border: 1px solid rgba(255,212,59,.28) !important; color: #ffe8a3 !important; }
-body:not([data-tab="gacha"]) .gate.open { background: linear-gradient(135deg, rgba(81,207,102,.16), rgba(32,201,151,.08)) !important; border-color: rgba(81,207,102,.4) !important; color: #b2f2bb !important; }
-body:not([data-tab="gacha"]) .tier-badge.review { background: rgba(77,171,247,.14); color: #a5d8ff; border-color: rgba(77,171,247,.4); }
-body:not([data-tab="gacha"]) .tier-badge.half { background: rgba(151,117,250,.14); color: #d0bfff; border-color: rgba(151,117,250,.4); }
-body:not([data-tab="gacha"]) .gr-lock { color: var(--muted); }
-body:not([data-tab="gacha"]) .gr-rule div { background: rgba(255,255,255,.05); } body:not([data-tab="gacha"]) .gr-rule span { color: var(--muted); }
+html.theme-dark body:not([data-tab="gacha"]) .quiz-layer, html.theme-dark body:not([data-tab="gacha"]) .qz-head { background: var(--nv0) !important; }
+html.theme-dark body:not([data-tab="gacha"]) .quiz-layer { background: radial-gradient(120% 40% at 50% -5%, #18224a 0%, transparent 60%), var(--nv0) !important; color: var(--text); }
+html.theme-dark body:not([data-tab="gacha"]) .opt.right { background: rgba(47,179,106,.18) !important; border-color: #51cf66 !important; color: #d3f9d8 !important; }
+html.theme-dark body:not([data-tab="gacha"]) .opt.wrong { background: rgba(229,56,59,.16) !important; border-color: #ff6b6b !important; color: #ffe3e3 !important; }
+html.theme-dark body:not([data-tab="gacha"]) .fb.ok { background: linear-gradient(180deg, rgba(47,179,106,.16), rgba(47,179,106,.06)); border-color: rgba(81,207,102,.45); }
+html.theme-dark body:not([data-tab="gacha"]) .fb.ng { background: linear-gradient(180deg, rgba(229,56,59,.16), rgba(229,56,59,.06)); border-color: rgba(255,107,107,.45); }
+html.theme-dark body:not([data-tab="gacha"]) .fb :is(p, .fb-a) { color: var(--text); }
+html.theme-dark body:not([data-tab="gacha"]) .fb.ok .fb-h { color: #69db7c; } html.theme-dark body:not([data-tab="gacha"]) .fb.ng .fb-h { color: #ff8787; }
+html.theme-dark body:not([data-tab="gacha"]) .cp-ex { background: rgba(124,108,242,.12) !important; border: 1px solid rgba(124,108,242,.28); }
+html.theme-dark body:not([data-tab="gacha"]) .cp-ex :is(.cp-q, .cp-why) { color: var(--text) !important; }
+html.theme-dark body:not([data-tab="gacha"]) .cp-ex .cp-a { color: #8ce99a !important; }
+html.theme-dark body:not([data-tab="gacha"]) .btn.ghost { color: var(--text); border-color: var(--line2); }
+html.theme-dark body:not([data-tab="gacha"]) .gate { background: linear-gradient(135deg, rgba(255,212,59,.12), rgba(255,122,26,.08)) !important; border: 1px solid rgba(255,212,59,.28) !important; color: #ffe8a3 !important; }
+html.theme-dark body:not([data-tab="gacha"]) .gate.open { background: linear-gradient(135deg, rgba(81,207,102,.16), rgba(32,201,151,.08)) !important; border-color: rgba(81,207,102,.4) !important; color: #b2f2bb !important; }
+html.theme-dark body:not([data-tab="gacha"]) .tier-badge.review { background: rgba(77,171,247,.14); color: #a5d8ff; border-color: rgba(77,171,247,.4); }
+html.theme-dark body:not([data-tab="gacha"]) .tier-badge.half { background: rgba(151,117,250,.14); color: #d0bfff; border-color: rgba(151,117,250,.4); }
+html.theme-dark body:not([data-tab="gacha"]) .gr-lock { color: var(--muted); }
+html.theme-dark body:not([data-tab="gacha"]) .gr-rule div { background: rgba(255,255,255,.05); } html.theme-dark body:not([data-tab="gacha"]) .gr-rule span { color: var(--muted); }
 
 /* ===== v1.16.2 はじめての設定（ようこそ・同意）・ログイン画面（キャラなし・紺）・キャラクター表示の設定 ===== */
 .ob-logo { display: grid; place-items: center; margin: 0 auto 10px; width: 112px; height: 112px; border-radius: 30px; background: radial-gradient(circle at 50% 35%, rgba(255,212,59,.22), rgba(255,255,255,.03) 70%); border: 1px solid rgba(255,255,255,.08); animation: obFloat 3.2s ease-in-out infinite; }
@@ -1784,13 +1784,13 @@ body:not([data-tab="gacha"]) .gr-rule div { background: rgba(255,255,255,.05); }
 .ob-policy { text-align: left; max-height: 38vh; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); font-size: 13.5px; line-height: 1.65; color: var(--nvt); -webkit-user-select: text; user-select: text; }
 .ob-policy ul { margin: 0; padding-left: 18px; } .ob-policy li + li { margin-top: 8px; } .ob-policy b { color: #fff; }
 .ob-links { margin: 12px 0 0; } .ob-links a { color: #74c0fc; font-size: 14px; font-weight: 700; }
-.auth-layer.v-welcome, .auth-layer.v-done, .auth-layer.v-carry { background: radial-gradient(120% 60% at 50% 0%, #1d2a5c, transparent 60%), linear-gradient(180deg, #0d1426, #070b17) !important; }
-.auth-layer.v-email, .auth-layer.v-reset { background: linear-gradient(180deg, #0d1426, #070b17) !important; color: #e9eefb !important; }
-.auth-layer.v-email :is(.au-h2, .au-mini b, .au-field span), .auth-layer.v-reset :is(.au-h2, .au-mini b, .au-field span) { color: #e9eefb !important; }
-.auth-layer.v-email :is(.au-sub2, .au-switch, .au-legal, .au-rules), .auth-layer.v-reset :is(.au-sub2, .au-legal) { color: #8e9ab8 !important; }
-.auth-layer.v-email .au-in, .auth-layer.v-reset .au-in { background: #141d35 !important; color: #fff !important; border-color: rgba(255,255,255,.14) !important; }
-.auth-layer.v-email .au-seg, .auth-layer.v-email .au-back, .auth-layer.v-reset .au-back { background: rgba(255,255,255,.07) !important; color: #e9eefb !important; }
-.auth-layer.v-email .au-seg button { color: #8e9ab8; } .auth-layer.v-email .au-seg button.on { color: #fff; }
+html.theme-dark .auth-layer.v-welcome, html.theme-dark .auth-layer.v-done, html.theme-dark .auth-layer.v-carry { background: radial-gradient(120% 60% at 50% 0%, #1d2a5c, transparent 60%), linear-gradient(180deg, #0d1426, #070b17) !important; }
+html.theme-dark .auth-layer.v-email, html.theme-dark .auth-layer.v-reset { background: linear-gradient(180deg, #0d1426, #070b17) !important; color: #e9eefb !important; }
+html.theme-dark .auth-layer.v-email :is(.au-h2, .au-mini b, .au-field span), html.theme-dark .auth-layer.v-reset :is(.au-h2, .au-mini b, .au-field span) { color: #e9eefb !important; }
+html.theme-dark .auth-layer.v-email :is(.au-sub2, .au-switch, .au-legal, .au-rules), html.theme-dark .auth-layer.v-reset :is(.au-sub2, .au-legal) { color: #8e9ab8 !important; }
+html.theme-dark .auth-layer.v-email .au-in, html.theme-dark .auth-layer.v-reset .au-in { background: #141d35 !important; color: #fff !important; border-color: rgba(255,255,255,.14) !important; }
+html.theme-dark .auth-layer.v-email .au-seg, html.theme-dark .auth-layer.v-email .au-back, html.theme-dark .auth-layer.v-reset .au-back { background: rgba(255,255,255,.07) !important; color: #e9eefb !important; }
+html.theme-dark .auth-layer.v-email .au-seg button { color: #8e9ab8; } html.theme-dark .auth-layer.v-email .au-seg button.on { color: #fff; }
 .au-icon { display: grid; place-items: center; width: 108px; height: 108px; margin: 6px auto 4px; border-radius: 30px; background: radial-gradient(circle at 50% 35%, rgba(116,192,252,.22), rgba(255,255,255,.03) 70%); border: 1px solid rgba(255,255,255,.08); }
 .au-done .au-check { margin-top: 18vh; }
 .ch-set { margin: 0 0 6px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
@@ -1802,63 +1802,123 @@ body:not([data-tab="gacha"]) .gr-rule div { background: rgba(255,255,255,.05); }
 .ch-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .ch-chips span { padding: 5px 10px; border-radius: 99px; font-size: 12.5px; font-weight: 700; background: rgba(255,255,255,.06); color: var(--muted); border: 1px solid var(--line); transition: all .25s; }
 .ch-set.on .ch-chips span { background: rgba(151,117,250,.16); color: #e5dbff; border-color: rgba(151,117,250,.4); }
-body:not([data-tab="gacha"]) .acct-card { background: var(--surface) !important; border: 1px solid var(--line); box-shadow: var(--shadow) !important; color: var(--text); }
-body:not([data-tab="gacha"]) .acct-card b { color: var(--text) !important; }
-body:not([data-tab="gacha"]) .acct-card :is(small, p, .small) { color: var(--muted) !important; }
+html.theme-dark body:not([data-tab="gacha"]) .acct-card { background: var(--surface) !important; border: 1px solid var(--line); box-shadow: var(--shadow) !important; color: var(--text); }
+html.theme-dark body:not([data-tab="gacha"]) .acct-card b { color: var(--text) !important; }
+html.theme-dark body:not([data-tab="gacha"]) .acct-card :is(small, p, .small) { color: var(--muted) !important; }
 
 /* ===== v1.16.3 答えのボタンを 紺の背景でも くっきり ===== */
-body:not([data-tab="gacha"]) { --ans-bg: linear-gradient(180deg, #22305a, #1a2547); --ans-bg1: #22305a; --ans-line: #3a4c85; --ans-ink: #f4f7ff; --ans-dim: #aeb8d6;
+html.theme-dark body:not([data-tab="gacha"]) { --ans-bg: linear-gradient(180deg, #22305a, #1a2547); --ans-bg1: #22305a; --ans-line: #3a4c85; --ans-ink: #f4f7ff; --ans-dim: #aeb8d6;
   --ans-ok-bg: linear-gradient(180deg, #1b5636, #14432a); --ans-ok-line: #51cf66; --ans-ok-ink: #eafff0;
   --ans-ng-bg: linear-gradient(180deg, #5a1d2b, #461621); --ans-ng-line: #ff6b6b; --ans-ng-ink: #fff0f1;
   --ans-sel-bg: linear-gradient(180deg, #3b2f86, #2e2569); --ans-sel-line: #9775fa; }
 /* 4択などの答えボタン：問題カードより明るい面＋青白い枠で はっきり分ける */
-body:not([data-tab="gacha"]) .opt { position: relative; background: var(--ans-bg) !important; color: var(--ans-ink) !important; border: 2px solid var(--ans-line) !important; border-bottom: 4px solid #0c1228 !important;
+html.theme-dark body:not([data-tab="gacha"]) .opt { position: relative; background: var(--ans-bg) !important; color: var(--ans-ink) !important; border: 2px solid var(--ans-line) !important; border-bottom: 4px solid #0c1228 !important;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 6px 16px rgba(0,0,0,.35) !important; letter-spacing: .01em; }
-body:not([data-tab="gacha"]) .opt:focus-visible { outline: 3px solid #74c0fc; outline-offset: 2px; }
-@media (hover: hover) { body:not([data-tab="gacha"]) .opt:not([disabled]):hover { border-color: #74c0fc !important; } }
-body:not([data-tab="gacha"]) .opt.right { background: var(--ans-ok-bg) !important; border-color: var(--ans-ok-line) !important; border-bottom-color: #2b8a3e !important; color: var(--ans-ok-ink) !important; padding-right: 44px;
+html.theme-dark body:not([data-tab="gacha"]) .opt:focus-visible { outline: 3px solid #74c0fc; outline-offset: 2px; }
+@media (hover: hover) { html.theme-dark body:not([data-tab="gacha"]) .opt:not([disabled]):hover { border-color: #74c0fc !important; } }
+html.theme-dark body:not([data-tab="gacha"]) .opt.right { background: var(--ans-ok-bg) !important; border-color: var(--ans-ok-line) !important; border-bottom-color: #2b8a3e !important; color: var(--ans-ok-ink) !important; padding-right: 44px;
   box-shadow: 0 0 0 3px rgba(81,207,102,.25), 0 0 22px rgba(81,207,102,.28) !important; }
-body:not([data-tab="gacha"]) .opt.wrong { background: var(--ans-ng-bg) !important; border-color: var(--ans-ng-line) !important; border-bottom-color: #c92a2a !important; color: var(--ans-ng-ink) !important; padding-right: 44px;
+html.theme-dark body:not([data-tab="gacha"]) .opt.wrong { background: var(--ans-ng-bg) !important; border-color: var(--ans-ng-line) !important; border-bottom-color: #c92a2a !important; color: var(--ans-ng-ink) !important; padding-right: 44px;
   box-shadow: 0 0 0 3px rgba(255,107,107,.22) !important; }
-body:not([data-tab="gacha"]) .opt.right::after, body:not([data-tab="gacha"]) .opt.wrong::after { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 900; line-height: 1; }
-body:not([data-tab="gacha"]) .opt.right::after { content: "✓"; background: #51cf66; color: #0b2e18; }
-body:not([data-tab="gacha"]) .opt.wrong::after { content: "✕"; background: #ff6b6b; color: #3a0a12; }
-body:not([data-tab="gacha"]) .opt[disabled]:not(.right):not(.wrong):not(.on) { color: var(--ans-dim) !important; border-color: #2a3866 !important; box-shadow: none !important; }
+html.theme-dark body:not([data-tab="gacha"]) .opt.right::after, html.theme-dark body:not([data-tab="gacha"]) .opt.wrong::after { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 900; line-height: 1; }
+html.theme-dark body:not([data-tab="gacha"]) .opt.right::after { content: "✓"; background: #51cf66; color: #0b2e18; }
+html.theme-dark body:not([data-tab="gacha"]) .opt.wrong::after { content: "✕"; background: #ff6b6b; color: #3a0a12; }
+html.theme-dark body:not([data-tab="gacha"]) .opt[disabled]:not(.right):not(.wrong):not(.on) { color: var(--ans-dim) !important; border-color: #2a3866 !important; box-shadow: none !important; }
 /* ぜんぶえらぶ */
-body:not([data-tab="gacha"]) .mul-o.on { background: var(--ans-sel-bg) !important; border-color: var(--ans-sel-line) !important; color: #fff !important; box-shadow: 0 0 0 2.5px rgba(151,117,250,.45) !important; }
-body:not([data-tab="gacha"]) .mul-ck { border-color: #8f9fd6; }
-body:not([data-tab="gacha"]) .mul-o.on .mul-ck { background: #9775fa; border-color: #9775fa; }
-body:not([data-tab="gacha"]) .mul-o.miss { background: var(--ans-ok-bg) !important; border-color: var(--ans-ok-line) !important; color: var(--ans-ok-ink) !important; box-shadow: 0 0 0 2.5px rgba(81,207,102,.4) !important; }
+html.theme-dark body:not([data-tab="gacha"]) .mul-o.on { background: var(--ans-sel-bg) !important; border-color: var(--ans-sel-line) !important; color: #fff !important; box-shadow: 0 0 0 2.5px rgba(151,117,250,.45) !important; }
+html.theme-dark body:not([data-tab="gacha"]) .mul-ck { border-color: #8f9fd6; }
+html.theme-dark body:not([data-tab="gacha"]) .mul-o.on .mul-ck { background: #9775fa; border-color: #9775fa; }
+html.theme-dark body:not([data-tab="gacha"]) .mul-o.miss { background: var(--ans-ok-bg) !important; border-color: var(--ans-ok-line) !important; color: var(--ans-ok-ink) !important; box-shadow: 0 0 0 2.5px rgba(81,207,102,.4) !important; }
 /* 線でつなぐ・カードあわせ・ならべかえ */
-body:not([data-tab="gacha"]) :is(.mt-item, .pc-card) { background: var(--ans-bg) !important; color: var(--ans-ink) !important; border-color: var(--pc, var(--ans-line)); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 6px 14px rgba(0,0,0,.35) !important; }
-body:not([data-tab="gacha"]) :is(.mt-item, .pc-card).sel { background: var(--ans-sel-bg) !important; border-color: var(--ans-sel-line) !important; box-shadow: 0 0 0 4px rgba(151,117,250,.35) !important; }
-body:not([data-tab="gacha"]) .ord-slot { background: rgba(255,255,255,.04); border-color: rgba(151,117,250,.5); color: var(--ans-ink); }
-body:not([data-tab="gacha"]) .ord-slot.on { background: var(--ans-bg); border-color: var(--ans-line); box-shadow: 0 6px 14px rgba(0,0,0,.35); }
-body:not([data-tab="gacha"]) .ord-chip { color: #2a1200; background: linear-gradient(135deg, #ffb35c, #ff922b); }
-body:not([data-tab="gacha"]) .ord-chip.ghost { background: rgba(255,255,255,.06); color: transparent; }
-body:not([data-tab="gacha"]) :is(.ord-slot, .mt-item, .pc-card).right { background: var(--ans-ok-bg) !important; border-color: var(--ans-ok-line) !important; color: var(--ans-ok-ink) !important; }
-body:not([data-tab="gacha"]) :is(.ord-slot, .mt-item, .pc-card).wrong { background: var(--ans-ng-bg) !important; border-color: var(--ans-ng-line) !important; color: var(--ans-ng-ink) !important; }
+html.theme-dark body:not([data-tab="gacha"]) :is(.mt-item, .pc-card) { background: var(--ans-bg) !important; color: var(--ans-ink) !important; border-color: var(--pc, var(--ans-line)); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 6px 14px rgba(0,0,0,.35) !important; }
+html.theme-dark body:not([data-tab="gacha"]) :is(.mt-item, .pc-card).sel { background: var(--ans-sel-bg) !important; border-color: var(--ans-sel-line) !important; box-shadow: 0 0 0 4px rgba(151,117,250,.35) !important; }
+html.theme-dark body:not([data-tab="gacha"]) .ord-slot { background: rgba(255,255,255,.04); border-color: rgba(151,117,250,.5); color: var(--ans-ink); }
+html.theme-dark body:not([data-tab="gacha"]) .ord-slot.on { background: var(--ans-bg); border-color: var(--ans-line); box-shadow: 0 6px 14px rgba(0,0,0,.35); }
+html.theme-dark body:not([data-tab="gacha"]) .ord-chip { color: #2a1200; background: linear-gradient(135deg, #ffb35c, #ff922b); }
+html.theme-dark body:not([data-tab="gacha"]) .ord-chip.ghost { background: rgba(255,255,255,.06); color: transparent; }
+html.theme-dark body:not([data-tab="gacha"]) :is(.ord-slot, .mt-item, .pc-card).right { background: var(--ans-ok-bg) !important; border-color: var(--ans-ok-line) !important; color: var(--ans-ok-ink) !important; }
+html.theme-dark body:not([data-tab="gacha"]) :is(.ord-slot, .mt-item, .pc-card).wrong { background: var(--ans-ng-bg) !important; border-color: var(--ans-ng-line) !important; color: var(--ans-ng-ink) !important; }
 /* なかま分け */
-body:not([data-tab="gacha"]) .srt-bin { background: rgba(255,255,255,.04); border-color: rgba(151,117,250,.5); }
-body:not([data-tab="gacha"]) .srt-bin.over { background: rgba(151,117,250,.18); border-color: #9775fa; }
-body:not([data-tab="gacha"]) .srt-bh { color: #c5b5ff; }
+html.theme-dark body:not([data-tab="gacha"]) .srt-bin { background: rgba(255,255,255,.04); border-color: rgba(151,117,250,.5); }
+html.theme-dark body:not([data-tab="gacha"]) .srt-bin.over { background: rgba(151,117,250,.18); border-color: #9775fa; }
+html.theme-dark body:not([data-tab="gacha"]) .srt-bh { color: #c5b5ff; }
 /* ◯×：ボタンの色を深めて 白い字を読みやすく／「このこたえ」の枠も紺に */
-body:not([data-tab="gacha"]) .tf-b.maru { background: linear-gradient(160deg, #d63333, #a51d24); }
-body:not([data-tab="gacha"]) .tf-b.batsu { background: linear-gradient(160deg, #1971c2, #124f8c); }
-body:not([data-tab="gacha"]) .quiz-layer .tf-cand { background: rgba(151,117,250,.1); border-color: rgba(151,117,250,.55); color: var(--ans-ink); }
-body:not([data-tab="gacha"]) .quiz-layer .tf-cand::before { color: #c5b5ff; }
+html.theme-dark body:not([data-tab="gacha"]) .tf-b.maru { background: linear-gradient(160deg, #d63333, #a51d24); }
+html.theme-dark body:not([data-tab="gacha"]) .tf-b.batsu { background: linear-gradient(160deg, #1971c2, #124f8c); }
+html.theme-dark body:not([data-tab="gacha"]) .quiz-layer .tf-cand { background: rgba(151,117,250,.1); border-color: rgba(151,117,250,.55); color: var(--ans-ink); }
+html.theme-dark body:not([data-tab="gacha"]) .quiz-layer .tf-cand::before { color: #c5b5ff; }
 /* 数字キー */
-body:not([data-tab="gacha"]) .key { background: var(--ans-bg); color: var(--ans-ink); border-bottom-color: #0c1228; box-shadow: inset 0 0 0 1.5px var(--ans-line); }
-body:not([data-tab="gacha"]) .key.ok { background: #1971c2; color: #fff; border-bottom-color: #0f3f73; box-shadow: none; }
+html.theme-dark body:not([data-tab="gacha"]) .key { background: var(--ans-bg); color: var(--ans-ink); border-bottom-color: #0c1228; box-shadow: inset 0 0 0 1.5px var(--ans-line); }
+html.theme-dark body:not([data-tab="gacha"]) .key.ok { background: #1971c2; color: #fff; border-bottom-color: #0f3f73; box-shadow: none; }
 /* 英語の4択・カード */
-body:not([data-tab="gacha"]) .quiz-layer .e4-opt { background: var(--ans-bg); color: var(--ans-ink); border-color: var(--ans-line); border-bottom-color: #0c1228; }
-body:not([data-tab="gacha"]) .quiz-layer .e4-opt.right { background: var(--ans-ok-bg); border-color: var(--ans-ok-line); color: var(--ans-ok-ink); }
-body:not([data-tab="gacha"]) .quiz-layer .e4-opt.wrong { background: var(--ans-ng-bg); border-color: var(--ans-ng-line); color: var(--ans-ng-ink); }
-body:not([data-tab="gacha"]) .memo-fab { color: #2b1600; }
+html.theme-dark body:not([data-tab="gacha"]) .quiz-layer .e4-opt { background: var(--ans-bg); color: var(--ans-ink); border-color: var(--ans-line); border-bottom-color: #0c1228; }
+html.theme-dark body:not([data-tab="gacha"]) .quiz-layer .e4-opt.right { background: var(--ans-ok-bg); border-color: var(--ans-ok-line); color: var(--ans-ok-ink); }
+html.theme-dark body:not([data-tab="gacha"]) .quiz-layer .e4-opt.wrong { background: var(--ans-ng-bg); border-color: var(--ans-ng-line); color: var(--ans-ng-ink); }
+html.theme-dark body:not([data-tab="gacha"]) .memo-fab { color: #2b1600; }
 /* 紙のテスト（漢字テスト・定期テスト・単元テスト）は 白い紙に こい字 */
-body:not([data-tab="gacha"]) :is(.kj50, .kj-cover, .kj-hero-card, .ex-paper, .ct-sheet, .ct-paper) { --text: #1b1d3a; --ink: #1b1d3a; --muted: #5c6378; --faint: #7b8199; --surface: #fff; --line: #e9ecef; --line2: #dee2e6; color: #1b1d3a; }
-body:not([data-tab="gacha"]) .kj50 .qz-n { color: #3b4a6b; }
-body:not([data-tab="gacha"]) .ex-paper .tf-cand { background: #fff; border-color: #b8bce0; color: #1b1d3a; }
-body:not([data-tab="gacha"]) .ex-paper .tf-cand::before { color: #7048e8; }
-body:not([data-tab="gacha"]) :is(.ct-no, .kj50-kind) { background: #1971c2; }
-body:not([data-tab="gacha"]) .kj-hero-card .kj-hk { color: #1864ab; }
+html.theme-dark body:not([data-tab="gacha"]) :is(.kj50, .kj-cover, .kj-hero-card, .ex-paper, .ct-sheet, .ct-paper) { --text: #1b1d3a; --ink: #1b1d3a; --muted: #5c6378; --faint: #7b8199; --surface: #fff; --line: #e9ecef; --line2: #dee2e6; color: #1b1d3a; }
+html.theme-dark body:not([data-tab="gacha"]) .kj50 .qz-n { color: #3b4a6b; }
+html.theme-dark body:not([data-tab="gacha"]) .ex-paper .tf-cand { background: #fff; border-color: #b8bce0; color: #1b1d3a; }
+html.theme-dark body:not([data-tab="gacha"]) .ex-paper .tf-cand::before { color: #7048e8; }
+html.theme-dark body:not([data-tab="gacha"]) :is(.ct-no, .kj50-kind) { background: #1971c2; }
+html.theme-dark body:not([data-tab="gacha"]) .kj-hero-card .kj-hk { color: #1864ab; }
+
+/* ===== v1.16.4 白いテーマを標準に（紺はマイページ＞表示＞画面の色 で選べる） ===== */
+/* ダッシュボード（レベル・連続・今日の目標・1週間） */
+html:not(.theme-dark) .dash { background: radial-gradient(140% 90% at 100% 0%, rgba(77,171,247,.13), transparent 55%), linear-gradient(180deg, #ffffff, #f5f7ff); border: 1px solid #e3e8f5; box-shadow: 0 10px 28px rgba(60,70,140,.10), inset 0 1px 0 #fff; color: #1b1d3a; }
+html:not(.theme-dark) :is(.lv-k, .dash-tile small, .wk-h, .wk-c small) { color: #5c6378; }
+html:not(.theme-dark) :is(.xp-t, .wk-h b, .wk-n, .dash-tile b, .wk-c.today small) { color: #1b1d3a; }
+html:not(.theme-dark) .xp-bar { background: #e9ecf5; }
+html:not(.theme-dark) .xp-bar i { box-shadow: none; }
+html:not(.theme-dark) .dash-tile { background: #f6f8fd; border-color: #e6eaf5; }
+html:not(.theme-dark) .dash-tile.st.on b { color: #d9480f; }
+html:not(.theme-dark) .dg-bg { stroke: #e6eaf5; }
+html:not(.theme-dark) .wk { background: #f6f8fd; border-color: #e6eaf5; }
+html:not(.theme-dark) .wk-c.today i { box-shadow: 0 0 0 2px rgba(27,29,58,.25); }
+html:not(.theme-dark) .dash-coin { background: #fff9db; border-color: #ffd43b; color: #5c3c00; }
+html:not(.theme-dark) .dash-coin b { color: #5c3c00; }
+/* はじめての設定（ようこそ・年れい・同意・学年・スタイル） */
+html:not(.theme-dark) .ob { background: radial-gradient(120% 60% at 50% 0%, #e6eeff, transparent 60%), linear-gradient(180deg, #f7f9ff, #ffffff); color: #1b1d3a; }
+html:not(.theme-dark) .ob h2 { color: #1b1d3a; }
+html:not(.theme-dark) :is(.ob-lead, .ob-gh, .ob-back, .ob-st small, .ob-feats small) { color: #5c6378; }
+html:not(.theme-dark) .ob-dots i { background: #dfe4f1; }
+html:not(.theme-dark) .ob-dots i.on { background: linear-gradient(90deg, #4dabf7, #9775fa); }
+html:not(.theme-dark) :is(.ob-grades button, .ob-age button):not(.on) { border-color: #dfe4f1; background: #fff; color: #1b1d3a; box-shadow: 0 2px 6px rgba(60,70,140,.06); }
+html:not(.theme-dark) :is(.ob-list, .ob-check, .ob-feats li, .ob-policy) { background: #f4f6fc; border: 1px solid #e3e8f5; color: #1b1d3a; }
+html:not(.theme-dark) :is(.ob-policy b, .ob-feats b) { color: #1b1d3a; }
+html:not(.theme-dark) .ob-links a { color: #1864ab; }
+html:not(.theme-dark) .ob-st { border-color: #dfe4f1; background: #fff; color: #1b1d3a; }
+html:not(.theme-dark) .ob-st.on { border-color: #4dabf7; box-shadow: 0 8px 22px rgba(77,171,247,.2); }
+html:not(.theme-dark) .ob-prev.simple { background: #eef2fb; }
+html:not(.theme-dark) :is(.ob-logo, .au-icon) { background: radial-gradient(circle at 50% 35%, rgba(255,212,59,.28), #f4f6fc 70%); border-color: #e3e8f5; }
+/* キャラクター表示カード */
+html:not(.theme-dark) .ch-set.on { box-shadow: 0 0 0 1px rgba(112,72,232,.2), 0 8px 20px rgba(60,70,140,.08); }
+html:not(.theme-dark) .ch-chips span { background: #f1f3f9; color: #5c6378; }
+html:not(.theme-dark) .ch-set.on .ch-chips span { background: #f3f0ff; color: #5f3dc4; border-color: #d0bfff; }
+/* 答えのボタン（白い面＋はっきりした枠、正解は緑・まちがいは赤＋✓✕） */
+html:not(.theme-dark) .opt { position: relative; background: #fff !important; color: #1b1d3a !important; border: 2px solid #d3daec !important; border-bottom: 4px solid #bfc8e0 !important; box-shadow: 0 4px 12px rgba(60,70,140,.08) !important; }
+html:not(.theme-dark) .opt:focus-visible { outline: 3px solid #4dabf7; outline-offset: 2px; }
+@media (hover: hover) { html:not(.theme-dark) .opt:not([disabled]):hover { border-color: #4dabf7 !important; } }
+html:not(.theme-dark) .opt.right { background: #ebfbee !important; border-color: #2f9e44 !important; border-bottom-color: #2b8a3e !important; color: #1b5e20 !important; padding-right: 44px; box-shadow: 0 0 0 3px rgba(47,158,68,.18) !important; }
+html:not(.theme-dark) .opt.wrong { background: #fff5f5 !important; border-color: #e03131 !important; border-bottom-color: #c92a2a !important; color: #8a1c1c !important; padding-right: 44px; box-shadow: 0 0 0 3px rgba(224,49,49,.15) !important; }
+html:not(.theme-dark) :is(.opt.right, .opt.wrong)::after { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 900; line-height: 1; color: #fff; }
+html:not(.theme-dark) .opt.right::after { content: "✓"; background: #2b8a3e; }
+html:not(.theme-dark) .opt.wrong::after { content: "✕"; background: #e03131; }
+html:not(.theme-dark) .opt[disabled]:not(.right):not(.wrong):not(.on) { color: #5c6378 !important; border-color: #e3e8f5 !important; box-shadow: none !important; }
+html:not(.theme-dark) .mul-o.on { background: #f3f0ff !important; border-color: #7048e8 !important; color: #2b1d6e !important; box-shadow: 0 0 0 2.5px rgba(112,72,232,.3) !important; }
+html:not(.theme-dark) .mul-o.miss { background: #ebfbee !important; border-color: #2f9e44 !important; color: #1b5e20 !important; }
+html:not(.theme-dark) :is(.ord-slot, .mt-item, .pc-card).right { color: #1b5e20; }
+html:not(.theme-dark) :is(.ord-slot, .mt-item, .pc-card).wrong { color: #8a1c1c; }
+html:not(.theme-dark) .key.ok { background: #1971c2; }
+.memo-fab { color: #2b1600; }
+html:not(.theme-dark) .srt-bh { color: #5f3dc4; }
+html:not(.theme-dark) :is(.ct-no, .kj50-kind) { background: #1971c2; }
+/* ログイン（ようこそ・ログインしました・記録の引きつぎ）も白に */
+html:not(.theme-dark) .auth-layer:is(.v-welcome, .v-done, .v-carry) { background: radial-gradient(120% 60% at 50% 0%, #e6eeff 0%, transparent 60%), linear-gradient(180deg, #f7f9ff, #ffffff); color: #1b1d3a; }
+html:not(.theme-dark) .auth-layer:is(.v-welcome, .v-done, .v-carry) :is(p, small, .au-sub, .au-legal, .au-lead) { color: #4a5068; }
+html:not(.theme-dark) .auth-layer:is(.v-welcome, .v-done, .v-carry) :is(h1, h2, b) { color: #1b1d3a; }
+html:not(.theme-dark) .auth-layer:is(.v-welcome, .v-done, .v-carry) a { color: #5b3fd0; }
+html:not(.theme-dark) .au-btn.mail { background: #fff; color: #1b1d3a; border-color: #d3daec; }
+html:not(.theme-dark) .au-later { color: #4a5068; }
+html:not(.theme-dark) :is(.au-carry-box div, .au-tip) { background: #f4f6fc; border-color: #e3e8f5; color: #1b1d3a; }
+html:not(.theme-dark) .au-sky i { color: #f0b400; }
