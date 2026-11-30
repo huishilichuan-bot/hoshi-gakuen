@@ -190,13 +190,20 @@
   const ZX = (x) => (x - ZW / 2) * SC, ZZ = (y) => (y - ZH / 2) * SC;
   const zombieDef = Object.assign({}, BASE, {
     id: "zombie", e: "🧟", n: "ゾンビサバイバル", c: "#5c940d", genre: "battle", title: "ゾンビサバイバル",
-    d: "3Dのまっくらな墓地で、四方からせまるゾンビから60秒生きのびろ！矢印で動いて、「うつ」を押している間はいちばん近いゾンビをねらってうつ。",
-    help: "矢印：動く（斜めうしろから見たカメラ）<br>うつ（押している間）：近いゾンビへ自動ねらい<br>ゾンビにさわられるとHPが減る。60秒生きのびたら勝ち！<br>たおした数が記録になるよ",
+    d: "3Dのまっくらな墓地で、四方からせまるゾンビから60秒生きのびろ！矢印で動いて、「うつ」を押している間はいちばん近いゾンビをねらってうつ。❤️で回復、⚡で連射！ はじめはゆっくり、だんだんふえるよ。",
+    help: "矢印：動く（斜めうしろから見たカメラ）<br>うつ（押している間）：近いゾンビへ自動ねらい<br>ゾンビにさわられるとHPが減る（そのあと1秒は無敵）。❤️で回復・⚡で6秒間れんしゃ<br>はじめの15秒はゆっくり。60秒生きのびたら勝ち！ たおした数が記録になるよ",
     buttons: [{ k: "a", label: "うつ", cls: "go big" }], sky: 0x16222c, fogCol: 0x16222c, fogNear: 14, fogFar: 42, hemiI: 0.6, sunI: 0.3,
     setup(ctx) {
       const { T, scene, camera, inp, S, FX } = ctx; const di = { easy: 0, normal: 1, hard: 2, ultra: 3 }[ctx.diff]; const d = di == null ? 1 : di;
-      const g = { t: 0, el: 0, kills: 0, spawnT: 2, done: false, over: null, buls: [], zs: [], obs: [], cd: 0 };
-      const me = { x: ZW / 2, y: ZH - 90, hp: 100, max: 100, a: -Math.PI / 2, moving: false, hurtT: 0 };
+      // v1.16.5 バランス（固定の数字）：小1〜中3が楽しく勝てるように。はじめはゆっくり、後半に山場
+      const ZB = {
+        hp: [200, 150, 120, 100][d], dmg: [8, 10, 12, 14][d], inv: 1.0, push: 40,
+        spawn0: 2.5, spawnBase: [2.4, 1.9, 1.5, 1.2][d], spawnSlope: 0.018, spawnMin: [0.9, 0.7, 0.55, 0.45][d], cap: [6, 9, 12, 16][d],
+        spd: [30, 42], spdDiff: 6, spdRamp: 0.25, calm: 15, calmMul: 0.85,
+        fire: 0.22, rapid: 0.11, rapidT: 6, heal: 30, healEvery: [7, 9, 11, 13][d], healMax: 2, bolt0: 12, boltEvery: 20
+      };
+      const g = { t: 0, el: 0, kills: 0, spawnT: ZB.spawn0, done: false, over: null, buls: [], zs: [], obs: [], cd: 0, items: [], healT: ZB.healEvery, boltT: ZB.bolt0, rapidT: 0, wave: 1, hits: 0 };
+      const me = { x: ZW / 2, y: ZH - 90, hp: ZB.hp, max: ZB.hp, a: -Math.PI / 2, moving: false, hurtT: 0, invT: 0 };
       for (let i = 0; i < 7; i++) g.obs.push({ x: rnd(40, ZW - 40), y: rnd(110, ZH - 150), r: rnd(16, 28) });
       // ---- 墓地 ----
       const dirt = noiseTex(T, "#3f4f33", ["#364529", "#485a3a", "#2f3c25", "#555a3a"], 3); dirt.repeat.set(10, 14);
@@ -224,13 +231,28 @@
       const pool = []; for (let i = 0; i < 26; i++) { const a = athlete(T, scene, { shirt: SHIRTS[i % SHIRTS.length], pants: 0x2f3436, skin: 0x94d82d, hair: 0x2b3a1a, sock: 0x6c757d, shoe: 0x343a40, noBake: true }); a.armL.userData.el.rotation.x = -0.3; a.armR.userData.el.rotation.x = -0.3; bakeTree(T, a.g); shadowOn(T, a.g); a.shadow.visible = false; const eye = new T.Mesh(G(T, "zeye", () => new T.BoxGeometry(0.2, 0.05, 0.03)), new T.MeshBasicMaterial({ color: 0xff3b3b })); eye.position.set(0, 0.01, 0.135); a.head.add(eye); a.g.visible = false; const bar = hpBar(T, scene, 0, 0.8, 0xff6b5a); bar.g.visible = false; pool.push({ a, bar, used: false }); }
       const bGeo = new T.SphereGeometry(0.14, 8, 6), bMat = new T.MeshBasicMaterial({ color: 0xffe066 });
       const fl = []; let walkT = 0, shakeT = 0, flashT = 0;
-      function hurt(dmg) { me.hp -= dmg; me.hurtT = 0.3; ctx.shake.add(0.35); if (navigator.vibrate) navigator.vibrate(30); FX.SFX.hit && FX.SFX.hit(); floater(ctx, fl, ZX(me.x), 2.2, ZZ(me.y), "-" + dmg, "#ff8a7a"); ctx.fx3.burst(new T.Vector3(ZX(me.x), 1.2, ZZ(me.y)), [0xff6b6b, 0x8b0000], 8, 2, 0.4); if (me.hp <= 0 && !g.over) { g.over = { win: false, t: 0 }; ctx.big("やられた…", 1.5, "#ff8787"); } }
+      function hurt(dmg) { if (me.invT > 0 || g.over) return; me.invT = ZB.inv; g.hits++;
+        for (const z of g.zs) { if (z.dead) continue; const dd = Math.hypot(z.x - me.x, z.y - me.y); if (dd < 60 && dd > 0.1) { z.x += (z.x - me.x) / dd * ZB.push; z.y += (z.y - me.y) / dd * ZB.push; } }
+        me.hp -= dmg; me.hurtT = 0.3; ctx.shake.add(0.35); if (navigator.vibrate) navigator.vibrate(30); FX.SFX.hit && FX.SFX.hit(); floater(ctx, fl, ZX(me.x), 2.2, ZZ(me.y), "-" + dmg, "#ff8a7a"); ctx.fx3.burst(new T.Vector3(ZX(me.x), 1.2, ZZ(me.y)), [0xff6b6b, 0x8b0000], 8, 2, 0.4); if (me.hp <= 0 && !g.over) { g.over = { win: false, t: 0 }; ctx.big("やられた…", 1.5, "#ff8787"); } }
       const blocked = (x, y, r) => g.obs.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + r);
       const move = (u, dx, dy, r) => { const nx = clamp(u.x + dx, r, ZW - r), ny = clamp(u.y + dy, r, ZH - r); if (!blocked(nx, u.y, r)) u.x = nx; if (!blocked(u.x, ny, r)) u.y = ny; };
       function spawnZ(el) {
         const rig = pool.find((p) => !p.used); if (!rig) return; rig.used = true; rig.a.g.visible = true; rig.a.g.rotation.set(0, 0, 0); rig.a.g.position.y = 0; rig.bar.g.visible = true; rig.gone = false;
         const side = Math.floor(rnd(0, 4)); const x = side < 2 ? rnd(0, ZW) : side === 2 ? -10 : ZW + 10, y = side === 0 ? -10 : side === 1 ? ZH + 10 : rnd(0, ZH);
-        const hp = 2 + Math.floor(el / 20) + (d > 1 ? 1 : 0); g.zs.push({ x, y, hp, max: hp, a: 0, sp: rnd(38, 55) + d * 8 + el * 0.4, rig, hitT: 0, dead: false, dieT: 0, ph: rnd(0, 6) });
+        const hp = (el < ZB.calm ? 1 : 2 + Math.floor((el - ZB.calm) / 20)) + (d > 1 ? 1 : 0);
+        const sp = (rnd(ZB.spd[0], ZB.spd[1]) + d * ZB.spdDiff + el * ZB.spdRamp) * (el < ZB.calm ? ZB.calmMul : 1);
+        g.zs.push({ x, y, hp, max: hp, a: 0, sp, rig, hitT: 0, dead: false, dieT: 0, ph: rnd(0, 6) });
+      }
+      // ---- 拾えるもの（❤️回復・⚡れんしゃ） ----
+      const healGeo = new T.BoxGeometry(0.55, 0.55, 0.55), healMat = new T.MeshLambertMaterial({ color: 0xff4d6d, emissive: 0x7a0f22 }), crossMat = new T.MeshBasicMaterial({ color: 0xffffff });
+      const boltGeo = new T.OctahedronGeometry(0.36), boltMat = new T.MeshLambertMaterial({ color: 0xffd43b, emissive: 0x8a6d00 });
+      function spawnItem(kind) {
+        let x = 0, y = 0; for (let k = 0; k < 20; k++) { x = rnd(40, ZW - 40); y = rnd(60, ZH - 60); if (!blocked(x, y, 18) && Math.hypot(x - me.x, y - me.y) > 70) break; }
+        const m = new T.Group();
+        if (kind === "heal") { m.add(new T.Mesh(healGeo, healMat)); m.add(new T.Mesh(new T.BoxGeometry(0.4, 0.12, 0.57), crossMat), new T.Mesh(new T.BoxGeometry(0.12, 0.4, 0.57), crossMat)); }
+        else m.add(new T.Mesh(boltGeo, boltMat));
+        const ring = new T.Mesh(new T.RingGeometry(0.42, 0.55, 24), new T.MeshBasicMaterial({ color: kind === "heal" ? 0xff8fa3 : 0xffe066, transparent: true, opacity: 0.8, side: T.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = -0.55; m.add(ring);
+        scene.add(m); g.items.push({ kind, x, y, m, t: 0 });
       }
       const camL = new T.Vector3(0, 0, 3); camera.position.set(0, 10, 13); camera.lookAt(0, 0.5, 2);
       function update(dt) {
@@ -241,17 +263,28 @@
         let mx = inp.x(), my = -inp.y(); const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
         me.moving = alive && ml > 0.05; if (alive) move(me, mx * 150 * dt, my * 150 * dt, 13);
         if (me.moving) me.a = Math.atan2(my, mx);
-        me.hurtT = Math.max(0, me.hurtT - dt); g.cd -= dt;
+        me.hurtT = Math.max(0, me.hurtT - dt); me.invT = Math.max(0, me.invT - dt); g.rapidT = Math.max(0, g.rapidT - dt); g.cd -= dt;
         let near = null, nd = 1e9; for (const z of g.zs) { if (z.dead) continue; const dd = Math.hypot(z.x - me.x, z.y - me.y); if (dd < nd) { nd = dd; near = z; } }
         if (alive && inp.held.a && g.cd <= 0) {
-          const a = near && nd < 320 ? Math.atan2(near.y - me.y, near.x - me.x) : me.a; me.a = a; g.cd = 0.28;
+          const a = near && nd < 320 ? Math.atan2(near.y - me.y, near.x - me.x) : me.a; me.a = a; g.cd = g.rapidT > 0 ? ZB.rapid : ZB.fire;
           const m = new T.Mesh(bGeo, bMat); m.scale.set(1, 1, 2.4); scene.add(m); g.buls.push({ x: me.x + Math.cos(a) * 16, y: me.y + Math.sin(a) * 16, vx: Math.cos(a) * 340, vy: Math.sin(a) * 340, life: 1.2, m });
           S.shoot && S.shoot(); flashT = 0.08; ctx.fx3.burst(new T.Vector3(ZX(me.x + Math.cos(a) * 22), 1.25, ZZ(me.y + Math.sin(a) * 22)), [0xffe066, 0xffffff], 4, 1.4, 0.2);
         }
         // ゾンビ
         if (alive) {
-          g.spawnT -= dt; if (g.spawnT <= 0) { g.spawnT = Math.max(0.35, [1.6, 1.3, 1.05, 0.85][d] - g.el * 0.012); spawnZ(g.el); }
-          for (const z of g.zs) { if (z.dead) continue; const a = Math.atan2(me.y - z.y, me.x - z.x); z.a = a; z.x += Math.cos(a) * z.sp * dt; z.y += Math.sin(a) * z.sp * dt; if (Math.hypot(z.x - me.x, z.y - me.y) < 22) { z.hitT -= dt; if (z.hitT <= 0) { z.hitT = 0.7; hurt(12 + d * 2); } } }
+          g.spawnT -= dt; if (g.spawnT <= 0) { g.spawnT = Math.max(ZB.spawnMin, ZB.spawnBase - g.el * ZB.spawnSlope); if (g.zs.filter((z) => !z.dead).length < ZB.cap) spawnZ(g.el); }
+          const wv = g.el < 20 ? 1 : g.el < 40 ? 2 : 3; if (wv !== g.wave) { g.wave = wv; ctx.big(wv === 2 ? "ゾンビがふえてきた！" : "さいごの20秒！", 1.4, "#ffd43b"); }
+          // 拾えるもの
+          g.healT -= dt; if (g.healT <= 0) { g.healT = ZB.healEvery; if (g.items.filter((i) => i.kind === "heal").length < ZB.healMax) spawnItem("heal"); }
+          g.boltT -= dt; if (g.boltT <= 0) { g.boltT = ZB.boltEvery; if (!g.items.some((i) => i.kind === "bolt")) spawnItem("bolt"); }
+          g.items = g.items.filter((it) => {
+            if (Math.hypot(it.x - me.x, it.y - me.y) > 24) return true;
+            scene.remove(it.m); FX.SFX.star && FX.SFX.star();
+            if (it.kind === "heal") { const before = me.hp; me.hp = Math.min(me.max, me.hp + ZB.heal); floater(ctx, fl, ZX(me.x), 2.4, ZZ(me.y), "+" + Math.round(me.hp - before), "#69db7c"); ctx.fx3.burst(new T.Vector3(ZX(me.x), 1.2, ZZ(me.y)), [0x69db7c, 0xffffff], 10, 1.6, 0.4); }
+            else { g.rapidT = ZB.rapidT; ctx.big("⚡ れんしゃ！", 0.9, "#ffe066"); }
+            return false;
+          });
+          for (const z of g.zs) { if (z.dead) continue; const a = Math.atan2(me.y - z.y, me.x - z.x); z.a = a; z.x += Math.cos(a) * z.sp * dt; z.y += Math.sin(a) * z.sp * dt; if (Math.hypot(z.x - me.x, z.y - me.y) < 22) { z.hitT -= dt; if (z.hitT <= 0) { z.hitT = 0.7; hurt(ZB.dmg); } } }
           if (g.el >= 60 && !g.over) { g.over = { win: true, t: 0 }; FX.SFX.cheer && FX.SFX.cheer(); ctx.big("生きのこった！", 1.6, "#ffe066"); }
         }
         // 弾
@@ -259,7 +292,7 @@
         g.buls = g.buls.filter((b) => { const k = b.life > 0 && b.x > -30 && b.x < ZW + 30 && b.y > -30 && b.y < ZH + 30; if (!k) scene.remove(b.m); return k; });
       }
       return {
-        dbg: () => ({ t: g.t, el: g.el, kills: g.kills, hp: me.hp, zombies: g.zs.filter((z) => !z.dead).length, buls: g.buls.length, over: !!g.over, done: g.done, me }),
+        ZB, dbg: () => ({ items: g.items.map((i) => i.kind), rapid: g.rapidT, inv: me.invT, hits: g.hits, wave: g.wave, max: me.max, t: g.t, el: g.el, kills: g.kills, hp: me.hp, zombies: g.zs.filter((z) => !z.dead).length, buls: g.buls.length, over: !!g.over, done: g.done, me }),
         state: g, me,
         step(dt, t) {
           if (ctx.st.go && !g.done) update(dt);
@@ -276,11 +309,13 @@
           }
           g.zs = g.zs.filter((z) => !z.gone);
           g.buls.forEach((b) => { b.m.position.set(ZX(b.x), 1.2, ZZ(b.y)); b.m.rotation.y = Math.atan2(b.vx, b.vy); });
+          for (const it of g.items) { it.t += dt; it.m.position.set(ZX(it.x), 0.75 + Math.sin(it.t * 3) * 0.12, ZZ(it.y)); it.m.rotation.y = it.t * 1.8; }
+          pa.g.visible = !(me.invT > 0 && Math.floor(me.invT * 12) % 2 === 1);
           stepFloaters(ctx, fl, dt);
           const tx = ZX(me.x) * 0.85, tz = ZZ(me.y) - 1.2; camL.x = lerp(camL.x, tx, Math.min(1, dt * 4)); camL.z = lerp(camL.z, tz, Math.min(1, dt * 4));
           camera.position.set(camL.x * 0.9, 12.5, camL.z + 11.5); camera.lookAt(camL.x, 0.4, camL.z - 0.8);
           const left = Math.max(0, 60 - g.el);
-          ctx.hud({ big: "⏱ " + left.toFixed(0) + "秒", sub: "❤️ " + Math.max(0, Math.ceil(me.hp)) + "/" + me.max, sub2: "🧟 たおした数 " + g.kills, gauge: me.hp / me.max });
+          ctx.hud({ big: "⏱ " + left.toFixed(0) + "秒", sub: "❤️ " + Math.max(0, Math.ceil(me.hp)) + "/" + me.max, sub2: "🧟 たおした数 " + g.kills + (g.rapidT > 0 ? "　⚡れんしゃ " + g.rapidT.toFixed(0) + "秒" : ""), gauge: me.hp / me.max });
         }
       };
     }

@@ -46,14 +46,20 @@ with sync_playwright() as p:
     ok("ゾンビ：3D（canvas）", pg.locator("canvas.r3d-gl").count() == 1)
     labs = pg.evaluate("[...document.querySelectorAll('.r3d-btn[data-hold]')].map(b => b.dataset.hold + ':' + b.textContent + ':' + (b.dataset.kbd || ''))")
     ok("ゾンビ：うつボタンとキー名 %s" % labs, any(l.startswith('a:うつ:Z / J') for l in labs))
-    pg.keyboard.down("j"); pg.wait_for_timeout(5000)
+    pg.keyboard.down("j")
+    for _ in range(30):  # v1.16.5：はじめはゾンビがゆっくり来るので、最大15秒まつ
+        pg.wait_for_timeout(500)
+        if pg.evaluate("__G3D.game.dbg().kills") >= 1: break
     d = pg.evaluate(D); pg.keyboard.up("j")
     ok("ゾンビ：Jでうてる・たおせる（kills %d）" % d['kills'], d['kills'] >= 1, d)
     pg.keyboard.down("ArrowLeft"); pg.wait_for_timeout(600); pg.keyboard.up("ArrowLeft")
     pg.evaluate("__G3D.game.state.el = 59.5"); pg.wait_for_timeout(4500)
     ok("ゾンビ：60秒生きのこって勝ち", pg.evaluate("!!__G3D.done"), pg.evaluate(D))
     pg.wait_for_timeout(1500); ok("ゾンビ：結果画面", "生きのこ" in pg.locator("body").inner_text() or "たおした" in pg.locator("body").inner_text())
-    openg(pg, "GCGames.open['zombie']('hard')"); pg.evaluate("__G3D.game.me.hp = 1"); pg.wait_for_timeout(9000)
+    openg(pg, "GCGames.open['zombie']('hard')"); pg.evaluate("__G3D.game.me.hp = 1")
+    for _ in range(60):
+        if pg.evaluate("!!__G3D.done"): break
+        pg.wait_for_timeout(500)
     ok("ゾンビ：HPがなくなると終了", pg.evaluate("!!__G3D.done"), pg.evaluate(D))
     # ---- 雪合戦ロイヤル：敵が見える・方向がわかる
     openg(pg, "GCGames.open['snowfight']('normal')")

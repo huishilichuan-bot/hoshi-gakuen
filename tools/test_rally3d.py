@@ -29,6 +29,8 @@ with sync_playwright() as p:
             d = pg.evaluate("__G3D.game.dbg()")
             pts = d['my'] + d['op']; mx = max(mx, d['rallyN'])
             if d['phase'] == 'serve' and d['server'] == 'me': pg.keyboard.press("Space")
+            if d['phase'] == 'rally' and d['hitter'] == 'cpu' and d['tc'] < 0.2 and pg.evaluate("__G3D.game.dbg().swingAt") < pg.evaluate("performance.now()") and not d.get('_p'):
+                pg.keyboard.press("Space")
             tgt = d['pred']['x'] if (d['pred'] and d['hitter'] == 'cpu') else None
             dx = (tgt - d['px']) if tgt is not None else -d['px']
             th = 0.25 if tgt is not None else 0.4
@@ -49,7 +51,7 @@ with sync_playwright() as p:
             pg.wait_for_timeout(100)
         ok(gid + "：点が入る（%d-%d）" % (d['my'], d['op']), d['op'] + d['my'] > pts)
         lab = pg.evaluate("[...document.querySelectorAll('.r3d-btn')].map(b => b.textContent).join('|')")
-        ok(gid + "：ボタン名（%s）" % lab, ('サーブ' in lab) or (word in lab))
+        ok(gid + "：ボタン名（%s）" % lab, ('サーブ' in lab) or (word in lab) or ('打つ' in lab))
     ok("エラーなし", not errs, errs[:3])
     br.close()
 print("\n失敗:", fails if fails else "なし"); sys.exit(1 if fails else 0)

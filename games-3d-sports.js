@@ -331,13 +331,16 @@
 
   // =====================================================================
   // 卓球・テニス：ラリーの共通エンジン
-  //   ←→で動く。ボールが届くところに来ると自動でふる（打つ位置で角度が変わる）。
-  //   スペース：サーブ／高いボール（チャンス）はスマッシュ。←→を押しながら打つとその向きへ。
+  //   ←→で動いて、ボールが来るタイミングで「打つ」（Z／スペース／画面の打つボタン）。v1.16.5：自動では打たない。
+  //   はやめ・おそめで左右にそれ、ぴったりだと速い球（ナイス！）。高いボール（チャンス）はスマッシュ。←→を押しながら打つとその向きへ。
   // =====================================================================
+  const HELP_HIT = "←→ で動いて、足もとの輪（打つところ）にボールを入れよう<br>輪が緑に光ったら「打つ」（Z・スペース・画面のボタン）！ 自動では打たないよ<br>はやいと左・おそいと右へそれる。ぴったりで「ナイス！」の速い球<br>光るボールで打つとスマッシュ";
+  // タイミングの数字（固定）。早め＝ボールが来る何秒前までに押してよいか、遅め＝通りすぎてから何秒まで間に合うか
+  const HIT_WIN = { early: { easy: 0.42, normal: 0.34, hard: 0.28, ultra: 0.24 }, late: { easy: 0.12, normal: 0.09, hard: 0.07, ultra: 0.06 }, reach: { easy: 1.15, normal: 1.05, hard: 1.0, ultra: 0.95 }, sweet: 0.12, cool: 0.38 };
   function rally(cfg) {
     HM3D.register({
       id: cfg.id, e: cfg.e, n: cfg.n, c: cfg.c, genre: "sports", title: cfg.n, d: cfg.d,
-      help: cfg.help || "←→ で動く（ボールに近づくと自動でふるよ）<br>ラケットのはしで打つと角度がつく・←→を押しながら打つとその向きへ<br>スペース：サーブ／光るボールはスマッシュ",
+      help: cfg.help || HELP_HIT,
       arrows: "lr", buttons: [{ k: "a", label: "サーブ", cls: "go big" }],
       sky: cfg.sky, fog: cfg.fog, fogNear: cfg.fogNear, fogFar: cfg.fogFar, far: cfg.far || 300, fov: cfg.fov || 55, countdown: false,
       hemiSky: cfg.hemiSky, hemiGround: cfg.hemiGround, hemiI: cfg.hemiI, sunI: cfg.sunI,
@@ -388,6 +391,16 @@
         const cpuReact = { easy: 0.34, normal: 0.24, hard: 0.16, ultra: 0.1 }[D] || 0.2;
         const cpuPow = { easy: 0.88, normal: 1, hard: 1.1, ultra: 1.2 }[D] || 1;
         const mySpd = P.mySpd;
+        const WE = HIT_WIN.early[D] || 0.34, WL = HIT_WIN.late[D] || 0.09, RM = HIT_WIN.reach[D] || 1.05, SW = HIT_WIN.sweet;
+        let swingAt = -9, late = null, myHits = 0, autoHits = 0, lastQ = null, missWhy = "";
+        const ringR = P.markR * 1.8;
+        const hitRing = new T.Mesh(new T.RingGeometry(ringR * 0.72, ringR, 32), new T.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide }));
+        hitRing.rotation.x = -Math.PI / 2; scene.add(hitRing);
+        const ringCol = new T.Color();
+        // 通過までの時間（ボールが自分の打つ面に来るまで）
+        const toCross = () => (hitter === "cpu" && vel.z < -0.01 ? (pos.z - PZ) / -vel.z : 99);
+        const inReachNow = () => Math.abs(pos.x - px) < P.reach * RM && pos.y > P.hitY[0] && pos.y < P.hitY[1];
+        function miss(msg) { if (missWhy) return; missWhy = msg; ctx.big(msg, 0.8, "#ffa94d"); }
         const dragStep = (v, h) => { if (P.drag) v.multiplyScalar(Math.max(0, 1 - P.drag * v.length() * h)); };
         // 空気ていこう（シャトル）があるとき：ねらった所に落ちるように、はじめの速さを何回か直す
         function solveDrag(from, tx, tz, Tt) {
@@ -430,7 +443,7 @@
         }
         function rallyRate() { return Math.min(1, rallyN / P.rampN); }
         function shoot(who, tx, tz, Tt) {
-          hitter = who; landed = null; vel.copy(solve(pos, tx, tz, Tt));
+          hitter = who; landed = null; missWhy = ""; vel.copy(solve(pos, tx, tz, Tt));
           mark.position.set(tx, surfAt(tx, tz) + 0.012, tz); mark.material.opacity = 0;
           rallyN++; maxRally = Math.max(maxRally, rallyN);
           S.pop(); FX.SFX.hit && 0;
@@ -447,9 +460,9 @@
           mark.material.opacity = 0; glow.material.opacity = 0;
           hud();
         }
-        function hud() { ctx.hud({ big: "あなた " + my + " - " + op + " あいて", sub: TO + "点先取" + (rallyN > 2 ? "・ラリー " + rallyN : ""), sub2: phase === "serve" && server === "me" ? "スペースでサーブ" : "", right: "最長ラリー <b>" + maxRally + "</b>" }); }
+        function hud() { ctx.hud({ big: "あなた " + my + " - " + op + " あいて", sub: TO + "点先取" + (rallyN > 2 ? "・ラリー " + rallyN : ""), sub2: phase === "serve" && server === "me" ? "Z・スペース・ボタンでサーブ" : "輪が緑のときに「打つ」", right: "最長ラリー <b>" + maxRally + "</b>" }); }
         function resetServe() {
-          phase = "serve"; tP = 0; hitter = null; landed = null; rallyN = 0; smashNow = false; chance = false; pred = null;
+          phase = "serve"; tP = 0; hitter = null; landed = null; rallyN = 0; smashNow = false; chance = false; pred = null; late = null; missWhy = ""; hitRing.material.opacity = 0;
           const tot = my + op; server = Math.floor(tot / 2) % 2 === 0 ? "me" : "cpu";
           vel.set(0, 0, 0); trail.forEach((m) => (m.visible = false));
           ctx.label("a", server === "me" ? "サーブ" : (P.smashWord || "スマッシュ"));
@@ -475,19 +488,25 @@
             point(landed === "cpu", landed === "cpu" ? "決まった！" : "とれなかった");
           }
         }
-        function myHit() {
+        function myHit(dtE) {
+          // dtE：押してから打つ面に来るまでの秒（マイナス＝通りすぎてから押した）
+          const tq = dtE >= SW ? clamp((dtE - SW) / Math.max(0.01, WE - SW), 0, 1) : -clamp((SW - dtE) / (SW + WL), 0, 1);
+          const perfect = Math.abs(tq) < 0.3; lastQ = { tq: Math.round(tq * 100) / 100, perfect }; myHits++; late = null;
           const off = clamp((pos.x - (px)) / P.reach, -1, 1); // 世界の x（画面では左が +）
-          const recent = tAll - lastA < 0.35 || inp.held.a;
+          const recent = Math.abs(tq) < 0.65;
           const high = pos.y > P.smashY;
           const aim = -inp.x(); // 画面右＝世界 -x
-          let tx = clamp(off * W * 0.42 + aim * W * 0.3 + rnd(-0.05, 0.05) * W, -W * 0.62, W * 0.62);
+          // はやい（tq＋）＝画面の左（世界 +x）へ、おそい（tq−）＝右へ
+          let tx = clamp(off * W * 0.3 + aim * W * 0.3 + tq * W * 0.24 + rnd(-0.04, 0.04) * W * (0.5 + Math.abs(tq)), -W * 0.62, W * 0.62);
           if (Math.abs(off) < 0.85) tx = clamp(tx, -W / 2 + P.edge, W / 2 - P.edge);
           let tz = lerp(P.tzMin, P.tzMax, 0.45 + Math.random() * 0.45);
           let Tt = P.flight * lerp(1, P.fastMul, rallyRate()) * (1 / Math.sqrt(sk));
           smashNow = false;
           if (recent && high) { smashNow = true; Tt *= 0.52; tz = lerp(P.tzMin, P.tzMax, 0.7 + Math.random() * 0.3); ctx.big((P.smashWord || "スマッシュ") + "！", 0.9, "#ffe066"); ctx.shake.add(0.25); FX.SFX.boost(); ctx.fx3.burst(pos.clone(), [0xffe066, 0xffffff], 14, 2, 0.4); }
-          else if (recent) { Tt *= 0.8; if (Math.random() < 0.15) tx = Math.sign(tx || 1) * (W / 2 + P.edge * 2); }
-          swing.me = 0; swing.meSide = pos.x - meA.g.position.x > 0 ? 1 : -1;
+          else if (perfect) { Tt *= 0.82; ctx.big("ナイス！", 0.6, "#69db7c"); ctx.fx3.burst(pos.clone(), [0x69db7c, 0xffffff], 8, 1.4, 0.3); ctx.shake.add(0.12); }
+          else { Tt *= lerp(1, 1.12, Math.abs(tq)); if (Math.abs(tq) > 0.85 && Math.random() < 0.3) tx = Math.sign(tx || 1) * (W / 2 + P.edge * 2); }
+          FX.SFX.hit && FX.SFX.hit();
+          if (swing.me < 0 || swing.me > 0.9) swing.me = 0.35; swing.meSide = pos.x - meA.g.position.x > 0 ? 1 : -1;
           shoot("me", tx, tz, Tt);
         }
         function cpuHit() {
@@ -506,11 +525,17 @@
         const camL = new T.Vector3(); const C = P.cam;
         camera.position.set(C[0], C[1], C[2]); camL.set(C[3], C[4], C[5]); camera.lookAt(camL);
         resetServe();
-        ctx.say(TO + "点先取！ スペースでサーブ", 2.2);
+        ctx.say(TO + "点先取！ ボールが来たら自分で「打つ」！", 2.4);
         return {
-          dbg: () => ({ phase, my, op, server, px, cx, hitter, landed, rallyN, ball: { x: pos.x, y: pos.y, z: pos.z, vz: vel.z }, pred, PZ, reach: P.reach, chance }),
+          dbg: () => ({ myHits, swingAt, lastQ, missWhy, tc: toCross(), inReach: inReachNow(), win: [WE, WL], late: !!late, phase, my, op, server, px, cx, hitter, landed, rallyN, ball: { x: pos.x, y: pos.y, z: pos.z, vz: vel.z }, pred, PZ, reach: P.reach, chance }),
           step(dt, t) {
             tAll = t; const aHit = inp.hit("a"); if (aHit) lastA = t;
+            // ラリー中の「打つ」：自分でふる。間に合えば打つ（遅めの受けつけ）
+            if (aHit && phase === "rally" && t - swingAt >= HIT_WIN.cool) {
+              swingAt = t; swing.me = 0; swing.meSide = pos.x - meA.g.position.x > 0 ? 1 : -1; S.swish && S.swish();
+              if (late && t <= late.until && hitter === "cpu" && phase === "rally") { pos.z = PZ; pos.x = late.x; pos.y = late.y; myHit(-(t - late.at)); }
+            }
+            if (late && t > late.until) { late = null; if (phase === "rally") miss("おそい！"); }
             tP += dt;
             // プレイヤーの移動
             const ix = phase === "point" ? 0 : -inp.x();
@@ -555,9 +580,13 @@
                 else if (pos.y < R && vel.y < 0) { pos.y = R; vel.y = -vel.y * P.bounce * 0.8; vel.x *= 0.8; vel.z *= 0.8; bounceAt(pos.x, pos.z); }
                 if (phase !== "rally") break;
                 // 打ち返し
-                if (hitter === "cpu" && (p0z - PZ) * (pos.z - PZ) <= 0) {
-                  if ((landed === "me" || P.noBounce) && Math.abs(pos.x - px) < P.reach && pos.y > P.hitY[0] && pos.y < P.hitY[1]) { pos.z = PZ; myHit(); }
-                  else if (landed === "me" || P.noBounce) { swing.me = 0; swing.meSide = pos.x > px ? 1 : -1; }
+                if (hitter === "cpu" && !late && (p0z - PZ) * (pos.z - PZ) <= 0) {
+                  if (landed === "me" || P.noBounce) {
+                    const dtE = tAll - swingAt;
+                    if (!inReachNow()) miss(Math.abs(pos.x - px) >= P.reach * RM ? "とどかない！" : "空ぶり！");
+                    else if (dtE >= 0 && dtE <= WE) { pos.z = PZ; myHit(dtE); }
+                    else { late = { at: tAll, until: tAll + WL, x: pos.x, y: pos.y }; if (dtE > WE && dtE < 1.2) { late = null; miss("はやすぎ！"); } }
+                  }
                 } else if (hitter === "me" && (p0z - CZ) * (pos.z - CZ) <= 0) {
                   if ((landed === "cpu" || P.noBounce) && Math.abs(pos.x - cx) < P.reach * 1.05 && pos.y > P.hitY[0] && pos.y < P.hitY[1] && !(smashNow && Math.random() < 0.6 - (cpuPow - 1))) { pos.z = CZ; cpuHit(); }
                   else if (landed === "cpu" || P.noBounce) { swing.cpu = 0; }
@@ -568,8 +597,17 @@
               if (hitter === "cpu" && !pred) pred = predict(PZ);
               chance = hitter === "cpu" && (landed === "me" || P.noBounce) && pred && pred.y > P.smashY;
               glow.material.opacity = chance ? 0.35 + Math.sin(t * 18) * 0.15 : 0;
-              ctx.label("a", P.smashWord || "スマッシュ");
+              ctx.label("a", chance ? (P.smashWord || "スマッシュ") : "打つ");
+              // 打つところの輪：ボールが来る 0.9 秒前から。届く＋押してよい時間なら緑
+              const tc = toCross();
+              if (hitter === "cpu" && pred && tc < 0.9 && (landed === "me" || P.noBounce || tc < 0.6)) {
+                const reachOK = Math.abs(pred.x - px) < P.reach * RM, now = tc <= WE;
+                ringCol.set(reachOK ? (now ? 0x40c057 : 0xffe066) : 0xff8787); hitRing.material.color.copy(ringCol);
+                hitRing.material.opacity = now && reachOK ? 0.9 : 0.55; hitRing.position.set(pred.x, surfAt(pred.x, PZ) + 0.014, PZ);
+                const sc = now && reachOK ? 1 + Math.sin(t * 20) * 0.06 : 1; hitRing.scale.set(sc, sc, sc);
+              } else hitRing.material.opacity = Math.max(0, hitRing.material.opacity - dt * 3);
             } else if (phase === "point") {
+              hitRing.material.opacity = 0;
               vel.y -= g * dt; pos.addScaledVector(vel, dt); if (pos.y < R) { pos.y = R; vel.y = Math.abs(vel.y) * 0.4; vel.x *= 0.7; vel.z *= 0.7; }
               if (tP > 1.6) {
                 if (my >= TO || op >= TO) {
@@ -598,7 +636,7 @@
   // ---- 卓球 ----
   rally({
     id: "pingpong", e: "🏓", n: "卓球", c: "#0b7285", to: 7,
-    d: "3Dの卓球台でラリー！←→で動いて、ボールに近づくと自動で打ち返すよ。ラケットのはしで打つと角度がつく。光るボールはスペースでスマッシュ。7点先取！",
+    d: "3Dの卓球台でラリー！←→で動いて、ボールが来るタイミングで「打つ」（Z・スペース・ボタン）！ ぴったりだと速い球、光るボールはスマッシュ。7点先取！",
     L: 2.74, W: 1.525, surf: 0.76, netH: 0.1525, netMargin: 0.03, netOver: 0.15, ballR: 0.022, ballCol: 0xff922b, g: 9.8, bounce: 0.78, fric: 0.97,
     table: true, plane: -0.22, bodyBack: 0.32, handOff: 0.42, reach: 0.3, xr: 1.25, mySpd: 2.7, cpuSpd: 2.4,
     hitY: [0.7, 1.75], smashY: 1.2, serveY: 1.0, toss: 0.25, tzMin: 1.55 + 0.1, tzMax: 2.62, edge: 0.07, flight: 0.56, fastMul: 0.72, rampN: 16,
@@ -647,7 +685,7 @@
   // ---- テニス ----
   rally({
     id: "tennis", e: "🎾", n: "テニス", c: "#1c7ed6", to: 5,
-    d: "3Dのテニスコートでラリー！←→で動いて、ボールに近づくと自動で打ち返すよ。ラケットのはしで打つと角度がつく。光るボールはスペースでスマッシュ。5点先取！",
+    d: "3Dのテニスコートでラリー！←→で動いて、ボールが来るタイミングで「打つ」（Z・スペース・ボタン）！ ぴったりだと速い球、光るボールはスマッシュ。5点先取！",
     L: 23.77, W: 8.23, surf: 0, netH: 0.95, netMargin: 0.25, netOver: 1.0, ballR: 0.07, ballCol: 0xd8f53a, seam: "#ffffff", g: 9.8, bounce: 0.74, fric: 0.86,
     table: false, plane: -0.9, bodyBack: 0.25, handOff: 0.78, reach: 1.15, xr: 6.0, mySpd: 7.2, cpuSpd: 7.6,
     hitY: [0.12, 2.8], smashY: 2.15, serveY: 2.3, toss: 0.6, tzMin: 15.5, tzMax: 22.4, edge: 0.35, flight: 1.45, fastMul: 0.7, rampN: 14,
@@ -702,8 +740,8 @@
   // ---- バドミントン ----
   rally({
     id: "badminton", e: "🏸", n: "バドミントン", c: "#2b8a3e", to: 7, shuttle: true, smashWord: "スマッシュ",
-    d: "3Dの体育館でバドミントン！←→で動いて、シャトルが近づくと自動でふるよ。シャトルは空気でぐんと失速して、すとんと落ちる。高く上がったシャトルはスペースで強烈スマッシュ。7点先取！",
-    help: "←→ で動く（シャトルに近づくと自動でふるよ）<br>シャトルは打つと速く、だんだん失速して落ちる<br>スペース：サーブ／光るシャトルは強烈スマッシュ",
+    d: "3Dの体育館でバドミントン！←→で動いて、シャトルが来るタイミングで「打つ」！ シャトルは空気でぐんと失速して、すとんと落ちる。高く上がったシャトルはスペースで強烈スマッシュ。7点先取！",
+    help: HELP_HIT + "<br>シャトルは打つと速く、だんだん失速して落ちる",
     L: 13.4, W: 5.18, surf: 0, netH: 1.55, netMargin: 0.3, netOver: 0.6, ballR: 0.06, g: 9.8, drag: 0.15, bounce: 0.1, fric: 0.5, noBounce: true,
     table: false, plane: 2.6, bodyBack: 0.3, handOff: 0.55, reach: 1.25, xr: 3.3, mySpd: 6.6, cpuSpd: 6.9,
     hitY: [0.1, 3.0], smashY: 1.95, serveY: 1.1, toss: 0.12, tzMin: 11.3, tzMax: 12.5, edge: 0.3, flight: 1.45, fastMul: 0.78, rampN: 16,
@@ -768,8 +806,8 @@
   // ---- ビーチバレー ----
   rally({
     id: "beachvolley", e: "🏐", n: "ビーチバレー", c: "#f08c00", to: 7, smashWord: "スパイク", sleeve: false, sock: 0xe8b88c, shoe: 0xe8b88c,
-    d: "3Dの砂浜でビーチバレー！←→で動いて、ボールが近づくと自動でレシーブ。ボールが高く上がったらスペースで強烈スパイク。海風の中で7点先取！",
-    help: "←→ で動く（ボールに近づくと自動でレシーブ）<br>←→ を押しながら打つと、その向きへ飛ぶ<br>スペース：サーブ／光るボールはスパイク",
+    d: "3Dの砂浜でビーチバレー！←→で動いて、ボールが来るタイミングで「打つ」でレシーブ！ 高く上がったボールは強烈スパイク。海風の中で7点先取！",
+    help: HELP_HIT.replace("スマッシュ", "スパイク"),
     L: 16, W: 8, surf: 0, netH: 2.43, netMargin: 0.4, netOver: 0.9, ballR: 0.105, g: 9.8, bounce: 0.3, fric: 0.5, noBounce: true,
     table: false, plane: 2.1, bodyBack: 0.3, handOff: 0.5, reach: 1.35, xr: 4.4, mySpd: 6.6, cpuSpd: 6.9,
     hitY: [0.15, 3.0], smashY: 2.1, serveY: 2.2, toss: 0.45, tzMin: 14.5, tzMax: 15.6, edge: 0.4, flight: 1.5, fastMul: 0.78, rampN: 14,
