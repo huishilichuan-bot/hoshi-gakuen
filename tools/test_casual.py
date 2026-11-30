@@ -39,6 +39,22 @@ with sync_playwright() as p:
     ok("ぐんだんラン：勝つとレベルが上がる", pg.evaluate("localStorage.getItem('hm-casual-lv:crowdrun:easy')") == "2")
     d = crowd("worst")
     ok("ぐんだんラン：わるいゲートばかりだと負ける", d['phase'] == 'done' and d['n'] == 0, d)
+    # ---- くだものドロップ ----
+    ok("くだものドロップ：ゲーム一覧にある", pg.evaluate("HMGames.list.some(g => g.id === 'fruitdrop')"))
+    pg.evaluate("GF.closeLayer && GF.closeLayer(); GCGames.open.fruitdrop('easy')"); pg.wait_for_timeout(600)
+    W = pg.evaluate("document.querySelector('.hg canvas').clientWidth")
+    for i in range(36):
+        pg.evaluate("__FD.dropAt(%f)" % (W * (0.15 + 0.7 * ((i * 0.37) % 1))))
+        pg.wait_for_timeout(450)
+        if i == 30: pg.screenshot(path="/workspace/look-game-fruitdrop.png")
+    d = pg.evaluate("__FD.dbg()")
+    ok("くだものドロップ：同じくだもの同士が合体して大きくなる（最大 %d・%d点）" % (d['maxK'], d['score']), d['maxK'] >= 3 and d['score'] > 0, d)
+    ok("くだものドロップ：くだものは箱の中にのこる", d['n'] > 0 and d['n'] < 36, d)
+    # タップでも落とせる
+    n0 = pg.evaluate("__FD.dbg().n"); box = pg.locator(".hg canvas").bounding_box()
+    if not pg.evaluate("__FD.dbg().done"):
+        pg.mouse.move(box['x'] + 40, box['y'] + 60); pg.mouse.down(); pg.mouse.move(box['x'] + 60, box['y'] + 60); pg.mouse.up(); pg.wait_for_timeout(400)
+        ok("くだものドロップ：指をはなすと落ちる", pg.evaluate("__FD.dbg().n") != n0 or pg.evaluate("__FD.dbg().score") > d['score'])
     ok("エラーなし", not errs, errs[:3])
     br.close()
 print("\n失敗:", fails if fails else "なし"); sys.exit(1 if fails else 0)

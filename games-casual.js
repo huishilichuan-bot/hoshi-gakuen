@@ -123,4 +123,83 @@
     g.dbg = () => ({ phase, n, en, tw, lv, rows, best, goalPow, cam, endY, px, W, next: (gates.find((r) => r.hit < 0) || {}).ops || null, over: g.over });
     window.__CR = g;
   });
+  // =====================================================================
+  // 2) くだものドロップ：同じくだもの同士がくっつくと大きくなる
+  // =====================================================================
+  const FD = {
+    names: ["さくらんぼ", "いちご", "ぶどう", "みかん", "かき", "りんご", "なし", "もも", "パイン", "メロン", "すいか"],
+    cols: ["#e03131", "#f03e3e", "#7048e8", "#fd7e14", "#f76707", "#c92a2a", "#c0eb75", "#ffa8a8", "#fcc419", "#69db7c", "#2f9e44"],
+    r0: 0.038, rStep: 0.017, grav: 980, sub: 4, iters: 3, damp: 0.995, drop: [0, 1, 2, 3, 4], cool: 0.45, overT: 2.2,
+    goal: [6, 7, 8, 9], pts: [1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66]
+  };
+  add({ id: "fruitdrop", e: "🍉", n: "くだものドロップ", c: "#2f9e44", genre: "puzzle", d: "指でねらって、はなすとくだものが落ちる。同じくだもの同士がぶつかると合体して大きくなる！ 目標のくだものを作ったら勝ち。上の線からあふれたら負け。" }, (diff) => {
+    const g = H.shell("fruitdrop", diff, "くだものドロップ", '<div class="hg-status" id="fd-st"></div><canvas></canvas>');
+    const d = g.d, S = stage(g, 1.35), { W, c } = S, Hh = S.H, goal = FD.goal[d];
+    const R = (k) => W * (FD.r0 + k * FD.rStep), TOP = 92;
+    const fr = []; let aimX = W / 2, next = 0, after = 0, cool = 0, score = 0, maxK = 0, overT = 0, done = false, t = 0;
+    const pick = () => FD.drop[Math.floor(Math.random() * (d >= 2 ? 5 : 4))];
+    next = pick(); after = pick();
+    const st = () => { g.$("#fd-st").innerHTML = "⭐ " + score + "　目標 " + FD.names[goal] + "　🏆 ベスト " + getBest("fruitdrop"); };
+    st();
+    function drawFruit(x, y, k, a, sc) {
+      const r = R(k) * (sc || 1); c.save(); c.translate(x, y); c.rotate(a || 0);
+      const gr = c.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r); gr.addColorStop(0, "#fff"); gr.addColorStop(0.18, FD.cols[k]); gr.addColorStop(1, FD.cols[k]);
+      c.fillStyle = gr; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.lineWidth = 2; c.strokeStyle = "rgba(0,0,0,.15)"; c.stroke();
+      c.fillStyle = "#2b8a3e"; c.beginPath(); c.ellipse(r * 0.15, -r * 0.95, r * 0.28, r * 0.12, -0.5, 0, 7); c.fill();
+      c.fillStyle = "#1b1d3a"; c.beginPath(); c.arc(-r * 0.28, -r * 0.05, Math.max(1.6, r * 0.08), 0, 7); c.arc(r * 0.28, -r * 0.05, Math.max(1.6, r * 0.08), 0, 7); c.fill();
+      c.strokeStyle = "#1b1d3a"; c.lineWidth = Math.max(1.4, r * 0.06); c.beginPath(); c.arc(0, r * 0.12, r * 0.18, 0.2, Math.PI - 0.2); c.stroke();
+      c.restore();
+    }
+    const toX = (e) => { const r = S.cv.getBoundingClientRect(); return clamp((e.clientX - r.left) * (W / r.width), R(next) + 2, W - R(next) - 2); };
+    let holding = false;
+    g.on(S.cv, "pointerdown", (e) => { holding = true; aimX = toX(e); }); g.on(S.cv, "pointermove", (e) => { if (holding || e.pointerType === "mouse") aimX = toX(e); });
+    g.on(window, "pointerup", () => { if (holding) { holding = false; drop(); } });
+    g.on(window, "keydown", (e) => { if (e.key === "ArrowLeft") aimX = clamp(aimX - 18, R(next), W - R(next)); if (e.key === "ArrowRight") aimX = clamp(aimX + 18, R(next), W - R(next)); if (e.key === " " || e.key === "z" || e.key === "Enter") drop(); });
+    function drop() { if (cool > 0 || done) return; fr.push({ x: aimX, y: TOP - 30, vx: 0, vy: 0, k: next, a: 0, va: 0, born: t, sc: 1 }); next = after; after = pick(); cool = FD.cool; sfx("whoosh"); }
+    function merge(a, b) {
+      const k = a.k + 1, x = (a.x + b.x) / 2, y = (a.y + b.y) / 2; a.dead = b.dead = true;
+      score += FD.pts[Math.min(k, 10)]; S.burst(x, y, [FD.cols[Math.min(k, 10)], "#fff", "#ffd43b"], 12 + k * 2, 140 + k * 20); S.pop(x, y - 10, "+" + FD.pts[Math.min(k, 10)], "#2b8a3e", 20 + k);
+      sfx(k >= 6 ? "star" : "itemGet"); if (k >= 6) { S.shake(4); buzz(20); }
+      if (k > 10) return; fr.push({ x, y, vx: (a.vx + b.vx) / 2, vy: -60, k, a: 0, va: 0, born: t - 1, sc: 0.6 });
+      if (k > maxK) { maxK = k; if (k >= goal && !done) { done = true; const nb = setBest("fruitdrop", score); sfx("finish"); S.pop(W / 2, Hh / 2, FD.names[k] + "できた！", "#e8590c", 34); g.later(() => g.finish(true, false, FD.names[k] + "を作った！", "スコア " + score + (nb ? "（ベスト更新！）" : ""), { v: score, unit: "点" }), 1200); } }
+    }
+    g.loop((dt) => {
+      t += dt; cool = Math.max(0, cool - dt);
+      const h = dt / FD.sub;
+      for (let s = 0; s < FD.sub; s++) {
+        for (const f of fr) { f.vy += FD.grav * h; f.vx *= FD.damp; f.x += f.vx * h; f.y += f.vy * h; f.a += f.va * h; f.va *= 0.98; f.sc = Math.min(1, f.sc + h * 4); }
+        for (let it = 0; it < FD.iters; it++) {
+          for (let i = 0; i < fr.length; i++) { const a = fr[i]; if (a.dead) continue; const ra = R(a.k);
+            if (a.x < ra) { a.x = ra; a.vx = Math.abs(a.vx) * 0.3; } if (a.x > W - ra) { a.x = W - ra; a.vx = -Math.abs(a.vx) * 0.3; }
+            if (a.y > Hh - ra) { a.y = Hh - ra; if (a.vy > 0) a.vy = -a.vy * 0.15; a.va += a.vx * 0.002; }
+            for (let j = i + 1; j < fr.length; j++) { const b = fr[j]; if (b.dead) continue; const rb = R(b.k), dx = b.x - a.x, dy = b.y - a.y, dd = Math.hypot(dx, dy) || 0.01, ov = ra + rb - dd;
+              if (ov > 0) {
+                if (a.k === b.k && a.k < 11) { merge(a, b); break; }
+                const nx = dx / dd, ny = dy / dd, ma = ra * ra, mb = rb * rb, tot = ma + mb;
+                a.x -= nx * ov * mb / tot; a.y -= ny * ov * mb / tot; b.x += nx * ov * ma / tot; b.y += ny * ov * ma / tot;
+                const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (rv < 0) { const imp = -rv * 0.6; a.vx -= nx * imp * mb / tot; a.vy -= ny * imp * mb / tot; b.vx += nx * imp * ma / tot; b.vy += ny * imp * ma / tot; a.va -= (b.vx - a.vx) * 0.002; }
+              } }
+          }
+          for (let i = fr.length - 1; i >= 0; i--) if (fr[i].dead) fr.splice(i, 1);
+        }
+      }
+      // あふれ判定
+      const high = fr.some((f) => t - f.born > 1.2 && f.y - R(f.k) < TOP && Math.abs(f.vy) < 60);
+      overT = high ? overT + dt : Math.max(0, overT - dt * 2);
+      if (overT > FD.overT && !done) { done = true; sfx("crash"); S.shake(8); g.later(() => g.finish(false, false, "あふれちゃった…", "スコア " + score + "。大きいくだものをはしに寄せるとよいよ。", { v: score, unit: "点" }), 600); }
+      st();
+      // 描画
+      S.pre(dt);
+      const bg = c.createLinearGradient(0, 0, 0, Hh); bg.addColorStop(0, "#fff9db"); bg.addColorStop(1, "#ffe8cc"); c.fillStyle = bg; c.fillRect(0, 0, W, Hh);
+      c.strokeStyle = overT > 0 ? "rgba(224,49,49," + (0.4 + Math.sin(t * 16) * 0.3) + ")" : "rgba(224,49,49,.35)"; c.lineWidth = 3; c.setLineDash([10, 8]); c.beginPath(); c.moveTo(0, TOP); c.lineTo(W, TOP); c.stroke(); c.setLineDash([]);
+      if (!done) { c.strokeStyle = "rgba(27,29,58,.18)"; c.lineWidth = 2; c.beginPath(); c.moveTo(aimX, TOP - 30); c.lineTo(aimX, Hh); c.stroke(); drawFruit(aimX, TOP - 30, next, 0, cool > 0 ? 0.6 : 1); }
+      c.fillStyle = "#1b1d3a"; c.font = "800 13px system-ui, sans-serif"; c.textAlign = "right"; c.fillText("つぎ", W - 44, 22); drawFruit(W - 22, 20, after, 0, 12 / R(after));
+      c.textAlign = "left"; c.fillText("目標：" + FD.names[goal], 10, 22); drawFruit(10 + 104, 18, goal, 0, 12 / R(goal));
+      for (const f of fr) drawFruit(f.x, f.y, Math.min(f.k, 10), f.a, f.sc);
+      S.post(dt);
+    });
+    g.dbg = () => ({ n: fr.length, score, maxK, goal, overT, done, over: g.over, ks: fr.map((f) => f.k) });
+    g.dropAt = (x) => { aimX = clamp(x, R(next), W - R(next)); cool = 0; drop(); };
+    window.__FD = g;
+  });
 })();
