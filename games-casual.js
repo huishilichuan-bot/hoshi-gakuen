@@ -495,4 +495,82 @@
     g.fast = (k) => { speed = k; };
     window.__TD = g;
   });
+  // =====================================================================
+  // 6) ひとふでがき：線を1回ずつ、指をはなさずに全部なぞる
+  // =====================================================================
+  const OS = { grid: [[3, 4], [4, 4], [4, 5], [5, 5]], edges0: [6, 9, 12, 15], edgesMax: 24, lvStep: 1, snap: 0.42, hints: [3, 2, 2, 1] };
+  function osMake(cols, rows, want) {
+    for (let tries = 0; tries < 200; tries++) {
+      const key = (a, b) => a < b ? a + "-" + b : b + "-" + a, used = new Set(), path = [];
+      let cur = Math.floor(Math.random() * cols * rows); path.push(cur);
+      const diagUsed = new Set();
+      for (let s = 0; s < want; s++) {
+        const cx = cur % cols, cy = Math.floor(cur / cols), opts = [];
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue; const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+          const nb = ny * cols + nx; if (used.has(key(cur, nb))) continue;
+          if (dx && dy) { const cell = Math.min(cx, nx) + "," + Math.min(cy, ny); if (diagUsed.has(cell)) continue; }
+          opts.push([nb, dx && dy ? Math.min(cx, nx) + "," + Math.min(cy, ny) : null]);
+        }
+        if (!opts.length) break;
+        const [nb, cell] = opts[Math.floor(Math.random() * opts.length)]; used.add(key(cur, nb)); if (cell) diagUsed.add(cell); cur = nb; path.push(cur);
+      }
+      if (path.length - 1 < want) continue;
+      const deg = {}; for (const k of used) for (const v of k.split("-")) deg[v] = (deg[v] || 0) + 1;
+      if (Object.values(deg).filter((v) => v % 2).length !== 2 && want > 6 && tries < 150) continue; // 始点がわかりにくい形を多めに
+      return { edges: [...used].map((k) => k.split("-").map(Number)), path };
+    }
+    return null;
+  }
+  add({ id: "onestroke", e: "✏️", n: "ひとふでがき", c: "#d6336c", genre: "puzzle", d: "点から指をはなさずに線をなぞろう。同じ線は1回しか通れない。ぜんぶの線をなぞったらクリア！ 1つ前の点にもどると消せる。線が奇数本の点からスタートするのがコツ。" }, (diff) => {
+    const g = H.shell("onestroke", diff, "ひとふでがき", '<div class="hg-status" id="os-st"></div><canvas></canvas><div class="hg-btns"><button type="button" class="btn" id="os-hint">💡 スタート地点</button><button type="button" class="btn" id="os-reset">↺ やりなおし</button></div>');
+    const d = g.d, lv = getLv("onestroke", diff), [cols, rows] = OS.grid[d], want = Math.min(OS.edgesMax, OS.edges0[d] + Math.floor((lv - 1) / OS.lvStep));
+    const mk = osMake(cols, rows, want) || osMake(cols, rows, OS.edges0[d]);
+    const S = stage(g, rows / cols * 1.05 + 0.1), { W, c } = S, Hh = S.H, gap = Math.min((W - 60) / (cols - 1), (Hh - 60) / (rows - 1)), ox = (W - gap * (cols - 1)) / 2, oy = (Hh - gap * (rows - 1)) / 2;
+    const nodes = []; for (let i = 0; i < cols * rows; i++) nodes.push({ x: ox + (i % cols) * gap, y: oy + Math.floor(i / cols) * gap });
+    const edges = mk.edges.map(([a, b]) => ({ a, b, on: false, t: 0 })), inGraph = new Set(); edges.forEach((e) => { inGraph.add(e.a); inGraph.add(e.b); });
+    const deg = (n) => edges.filter((e) => e.a === n || e.b === n).length;
+    let trail = [], drawing = false, tries = 0, hints = OS.hints[d], hintT = 0, done = false, t = 0, finger = null, fail = 0;
+    const st = () => { g.$("#os-st").innerHTML = "レベル " + lv + "　✏️ " + edges.filter((e) => e.on).length + "/" + edges.length + "本　🔁 " + (tries + 1) + "回目　🏆 Lv" + getBest("onestroke"); g.$("#os-hint").textContent = "💡 スタート地点（" + hints + "）"; };
+    st();
+    const findE = (a, b) => edges.find((e) => (e.a === a && e.b === b) || (e.a === b && e.b === a));
+    const nodeAt = (x, y) => { let best = -1, bd = gap * OS.snap; nodes.forEach((n, i) => { if (!inGraph.has(i)) return; const dd = Math.hypot(n.x - x, n.y - y); if (dd < bd) { bd = dd; best = i; } }); return best; };
+    const tone = (k) => { try { const F = window.HMFx; if (F && F.tone) { F.tone(523 * Math.pow(2, (k % 13) / 12), 0.09, "triangle", 0.08); return; } } catch (e) {} sfx("itemGet"); };
+    function reset(count) { edges.forEach((e) => { e.on = false; }); trail = []; drawing = false; if (count) tries++; st(); }
+    function pos(e) { const r = S.cv.getBoundingClientRect(); return [(e.clientX - r.left) * (W / r.width), (e.clientY - r.top) * (Hh / r.height)]; }
+    function move(x, y) {
+      finger = [x, y]; if (!drawing || done) return;
+      const n = nodeAt(x, y), cur = trail[trail.length - 1]; if (n < 0 || n === cur) return;
+      if (trail.length >= 2 && n === trail[trail.length - 2]) { const e = findE(cur, n); if (e && e.on) { e.on = false; trail.pop(); sfx("whoosh"); st(); return; } }
+      const e = findE(cur, n); if (!e || e.on) return;
+      e.on = true; e.t = 0; trail.push(n); const k = trail.length - 1; tone(Math.min(24, k)); S.burst(nodes[n].x, nodes[n].y, ["#f06595", "#ffd43b", "#fff"], 8, 110, 0.45); buzz(8); st();
+      if (edges.every((q) => q.on)) { done = true; drawing = false; setLv("onestroke", diff, lv + 1); const nb = setBest("onestroke", lv); sfx("finish"); S.shake(4);
+        for (const q of edges) S.burst((nodes[q.a].x + nodes[q.b].x) / 2, (nodes[q.a].y + nodes[q.b].y) / 2, ["#ffd43b", "#f06595", "#4dabf7", "#51cf66"], 6, 200, 0.9);
+        g.later(() => g.finish(true, false, "ひとふでで書けた！", (tries + 1) + "回目でクリア" + (nb ? "（ベスト更新！）" : "") + "。つぎはレベル " + (lv + 1) + "・" + Math.min(OS.edgesMax, OS.edges0[d] + Math.floor(lv / OS.lvStep)) + "本。", { v: edges.length, unit: "本" }), 1100); }
+    }
+    g.on(S.cv, "pointerdown", (e) => { if (done) return; try { S.cv.setPointerCapture(e.pointerId); } catch (x) {} const [x, y] = pos(e), n = nodeAt(x, y); if (n < 0) return; reset(false); trail = [n]; drawing = true; sfx("whoosh"); finger = [x, y]; });
+    g.on(S.cv, "pointermove", (e) => { const [x, y] = pos(e); move(x, y); });
+    g.on(S.cv, "pointerup", () => { if (!drawing || done) return; drawing = false; finger = null;
+      if (trail.length > 1) { tries++; fail = 0.6; sfx("hit"); S.pop(W / 2, Hh / 2, "おしい！もう一回", "#c92a2a", 22); S.shake(4); g.later(() => { if (!done && !drawing) reset(false); }, 450); } else reset(false); st(); });
+    g.on(S.cv, "pointercancel", () => { drawing = false; });
+    g.on(g.$("#os-reset"), "click", () => { if (!done) { reset(false); sfx("whoosh"); } });
+    g.on(g.$("#os-hint"), "click", () => { if (done || hints <= 0) { sfx("hit"); return; } hints--; hintT = 3.5; sfx("star"); st(); });
+    g.loop((dt) => {
+      t += dt; hintT = Math.max(0, hintT - dt); fail = Math.max(0, fail - dt);
+      S.pre(dt); c.fillStyle = "#fff9fb"; c.fillRect(0, 0, W, Hh);
+      c.lineCap = "round";
+      for (const e of edges) { const A = nodes[e.a], B = nodes[e.b]; c.strokeStyle = fail > 0 && !e.on ? "#ffc9c9" : "#dee2e6"; c.lineWidth = 12; c.beginPath(); c.moveTo(A.x, A.y); c.lineTo(B.x, B.y); c.stroke(); }
+      for (const e of edges) { if (!e.on) continue; e.t = Math.min(1, e.t + dt * 8); const a = trail.indexOf(e.a) < trail.indexOf(e.b) ? nodes[e.a] : nodes[e.b], b = a === nodes[e.a] ? nodes[e.b] : nodes[e.a];
+        c.strokeStyle = "#e64980"; c.lineWidth = 10; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(a.x + (b.x - a.x) * e.t, a.y + (b.y - a.y) * e.t); c.stroke(); }
+      if (drawing && finger && trail.length) { const n = nodes[trail[trail.length - 1]]; c.strokeStyle = "rgba(230,73,128,.35)"; c.lineWidth = 6; c.setLineDash([8, 8]); c.beginPath(); c.moveTo(n.x, n.y); c.lineTo(finger[0], finger[1]); c.stroke(); c.setLineDash([]); }
+      nodes.forEach((n, i) => { if (!inGraph.has(i)) { c.fillStyle = "#f1f3f5"; c.beginPath(); c.arc(n.x, n.y, 4, 0, 7); c.fill(); return; }
+        const head = trail[trail.length - 1] === i && trail.length, hint = hintT > 0 && i === mk.path[0], r = head ? 15 + Math.sin(t * 10) * 2 : 12;
+        if (hint) { c.fillStyle = "rgba(250,176,5," + (0.35 + Math.sin(t * 8) * 0.2) + ")"; c.beginPath(); c.arc(n.x, n.y, 26, 0, 7); c.fill(); }
+        c.fillStyle = head ? "#e64980" : trail.includes(i) ? "#f783ac" : "#fff"; c.beginPath(); c.arc(n.x, n.y, r, 0, 7); c.fill();
+        c.lineWidth = 3; c.strokeStyle = hint ? "#f59f00" : "#c2255c"; c.stroke(); });
+      S.post(dt);
+    });
+    g.dbg = () => ({ nodes, edges: edges.map((e) => [e.a, e.b, e.on]), sol: mk.path, trail: trail.slice(), done, tries, lv, W, H: Hh, deg: nodes.map((n, i) => deg(i)), over: g.over });
+    window.__OS = g;
+  });
 })();

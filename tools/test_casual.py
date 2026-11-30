@@ -129,6 +129,34 @@ with sync_playwright() as p:
         pg.wait_for_timeout(300)
     d = pg.evaluate("__TD.dbg()")
     ok("とりでガード：タワーなしだとお城がやられる", d['done'] and d['lives'] == 0, d)
+    # ---- ひとふでがき ----
+    ok("ひとふでがき：ゲーム一覧にある", pg.evaluate("HMGames.list.some(g => g.id === 'onestroke')"))
+    pg.evaluate("localStorage.removeItem('hm-casual-lv:onestroke:normal'); GF.closeLayer && GF.closeLayer(); GCGames.open.onestroke('normal')"); pg.wait_for_timeout(600)
+    box = pg.locator(".hg canvas").bounding_box(); d = pg.evaluate("__OS.dbg()"); sc = box['width'] / d['W']
+    P = lambda i: (box['x'] + d['nodes'][i]['x'] * sc, box['y'] + d['nodes'][i]['y'] * sc)
+    def stroke(seq, shot=None):
+        pg.mouse.move(*P(seq[0])); pg.mouse.down()
+        for k in range(1, len(seq)):
+            (x0, y0), (x1, y1) = P(seq[k - 1]), P(seq[k])
+            for j in range(1, 7): pg.mouse.move(x0 + (x1 - x0) * j / 6, y0 + (y1 - y0) * j / 6)
+            if shot and k == len(seq) - 2: pg.wait_for_timeout(80); pg.screenshot(path=shot)
+        pg.mouse.up(); pg.wait_for_timeout(120)
+    sol = d['sol']
+    ok("ひとふでがき：ふつうは9本の線", len(d['edges']) == 9, len(d['edges']))
+    stroke(sol[:3]); pg.wait_for_timeout(600); d2 = pg.evaluate("__OS.dbg()")
+    ok("ひとふでがき：とちゅうで指をはなすとやりなおし", d2['tries'] == 1 and not any(e[2] for e in d2['edges']) and not d2['done'], d2['tries'])
+    pg.mouse.move(*P(sol[0])); pg.mouse.down()
+    for k in (1, 2):
+        (x0, y0), (x1, y1) = P(sol[k - 1]), P(sol[k])
+        for j in range(1, 7): pg.mouse.move(x0 + (x1 - x0) * j / 6, y0 + (y1 - y0) * j / 6)
+    (x0, y0), (x1, y1) = P(sol[2]), P(sol[1])
+    for j in range(1, 7): pg.mouse.move(x0 + (x1 - x0) * j / 6, y0 + (y1 - y0) * j / 6)
+    ok("ひとふでがき：1つ前の点にもどると線が消える", sum(e[2] for e in pg.evaluate("__OS.dbg()")['edges']) == 1)
+    pg.mouse.up(); pg.wait_for_timeout(700)
+    stroke(sol, "/workspace/look-game-onestroke.png"); d3 = pg.evaluate("__OS.dbg()")
+    ok("ひとふでがき：指をはなさずぜんぶなぞるとクリア", d3['done'] and all(e[2] for e in d3['edges']), d3['trail'])
+    pg.wait_for_timeout(1500)
+    ok("ひとふでがき：クリアでレベルが上がる", pg.evaluate("localStorage.getItem('hm-casual-lv:onestroke:normal')") == "2")
     ok("エラーなし", not errs, errs[:3])
     br.close()
 print("\n失敗:", fails if fails else "なし"); sys.exit(1 if fails else 0)
