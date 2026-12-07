@@ -1,16 +1,16 @@
 {
  "seeds": 200,
- "generatedChecked": 5681686,
- "uniqueQuestions": 1527700,
+ "generatedChecked": 5682039,
+ "uniqueQuestions": 1529686,
  "stats": {
-  "txt": 734897,
-  "tf": 826895,
-  "tiles": 296000,
-  "tap": 60942,
-  "chk": 2230604,
-  "odd": 210572,
-  "sort": 72545,
-  "multi": 119375,
+  "txt": 738691,
+  "tf": 830430,
+  "tiles": 305600,
+  "tap": 63189,
+  "chk": 2230603,
+  "odd": 213004,
+  "sort": 74545,
+  "multi": 121688,
   "qx": 330138,
   "ord": 23836,
   "pairchk": 8449,
@@ -131,25 +131,25 @@
   },
   "pe:7": {
    "units": 6,
-   "steps": 30,
-   "filled": 30,
-   "gen": 30,
-   "bank": 0,
-   "bankQ": 0
+   "steps": 42,
+   "filled": 42,
+   "gen": 22,
+   "bank": 20,
+   "bankQ": 153
   },
   "pe:8": {
    "units": 6,
-   "steps": 32,
-   "filled": 32,
-   "gen": 32,
+   "steps": 35,
+   "filled": 35,
+   "gen": 35,
    "bank": 0,
    "bankQ": 0
   },
   "pe:9": {
    "units": 6,
-   "steps": 35,
-   "filled": 35,
-   "gen": 35,
+   "steps": 38,
+   "filled": 38,
+   "gen": 38,
    "bank": 0,
    "bankQ": 0
   },
@@ -484,7 +484,7 @@
  },
  "warns": {
   "short_set": {
-   "n": 11576,
+   "n": 11976,
    "sample": [
     "tech 7 / 材料の特徴 / 木材の面（図） 4/6",
     "tech 7 / 材料の特徴 / 木材の面（図） 4/6",
