@@ -1,32 +1,32 @@
 {
- "seeds": 200,
- "generatedChecked": 5682039,
- "uniqueQuestions": 1529686,
+ "seeds": 20,
+ "generatedChecked": 574999,
+ "uniqueQuestions": 301641,
  "stats": {
-  "txt": 738691,
-  "tf": 830430,
-  "tiles": 305600,
-  "tap": 63189,
-  "chk": 2230603,
-  "odd": 213004,
-  "sort": 74545,
-  "multi": 121688,
-  "qx": 330138,
-  "ord": 23836,
-  "pairchk": 8449,
-  "nl": 20583,
-  "ordx": 2779,
-  "expr": 99235,
-  "sys": 30571,
-  "eqn": 19158,
-  "chrono": 9387,
-  "kanji": 174857,
-  "en4_tl": 162802,
-  "en4_mc": 218862,
-  "en4_sp": 163800,
+  "txt": 80686,
+  "tf": 83021,
+  "tiles": 31520,
+  "tap": 6324,
+  "chk": 221524,
+  "odd": 23537,
+  "sort": 7404,
+  "multi": 12167,
+  "qx": 32453,
+  "ord": 2397,
+  "pairchk": 807,
+  "nl": 2078,
+  "ordx": 256,
+  "expr": 10094,
+  "sys": 3168,
+  "eqn": 1790,
+  "chrono": 945,
+  "kanji": 21317,
+  "en4_tl": 16280,
+  "en4_mc": 21889,
+  "en4_sp": 16380,
   "en4_passage_g5": 40,
-  "en4_ty": 109736,
-  "en4_passage_g6": 40,
+  "en4_ty": 10971,
+  "en4_passage_g6": 39,
   "en4_passage_g7": 78,
   "en4_passage_g8": 177,
   "en4_passage_g9": 462
@@ -139,11 +139,11 @@
   },
   "pe:8": {
    "units": 6,
-   "steps": 35,
-   "filled": 35,
-   "gen": 35,
-   "bank": 0,
-   "bankQ": 0
+   "steps": 51,
+   "filled": 51,
+   "gen": 22,
+   "bank": 29,
+   "bankQ": 234
   },
   "pe:9": {
    "units": 6,
@@ -484,7 +484,7 @@
  },
  "warns": {
   "short_set": {
-   "n": 11976,
+   "n": 1250,
    "sample": [
     "tech 7 / 材料の特徴 / 木材の面（図） 4/6",
     "tech 7 / 材料の特徴 / 木材の面（図） 4/6",
@@ -497,7 +497,7 @@
    ]
   },
   "num_without_chk": {
-   "n": 9004,
+   "n": 917,
    "sample": [
     "home 7 / 栄養素の働き / 6つの基礎食品群",
     "home 7 / 栄養素の働き / 6つの基礎食品群",
@@ -510,7 +510,7 @@
    ]
   },
   "bank_ex_not_contain_answer": {
-   "n": 9848,
+   "n": 1055,
    "sample": [
     "math 3 / 三角形と角 / 角 :: 角の大きさは何で決まる？ => 辺の開きぐあい",
     "math 3 / 三角形と角 / 角 :: 角の大きさは何で決まる？ => 辺の開きぐあい",
