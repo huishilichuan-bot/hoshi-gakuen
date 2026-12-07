@@ -1,32 +1,32 @@
 {
- "seeds": 40,
- "generatedChecked": 1172156,
- "uniqueQuestions": 487737,
+ "seeds": 20,
+ "generatedChecked": 587474,
+ "uniqueQuestions": 300952,
  "stats": {
-  "txt": 142893,
-  "tf": 168064,
-  "tiles": 51520,
-  "tap": 10871,
-  "chk": 445115,
-  "odd": 45333,
-  "sort": 11623,
-  "multi": 20594,
-  "qx": 65639,
-  "ord": 4725,
-  "pairchk": 1658,
-  "nl": 4160,
-  "ordx": 566,
-  "expr": 20139,
-  "sys": 6292,
-  "eqn": 3760,
-  "chrono": 1836,
-  "kanji": 38374,
-  "en4_tl": 32560,
-  "en4_mc": 43775,
-  "en4_sp": 32760,
+  "txt": 75211,
+  "tf": 83847,
+  "tiles": 26400,
+  "tap": 5522,
+  "chk": 221340,
+  "odd": 24267,
+  "sort": 5968,
+  "multi": 10459,
+  "qx": 32453,
+  "ord": 2397,
+  "pairchk": 807,
+  "nl": 2078,
+  "ordx": 256,
+  "expr": 10094,
+  "sys": 3168,
+  "eqn": 1790,
+  "chrono": 945,
+  "kanji": 21317,
+  "en4_tl": 16280,
+  "en4_mc": 21889,
+  "en4_sp": 16380,
   "en4_passage_g5": 40,
-  "en4_ty": 21945,
-  "en4_passage_g6": 40,
+  "en4_ty": 10971,
+  "en4_passage_g6": 39,
   "en4_passage_g7": 78,
   "en4_passage_g8": 177,
   "en4_passage_g9": 462
@@ -91,17 +91,17 @@
   },
   "music:8": {
    "units": 6,
-   "steps": 39,
-   "filled": 39,
-   "gen": 39,
-   "bank": 0,
-   "bankQ": 0
+   "steps": 43,
+   "filled": 43,
+   "gen": 24,
+   "bank": 19,
+   "bankQ": 216
   },
   "music:9": {
    "units": 6,
-   "steps": 40,
-   "filled": 40,
-   "gen": 40,
+   "steps": 39,
+   "filled": 39,
+   "gen": 39,
    "bank": 0,
    "bankQ": 0
   },
@@ -484,7 +484,7 @@
  },
  "warns": {
   "short_set": {
-   "n": 1529,
+   "n": 850,
    "sample": [
     "tech 7 / 材料の特徴 / 木材の面（図） 4/6",
     "tech 7 / 材料の特徴 / 木材の面（図） 4/6",
@@ -497,7 +497,7 @@
    ]
   },
   "num_without_chk": {
-   "n": 1289,
+   "n": 917,
    "sample": [
     "home 7 / 栄養素の働き / 6つの基礎食品群",
     "home 7 / 栄養素の働き / 6つの基礎食品群",
@@ -510,7 +510,7 @@
    ]
   },
   "bank_ex_not_contain_answer": {
-   "n": 1960,
+   "n": 1055,
    "sample": [
     "math 3 / 三角形と角 / 角 :: 角の大きさは何で決まる？ => 辺の開きぐあい",
     "math 3 / 三角形と角 / 角 :: 角の大きさは何で決まる？ => 辺の開きぐあい",
