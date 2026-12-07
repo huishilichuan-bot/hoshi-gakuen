@@ -1,0 +1,83 @@
+# v1.17.3 理科 小3・小4（星図・水の温度グラフ・てんびんの図、書いて答える問題）の画面テスト。iPhone 14 の WebKit
+# 使い方: /workspace/pwvenv/bin/python tools/test_v173.py   → screenshots/v172/ に画像（HG_BASE でライブを指定できる）
+import subprocess, sys, time, os
+from playwright.sync_api import sync_playwright
+NOAUTH = "window.__HM_NO_GK = true; Object.defineProperty(window, 'HM_FIREBASE', { configurable: true, get() { return { enabled: false }; }, set() {} }); try{localStorage.setItem('hoshigakuen:consent',JSON.stringify({v:'2026-11-21',t:1}))}catch(e){}"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(ROOT, "screenshots", os.environ.get("HG_OUT", "v173")); os.makedirs(OUT, exist_ok=True)
+PORT = 8826; BASE = os.environ.get("HG_BASE") or f"http://localhost:{PORT}/index.html"
+srv = None if os.environ.get("HG_BASE") else subprocess.Popen([sys.executable, "-m", "http.server", str(PORT)], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(0.8)
+res = []; errs = []; saved = []
+def ok(name, c, info=""): res.append((name, bool(c))); print(("PASS " if c else "FAIL ") + name + (" :: " + str(info) if info else ""))
+def shot(pg, name): p = f"{OUT}/{name}.png"; pg.screenshot(path=p); saved.append(p)
+def cur(pg): return pg.evaluate("(() => { const Q = HM_APP.quiz(); return Q.qs[Q.i]; })()")
+def idx(pg, s, g, un, sn): return pg.evaluate("([s,g,un,sn]) => { const us = HM.SUBJECTS[s][g]; const ui = us.findIndex(u => u.n === un); return [ui, us[ui].steps.findIndex(x => x.n === sn)]; }", [s, g, un, sn])
+def start(pg, s, g, un, sn):
+    ui, si = idx(pg, s, g, un, sn); assert si >= 0, sn
+    pg.evaluate(f"HM_APP.startStep('{s}', {g}, {ui}, {si}, {{ noCard: true }})"); pg.wait_for_timeout(700)
+def nxt(pg): pg.click('[data-q="next"]'); pg.wait_for_timeout(350)
+# タップ先の図形の中の点（画面の座標）をさがす
+PT_IN = """(id) => { const g = document.querySelector('.tapfig [data-hit="' + id + '"]'); if (!g) return null; g.scrollIntoView({block:'center'}); const r = g.getBoundingClientRect();
+  for (let k = 0; k < 4000; k++) { const x = r.left + Math.random() * r.width, y = r.top + Math.random() * r.height; const e = document.elementFromPoint(x, y); if (e && e.closest('[data-hit]') === g) return [x, y]; } return null; }"""
+def tap_hit(pg, hid):
+    xy = pg.evaluate(PT_IN, hid); 
+    if not xy: return False
+    pg.mouse.click(xy[0], xy[1]); return True
+def type_ans(pg, q, use_kanji=True):
+    pg.wait_for_timeout(1100); pg.click("#tx-in"); pg.wait_for_timeout(300)
+    pg.keyboard.type(q["a"] if use_kanji else pg.evaluate("(q) => HM.JT.yomiOf(q)", q)); pg.keyboard.press("Enter")
+    pg.wait_for_selector(".fb", timeout=4000); pg.wait_for_timeout(400)
+    return pg.evaluate("!!document.querySelector('.tx-in.right')")
+
+STEPS = [("sci", 4, "月と星", "星と星座", "star"), ("sci", 4, "水のゆくえとすがた", "水を熱する・冷やす（図）", "water"),
+  ("sci", 3, "物の重さ", "てんびん（図）", "balance"), ("sci", 4, "水のゆくえとすがた", "固体・液体・気体と温度", "state"),
+  ("sci", 3, "電気とじしゃく", "分けてみよう（電気・じしゃく）", "group"), ("sci", 3, "こん虫の育ち方とつくり", "こん虫の体（図）", "insect"),
+  ("sci", 4, "月と星", "月の形の名前（図）", "moon"), ("sci", 4, "電流のはたらき", "かん電池のつなぎ方（図）", "cell")]
+def answer(pg, q):
+    t = q["t"]
+    if t == "txt": return type_ans(pg, q, use_kanji=True)
+    if t == "num":
+        pg.wait_for_timeout(1100)
+        for ch in str(q["a"]): pg.click(f'.key[data-key="{ch}"]', force=True)
+        pg.click('.key[data-key="ok"]', force=True); pg.wait_for_selector(".fb", timeout=4000); pg.wait_for_timeout(300)
+        return pg.evaluate("!!document.querySelector('.fb.ok')")
+    if t == "tap":
+        pg.wait_for_timeout(1100); tap_hit(pg, q["ans"]); pg.wait_for_selector(".fb", timeout=4000); pg.wait_for_timeout(300)
+        return pg.evaluate("!!document.querySelector('.fb.ok')")
+    return None
+try:
+  with sync_playwright() as p:
+    br = p.webkit.launch()
+    ctx = br.new_context(**p.devices["iPhone 14"]); pg = ctx.new_page(); pg.add_init_script(NOAUTH)
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto(BASE); pg.wait_for_timeout(1500)
+    print("version", pg.evaluate("window.HM_VERSION || ''"))
+    k = 0
+    for s, g, un, sn, tag in STEPS:
+        start(pg, s, g, un, sn); types = set()
+        for _ in range(10):
+            if cur(pg)['t'] in ('txt', 'num', 'tap'): break
+            if 'sort' not in types: types.add(cur(pg)['t']); k += 1; shot(pg, f"{k:02d}-{tag}-{cur(pg)['t']}-q")
+            start(pg, s, g, un, sn)
+        total = pg.evaluate("HM_APP.quiz().qs.length")
+        for n in range(min(6, total)):
+            q = cur(pg); t = q["t"]
+            ok(f"{sn}: 4択ではない（{t}）", t != "ch")
+            if "<svg" in q["q"]:
+                rr = pg.evaluate("(() => { const v = [...document.querySelectorAll('svg')].map(s => s.getBoundingClientRect()).filter(r => r.width > 0 && r.left >= -1).sort((a, b) => b.width * b.height - a.width * a.height)[0]; return v ? [v.left|0, v.top|0, v.width|0, v.height|0, innerWidth, innerHeight] : null; })()")
+                ok(f"{sn}: 図が画面に入る", rr and rr[2] > 150 and rr[3] < rr[5] * 0.62 and rr[0] >= -1 and rr[0] + rr[2] <= rr[4] + 1, rr)
+            first = t not in types; types.add(t)
+            if first: k += 1; shot(pg, f"{k:02d}-{tag}-{t}-q")
+            try: r = answer(pg, q)
+            except Exception as e: shot(pg, f'err-{tag}-{n}'); ok(f'{sn}: 答えを入れられる', False, str(e)[:120]); r = None
+            if r is not None: ok(f"{sn}: 正解になる（{t}）：{q.get('a')}", r)
+            if first and r is not None: shot(pg, f"{k:02d}-{tag}-{t}-ans")
+            if r is None: break
+            if n < min(6, total) - 1: nxt(pg)
+    br.close()
+finally:
+    if srv: srv.terminate()
+ok("ページのエラーなし", not errs, errs[:3])
+bad = [n for n, c in res if not c]
+print(f"{len(res) - len(bad)}/{len(res)} PASS"); print("\n".join(saved))
+sys.exit(1 if bad else 0)

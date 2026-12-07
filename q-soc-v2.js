@@ -15,21 +15,25 @@
   const B = (txt) => String(txt).split("\n").map((x) => x.trim()).filter(Boolean).map(line);
   HM.socLine = line;
   // ---- 単元のステップを入れかえる ----
-  const unitOf = (g, n) => { const u = (S[g] || []).find((x) => x.n === n); if (!u) throw new Error("社会 " + g + " に単元がない: " + n); return u; };
-  // steps: [名前, src（配列 or 関数）, 出す数, その他]   keep: 前のステップから残す名前
-  function put(g, n, steps, keep = []) {
-    const u = unitOf(g, n), old = u.steps;
-    const st = [];
-    for (const s of steps) {
-      if (typeof s === "string") { const o = old.find((x) => x.n === s); if (!o) throw new Error("社会 " + g + " " + n + " にステップがない: " + s); st.push(o); continue; }
-      const [nm, src, cnt, ex] = s;
-      st.push(Object.assign({ n: nm, src, cnt: cnt || (Array.isArray(src) ? Math.min(8, src.length) : 8) }, ex || {}));
-    }
-    keep.forEach((k) => { const o = old.find((x) => x.n === k); if (o && !st.includes(o)) st.push(o); });
-    const pool = []; st.forEach((s) => { if (Array.isArray(s.src) && !s.pass) pool.push(...s.src); });
-    if (pool.length >= 12) st.push({ n: "まとめテスト（ランダム）", src: pool, cnt: 10, review: true, shuffle: true });
-    u.steps = st; u.v17 = true;
-  }
+  // 教科ごとの「単元のステップを入れかえる」関数を作る（社会・理科などで共通）
+  HM.v17Put = function (subj) {
+    const SS = HM.SUBJECTS[subj], JN = { soc: "社会", sci: "理科", life: "生活", tech: "技術", home: "家庭", music: "音楽", art: "美術", pe: "保健体育", ja: "国語", math: "数学", en: "英語" }[subj] || subj;
+    const unitOf = (g, n) => { const u = (SS[g] || []).find((x) => x.n === n); if (!u) throw new Error(JN + " " + g + " に単元がない: " + n); return u; };
+    return function put(g, n, steps, keep = []) {
+      const u = unitOf(g, n), old = u.steps;
+      const st = [];
+      for (const s of steps) {
+        if (typeof s === "string") { const o = old.find((x) => x.n === s); if (!o) throw new Error(JN + " " + g + " " + n + " にステップがない: " + s); st.push(o); continue; }
+        const [nm, src, cnt, ex] = s;
+        st.push(Object.assign({ n: nm, src, cnt: cnt || (Array.isArray(src) ? Math.min(8, src.length) : 8) }, ex || {}));
+      }
+      keep.forEach((k) => { const o = old.find((x) => x.n === k); if (o && !st.includes(o)) st.push(o); });
+      const pool = []; st.forEach((s) => { if (Array.isArray(s.src) && !s.pass) pool.push(...s.src); });
+      if (pool.length >= 12) st.push({ n: "まとめテスト（ランダム）", src: pool, cnt: 10, review: true, shuffle: true });
+      u.steps = st; u.v17 = true;
+    };
+  };
+  const put = HM.v17Put("soc");
   HM.socPut = put;
   // ---- 表から作る問題 ----
   // 対応表 rows=[[説明やきっかけ, 答え]] → 書いて答える。線つなぎ用の表もつける
