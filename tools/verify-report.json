@@ -1,13 +1,13 @@
 {
  "seeds": 40,
  "generatedChecked": 1199508,
- "uniqueQuestions": 486320,
+ "uniqueQuestions": 486317,
  "stats": {
   "txt": 132440,
   "tf": 169991,
   "tiles": 40320,
-  "tap": 10169,
-  "chk": 444281,
+  "tap": 10167,
+  "chk": 444283,
   "odd": 46592,
   "qx": 65639,
   "ord": 4725,
