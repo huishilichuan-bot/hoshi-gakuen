@@ -1,21 +1,21 @@
 {
  "seeds": 40,
- "generatedChecked": 1180116,
- "uniqueQuestions": 484041,
+ "generatedChecked": 1186820,
+ "uniqueQuestions": 488082,
  "stats": {
-  "txt": 135621,
-  "tf": 167603,
-  "tiles": 44160,
-  "tap": 10377,
-  "chk": 444998,
-  "odd": 44949,
+  "txt": 136400,
+  "tf": 169854,
+  "tiles": 46080,
+  "tap": 10379,
+  "chk": 445001,
+  "odd": 46470,
+  "sort": 10243,
+  "multi": 18977,
   "qx": 65639,
   "ord": 4725,
   "pairchk": 1658,
   "nl": 4160,
-  "multi": 18586,
   "ordx": 566,
-  "sort": 9916,
   "expr": 20139,
   "sys": 6292,
   "eqn": 3760,
@@ -59,25 +59,25 @@
   },
   "home:7": {
    "units": 6,
-   "steps": 30,
-   "filled": 30,
-   "gen": 30,
-   "bank": 0,
-   "bankQ": 0
+   "steps": 47,
+   "filled": 47,
+   "gen": 17,
+   "bank": 30,
+   "bankQ": 384
   },
   "home:8": {
    "units": 6,
-   "steps": 32,
-   "filled": 32,
-   "gen": 32,
+   "steps": 41,
+   "filled": 41,
+   "gen": 41,
    "bank": 0,
    "bankQ": 0
   },
   "home:9": {
    "units": 6,
-   "steps": 34,
-   "filled": 34,
-   "gen": 34,
+   "steps": 43,
+   "filled": 43,
+   "gen": 43,
    "bank": 0,
    "bankQ": 0
   },
@@ -484,7 +484,7 @@
  },
  "warns": {
   "short_set": {
-   "n": 1449,
+   "n": 1489,
    "sample": [
     "tech 7 / 材料の特徴 / 木材の面（図） 4/6",
     "tech 7 / 材料の特徴 / 木材の面（図） 4/6",
@@ -494,6 +494,19 @@
     "tech 7 / 材料の特徴 / 木材の面（図） 4/6",
     "tech 7 / 材料の特徴 / 木材の面（図） 4/6",
     "tech 7 / 材料の特徴 / 木材の面（図） 4/6"
+   ]
+  },
+  "num_without_chk": {
+   "n": 162,
+   "sample": [
+    "home 7 / 栄養素の働き / 6つの基礎食品群",
+    "home 7 / 栄養素の働き / 6つの基礎食品群",
+    "home 7 / 栄養素の働き / 6つの基礎食品群",
+    "home 7 / 栄養素の働き / 6つの基礎食品群",
+    "home 7 / 栄養素の働き / 6つの基礎食品群",
+    "home 7 / 栄養素の働き / 6つの基礎食品群",
+    "home 7 / 栄養素の働き / 6つの基礎食品群",
+    "home 7 / 栄養素の働き / 6つの基礎食品群"
    ]
   },
   "bank_ex_not_contain_answer": {
