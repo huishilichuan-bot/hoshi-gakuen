@@ -1,14 +1,14 @@
 {
  "seeds": 40,
- "generatedChecked": 1189812,
- "uniqueQuestions": 485274,
+ "generatedChecked": 1180116,
+ "uniqueQuestions": 484041,
  "stats": {
-  "txt": 133556,
-  "tf": 168919,
-  "tiles": 42240,
-  "tap": 10325,
-  "chk": 444473,
-  "odd": 45865,
+  "txt": 135621,
+  "tf": 167603,
+  "tiles": 44160,
+  "tap": 10377,
+  "chk": 444998,
+  "odd": 44949,
   "qx": 65639,
   "ord": 4725,
   "pairchk": 1658,
@@ -51,11 +51,11 @@
   },
   "tech:9": {
    "units": 6,
-   "steps": 41,
-   "filled": 41,
-   "gen": 41,
-   "bank": 0,
-   "bankQ": 0
+   "steps": 47,
+   "filled": 47,
+   "gen": 17,
+   "bank": 30,
+   "bankQ": 384
   },
   "home:7": {
    "units": 6,
