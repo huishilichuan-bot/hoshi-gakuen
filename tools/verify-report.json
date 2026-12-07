@@ -1,16 +1,16 @@
 {
  "seeds": 20,
- "generatedChecked": 587474,
- "uniqueQuestions": 300952,
+ "generatedChecked": 584314,
+ "uniqueQuestions": 300235,
  "stats": {
-  "txt": 75211,
-  "tf": 83847,
-  "tiles": 26400,
-  "tap": 5522,
-  "chk": 221340,
-  "odd": 24267,
-  "sort": 5968,
-  "multi": 10459,
+  "txt": 76745,
+  "tf": 83337,
+  "tiles": 27360,
+  "tap": 5682,
+  "chk": 221350,
+  "odd": 23829,
+  "sort": 6269,
+  "multi": 10874,
   "qx": 32453,
   "ord": 2397,
   "pairchk": 807,
@@ -99,11 +99,11 @@
   },
   "music:9": {
    "units": 6,
-   "steps": 39,
-   "filled": 39,
-   "gen": 39,
-   "bank": 0,
-   "bankQ": 0
+   "steps": 47,
+   "filled": 47,
+   "gen": 26,
+   "bank": 21,
+   "bankQ": 240
   },
   "art:7": {
    "units": 6,
@@ -484,7 +484,7 @@
  },
  "warns": {
   "short_set": {
-   "n": 850,
+   "n": 930,
    "sample": [
     "tech 7 / 材料の特徴 / 木材の面（図） 4/6",
     "tech 7 / 材料の特徴 / 木材の面（図） 4/6",
