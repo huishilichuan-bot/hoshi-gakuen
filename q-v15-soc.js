@@ -81,6 +81,13 @@
   const tzQ = () => { const a = pick([0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150]), b = 135; if (a === b) return null; const h = (b - a) / 15, t0 = R(0, 23), t1 = (t0 - h + 24) % 24; let s = L([20, 60], [300, 60], { w: 2 }); for (let lo = 0; lo <= 180; lo += 15) { const x = 20 + (lo / 180) * 280; s += L([x, 54], [x, 66], { w: 1.2 }) + (lo % 45 === 0 ? T(x, 80, lo + "°", { size: 9 }) : ""); } const X = (lo) => 20 + (lo / 180) * 280; s += C(X(b), 60, 7, { fill: COL.red, color: COL.red }) + T(X(b), 40, "東京（東経135度）", { size: 10, color: COL.red }) + C(X(a), 60, 7, { fill: COL.blue, color: COL.blue }) + T(X(a), 24, "A（" + (a === 0 ? "経度0度" : a === 180 ? "経度180度" : "東経" + a + "度") + "）", { size: 10, color: COL.blue });
     return num("東京が " + t0 + "時のとき、Aの地点は何時？（0〜23時で答える）" + fig(320, 90, s), t1, "経度の差は " + Math.abs(b - a) + "度。15度で1時間なので時差は" + Math.abs(h) + "時間。" + (h > 0 ? "Aは東京より西にあるので " + h + "時間おくれて " + t1 + "時。" : "Aは東京より東にあるので " + -h + "時間進んで " + t1 + "時。") + "（日付をまたぐときは24時間でくり上げ・くり下げる）", { unit: "時", chk: t0 - h < 0 ? t0 + "-(" + h + ")+24" : t0 - h >= 24 ? t0 + "-(" + h + ")-24" : t0 + "-(" + h + ")" }); };
 
+  // ===== v1.17 書いて答える形（4択をへらす） =====
+  const toTxt = (q, a, acc, qq) => (q ? { t: "txt", q: qq || q.q, a: a || q.a, ex: q.ex, acc: acc || [] } : null);
+  const SYM_ACC = { "小・中学校": ["小中学校", "学校"], "町・村役場": ["町村役場", "役場", "町役場", "村役場"], "警察署": ["警察"], "消防署": ["消防"] };
+  const symT = (pool) => () => { const q = symQ(pool)(); return toTxt(q, q.a, SYM_ACC[q.a]); };
+  const globeT = () => toTxt(globeQ());
+  const climT = () => { const q = climQ(); const m = /^(.+)（(.+)）$/.exec(q.a); return toTxt(q, m[2], [m[2].replace(/の気候$/, ""), m[1]], q.q.replace("にあてはまる都市は？", "は、どの気候区分のもの？（都市名でもOK）")); };
+  HM.SOCFIG = { symT, globeT, climT, KEYS };
   A(3, "わたしたちのまち", [["地図記号（図）", symQ(pool3)], ["八方位（図）", roseQ], ["反対の方位（図）", oppQ, 6]]);
   A(5, "日本の国土", [["雨温図を読もう（図）", climQ], ["雨温図の数字（図）", climRead, 6], ["緯線と経線（図）", globeQ, 4]]);
   A(7, "時差（計算）", [["時差の図（図）", () => tzQ() || tzQ() || tzQ() || globeQ()]]);
