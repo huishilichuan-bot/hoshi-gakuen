@@ -1,14 +1,14 @@
 {
  "seeds": 40,
- "generatedChecked": 1178076,
- "uniqueQuestions": 486857,
+ "generatedChecked": 1168380,
+ "uniqueQuestions": 485220,
  "stats": {
-  "txt": 137839,
-  "tf": 168514,
-  "tiles": 48000,
-  "tap": 10646,
-  "chk": 445004,
-  "odd": 45518,
+  "txt": 141085,
+  "tf": 166910,
+  "tiles": 49920,
+  "tap": 10716,
+  "chk": 445104,
+  "odd": 44437,
   "sort": 10964,
   "multi": 19807,
   "qx": 65639,
@@ -75,11 +75,11 @@
   },
   "home:9": {
    "units": 6,
-   "steps": 43,
-   "filled": 43,
-   "gen": 43,
-   "bank": 0,
-   "bankQ": 0
+   "steps": 49,
+   "filled": 49,
+   "gen": 19,
+   "bank": 30,
+   "bankQ": 384
   },
   "music:7": {
    "units": 6,
@@ -497,7 +497,7 @@
    ]
   },
   "num_without_chk": {
-   "n": 518,
+   "n": 893,
    "sample": [
     "home 7 / 栄養素の働き / 6つの基礎食品群",
     "home 7 / 栄養素の働き / 6つの基礎食品群",
