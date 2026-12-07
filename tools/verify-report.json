@@ -1,16 +1,16 @@
 {
  "seeds": 40,
- "generatedChecked": 1168380,
- "uniqueQuestions": 485220,
+ "generatedChecked": 1172156,
+ "uniqueQuestions": 487737,
  "stats": {
-  "txt": 141085,
-  "tf": 166910,
-  "tiles": 49920,
-  "tap": 10716,
-  "chk": 445104,
-  "odd": 44437,
-  "sort": 10964,
-  "multi": 19807,
+  "txt": 142893,
+  "tf": 168064,
+  "tiles": 51520,
+  "tap": 10871,
+  "chk": 445115,
+  "odd": 45333,
+  "sort": 11623,
+  "multi": 20594,
   "qx": 65639,
   "ord": 4725,
   "pairchk": 1658,
@@ -83,25 +83,25 @@
   },
   "music:7": {
    "units": 6,
-   "steps": 31,
-   "filled": 31,
-   "gen": 31,
-   "bank": 0,
-   "bankQ": 0
+   "steps": 41,
+   "filled": 41,
+   "gen": 25,
+   "bank": 16,
+   "bankQ": 176
   },
   "music:8": {
    "units": 6,
-   "steps": 34,
-   "filled": 34,
-   "gen": 34,
+   "steps": 39,
+   "filled": 39,
+   "gen": 39,
    "bank": 0,
    "bankQ": 0
   },
   "music:9": {
    "units": 6,
-   "steps": 35,
-   "filled": 35,
-   "gen": 35,
+   "steps": 40,
+   "filled": 40,
+   "gen": 40,
    "bank": 0,
    "bankQ": 0
   },
@@ -497,7 +497,7 @@
    ]
   },
   "num_without_chk": {
-   "n": 893,
+   "n": 1289,
    "sample": [
     "home 7 / 栄養素の働き / 6つの基礎食品群",
     "home 7 / 栄養素の働き / 6つの基礎食品群",
