@@ -87,7 +87,9 @@
   const symT = (pool) => () => { const q = symQ(pool)(); return toTxt(q, q.a, SYM_ACC[q.a]); };
   const globeT = () => toTxt(globeQ());
   const climT = () => { const q = climQ(); const m = /^(.+)（(.+)）$/.exec(q.a); return toTxt(q, m[2], [m[2].replace(/の気候$/, ""), m[1]], q.q.replace("にあてはまる都市は？", "は、どの気候区分のもの？（都市名でもOK）")); };
-  HM.SOCFIG = { symT, globeT, climT, KEYS };
+  const roseT = () => toTxt(roseQ());
+  const oppT = () => toTxt(oppQ());
+  HM.SOCFIG = { symT, globeT, climT, roseT, oppT, KEYS, pool3 };
   A(3, "わたしたちのまち", [["地図記号（図）", symQ(pool3)], ["八方位（図）", roseQ], ["反対の方位（図）", oppQ, 6]]);
   A(5, "日本の国土", [["雨温図を読もう（図）", climQ], ["雨温図の数字（図）", climRead, 6], ["緯線と経線（図）", globeQ, 4]]);
   A(7, "時差（計算）", [["時差の図（図）", () => tzQ() || tzQ() || tzQ() || globeQ()]]);

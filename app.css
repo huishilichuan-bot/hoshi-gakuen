@@ -1957,3 +1957,7 @@ html:not(.theme-dark) .au-sky i { color: #f0b400; }
 .cr-ans { margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: #f6f4ff; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
 .cr-ans b { color: #6b5fd6; font-size: 12px; }
 [data-theme="dark"] .tx-in, [data-theme="dark"] .cr-card { background: #fff; color: #2b2340; }
+/* v1.17.2 ほんものの形の地図：タップの正解・まちがいを図形の色で見せる */
+.jpm .hit-ok path, .jpm .hit-ok circle { fill: #51cf66 !important; }
+.jpm .hit-ng path, .jpm .hit-ng circle { fill: #ff8787 !important; }
+.tapfig svg.jpm { max-height: 56vh; }

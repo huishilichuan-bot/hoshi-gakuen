@@ -111,7 +111,7 @@
   function matchGen(tables) {
     return () => {
       const T = pick(tables); if (T.rows.length < 4) return null;
-      const rows = shuf(T.rows).slice(0, 4);
+      const rows = []; for (const r of shuf(T.rows)) { if (rows.length < 4 && !rows.some((x) => x[0] === r[0] || x[1] === r[1])) rows.push(r); } if (rows.length < 4) return null;
       if (rows.some((r) => r[0].length > 22 || r[1].length > 14)) return null;
       return HM.F.match("左と右で、合うものを線でつなごう。", rows.map((r) => [r[0], r[1]]), rows.map((r) => r[0] + " → " + r[1]).join("。") + "。");
     };

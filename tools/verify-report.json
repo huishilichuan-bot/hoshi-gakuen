@@ -1,12 +1,12 @@
 {
  "seeds": 40,
- "generatedChecked": 1211038,
- "uniqueQuestions": 499904,
+ "generatedChecked": 1206617,
+ "uniqueQuestions": 492474,
  "stats": {
-  "tf": 219236,
-  "tiles": 25280,
-  "odd": 65674,
-  "chk": 430095,
+  "tf": 199458,
+  "tiles": 27200,
+  "odd": 58159,
+  "chk": 435098,
   "qx": 65639,
   "ord": 4689,
   "pairchk": 1658,
@@ -15,9 +15,11 @@
   "ordx": 566,
   "sort": 5989,
   "expr": 20139,
-  "tap": 6684,
+  "tap": 7499,
   "sys": 6292,
   "eqn": 3760,
+  "txt": 59461,
+  "chrono": 1836,
   "kanji": 38374,
   "en4_tl": 32560,
   "en4_mc": 43775,
@@ -299,57 +301,57 @@
    "units": 4,
    "steps": 33,
    "filled": 33,
-   "gen": 22,
-   "bank": 11,
-   "bankQ": 95
+   "gen": 21,
+   "bank": 12,
+   "bankQ": 160
   },
   "soc:4": {
    "units": 4,
-   "steps": 35,
-   "filled": 35,
-   "gen": 28,
+   "steps": 34,
+   "filled": 34,
+   "gen": 27,
    "bank": 7,
-   "bankQ": 65
+   "bankQ": 90
   },
   "soc:5": {
    "units": 4,
-   "steps": 46,
-   "filled": 46,
-   "gen": 32,
-   "bank": 14,
-   "bankQ": 129
+   "steps": 45,
+   "filled": 45,
+   "gen": 30,
+   "bank": 15,
+   "bankQ": 222
   },
   "soc:6": {
    "units": 5,
-   "steps": 49,
-   "filled": 49,
-   "gen": 32,
+   "steps": 48,
+   "filled": 48,
+   "gen": 31,
    "bank": 17,
-   "bankQ": 166
+   "bankQ": 248
   },
   "soc:7": {
    "units": 7,
-   "steps": 50,
-   "filled": 50,
+   "steps": 53,
+   "filled": 53,
    "gen": 38,
-   "bank": 12,
-   "bankQ": 98
+   "bank": 15,
+   "bankQ": 216
   },
   "soc:8": {
    "units": 6,
    "steps": 49,
    "filled": 49,
-   "gen": 40,
-   "bank": 9,
-   "bankQ": 76
+   "gen": 38,
+   "bank": 11,
+   "bankQ": 152
   },
   "soc:9": {
    "units": 4,
-   "steps": 49,
-   "filled": 49,
-   "gen": 32,
+   "steps": 47,
+   "filled": 47,
+   "gen": 30,
    "bank": 17,
-   "bankQ": 170
+   "bankQ": 290
   },
   "ja:1": {
    "units": 6,
@@ -482,7 +484,7 @@
  },
  "warns": {
   "bank_ex_not_contain_answer": {
-   "n": 2605,
+   "n": 2306,
    "sample": [
     "math 3 / 三角形と角 / 角 :: 角の大きさは何で決まる？ => 辺の開きぐあい",
     "math 3 / 三角形と角 / 角 :: 角の大きさは何で決まる？ => 辺の開きぐあい",
@@ -495,7 +497,7 @@
    ]
   },
   "short_set": {
-   "n": 1480,
+   "n": 1320,
    "sample": [
     "math 3 / 三角形と角 / 三角形のせいしつ（ぜんぶえらぶ） 2/6",
     "math 3 / 三角形と角 / 三角形のせいしつ（ぜんぶえらぶ） 2/6",
