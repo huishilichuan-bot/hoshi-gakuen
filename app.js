@@ -8,7 +8,7 @@
     const fs = Math.max(9, Math.min(11, 76 / w)), sx = Math.min(1, 76 / (w * fs));
     return ' style="font-size:' + fs.toFixed(1) + 'px' + (sx < 0.99 ? ';--sx:' + sx.toFixed(3) : '') + '"';
   }
-  const VERSION = "1.16.11";
+  const VERSION = "1.17.0";
   // 記録はプロフィールごとに分けて保存：ゲスト＝"hoshigakuen"、アカウント＝"hoshigakuen:u:<uid>"（ログアウトで消す）
   const GUEST_KEY = "hoshigakuen";
   let KEY = GUEST_KEY;
@@ -861,7 +861,7 @@
     return out + svg;
   }
   function examPaperable(q) {
-    if (q && (q.t === "mc" || q.t === "ty") && !q.listen) return true;
+    if (q && (q.t === "mc" || q.t === "ty" || q.t === "txt") && !q.listen) return true;
     return paperable(q);
   }
   function examQHtml(q) {
@@ -871,6 +871,7 @@
   }
   function gradeExamGiven(q, given) {
     if (q.t === "mc") return { ok: given != null && given !== "" && String(given) === String(q.a), empty: given == null || given === "" };
+    if (q.t === "txt") { const r = HM.JT.judge(given, q); return { ok: !!r.ok, empty: !!r.empty }; }
     if (q.t === "ty") {
       if (given == null || String(given).trim() === "") return { ok: false, empty: true };
       if (window.E4 && E4.judgeText) {
@@ -954,7 +955,7 @@
             h += '<button type="button" class="ex-opt' + (on ? " on" : "") + (graded && String(o) === String(q.a) ? " right" : "") + (graded && on && String(o) !== String(q.a) ? " wrong" : "") + '" data-ex="pick" data-i="' + idx + '" data-v="' + esc(String(o)) + '" ' + (graded ? "disabled" : "") + ">" + fracHtml(esc(String(o))) + "</button>";
           });
         } else {
-          h += '<div class="ct-num"><input class="ex-in" data-ex-in="' + idx + '" inputmode="' + (q.t === 'ty' ? 'text' : 'decimal') + '" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(given) + '" ' + (graded ? "readonly" : "") + ' placeholder="こたえ"></div>';
+          h += '<div class="ct-num"><input class="ex-in" data-ex-in="' + idx + '" inputmode="' + (q.t === 'ty' || q.t === 'txt' ? 'text' : 'decimal') + '"' + (q.t === "txt" ? ' lang="ja" enterkeyhint="done"' : "") + ' autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(given) + '" ' + (graded ? "readonly" : "") + ' placeholder="こたえ"></div>' + (graded && q.t === "txt" && !res.ok ? '<div class="ct-ans">正解　' + esc(q.a) + (HM.JT.yomiOf(q) ? "（" + esc(HM.JT.yomiOf(q)) + "）" : "") + "</div>" : "");
         }
         h += "</div>";
       });
@@ -1132,7 +1133,7 @@
   }
   function paperable(q) {
     if (!q || q.listen || q.t === "kanji" || q.t === "ord" || q.t === "match" || q.t === "pair" || q.t === "tap" || q.t === "sp") return false;
-    return q.t === "ch" || q.t === "tf" || q.t === "num" || q.t === "mc" || !q.t;
+    return q.t === "ch" || q.t === "tf" || q.t === "num" || q.t === "mc" || q.t === "txt" || !q.t;
   }
   function colorQKey(q) {
     const stem = (q && q.passage && q.passage.text) || (q && q.text) || (q && Array.isArray(q.dlg) ? q.dlg.map((l) => (l || []).join(":")).join("|") : "") || (q && q.au) || (q && q.pic) || "";
@@ -1193,6 +1194,7 @@
   function gradeColorGiven(q, given) {
     if (given == null || given === "") return { ok: false, empty: true };
     if (q.t === "ch" || q.t === "tf" || q.t === "mc") return { ok: String(given) === String(q.a) };
+    if (q.t === "txt") { const r = HM.JT.judge(given, q); return { ok: !!r.ok, empty: !!r.empty }; }
     const j = judgeNum(given, q.a);
     if (j.empty) return { ok: false, empty: true };
     return { ok: !!(j.ok || j.reduce) };
@@ -1263,8 +1265,8 @@
         });
         h += "</div>";
       } else {
-        h += '<div class="ct-num"><input class="ct-in" data-ct-in="' + idx + '" inputmode="decimal" autocomplete="off" value="' + esc(given || "") + '" ' + (ct.graded ? "readonly" : "") + ' placeholder="こたえ"></div>';
-        if (ct.graded) h += '<div class="ct-ans">正解　' + esc(q.a) + "</div>";
+        h += '<div class="ct-num"><input class="ct-in" data-ct-in="' + idx + '" inputmode="' + (q.t === "txt" ? 'text" lang="ja' : "decimal") + '" autocomplete="off" value="' + esc(given || "") + '" ' + (ct.graded ? "readonly" : "") + ' placeholder="こたえ"></div>';
+        if (ct.graded) h += '<div class="ct-ans">正解　' + esc(q.a) + (q.t === "txt" && HM.JT.yomiOf(q) ? "（" + esc(HM.JT.yomiOf(q)) + "）" : "") + "</div>";
       }
       if (res) h += '<i class="ct-mark">' + (res.ok ? "◯" : "／") + "</i>";
       h += "</div>";
@@ -1751,12 +1753,15 @@
     ty: "主語と動詞を先に書いてから、残りの語をつづけよう。文の最初は大文字にするよ。",
     sp: "🐢 ゆっくりのお手本を聞いて、まねしてから 🎤 をタップしよう。",
     mc: "英文の中の、主語・動詞・時を表す語に注目しよう。",
+    txt: "問題文のキーワードから、教科書で習った用語を思い出そう。ひらがなで書いてもいいよ。",
+    chrono: "時代の順（古代→中世→近世→近代→現代）を思い出して、いちばん古いものから決めよう。",
   };
   function hintsFor(q) {
     if (q.__hints) return q.__hints;
     const out = [], ans = String(q.a == null ? "" : q.a).replace(/[{}]/g, "");
     const leaks = (x) => { const y = x.replace(/[{}]/g, ""); if (ans && y.includes(ans)) return true; if (/^-?[\d.]+$/.test(ans)) return new RegExp("(^|[^\\d.])" + ans.replace(/[.]/g, "\\.") + "($|[^\\d.])").test(y); return false; };
     if (HINT_TYPE[q.t]) out.push(HINT_TYPE[q.t]);
+    if (q.t === "txt") { const ch0 = [...String(q.a)]; out.push("答えは " + ch0.length + " 文字で、1文字目は「" + ch0[0] + "」。"); }
     else if (/<svg/.test(q.q || "")) out.push("図の数字や印（直角マーク・同じ長さの印・目もり）に注目しよう。");
     else if (q.t === "num" || q.t === "input" || (!q.t && !q.o)) out.push("わかっている数と、聞かれていることを書き出してから計算しよう。");
     else out.push("問題文のキーワードに注目して、ちがう選択肢から消していこう。");

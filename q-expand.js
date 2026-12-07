@@ -43,8 +43,16 @@
   }
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   // ことばカード
-  function toTiles(q) {
-    if (!q || q.t !== "ch" || q.pass) return null;
+  function toTiles(q, unitChars) {
+    if (!q || q.pass) return null;
+    // v1.17 書いて答える問題も、文字カードに（まちがいの文字は同じ単元の別の答えから）
+    if (q.t === "txt") {
+      const a = q.a; if (!isJaTerm(a)) return null;
+      const pieces = [...a], pool = (unitChars || []).filter((c) => !pieces.includes(c));
+      const extra = shuf(pool).slice(0, a.length <= 3 ? 2 : 3); if (extra.length < 2) return null;
+      return { t: "tiles", q: q.q + '<span class="kj-sub">カードをならべて答えを作ろう</span>', pieces, extra, a, ex: q.ex };
+    }
+    if (q.t !== "ch") return null;
     const qs = strip(q.q); if (OPT_DEP.test(qs)) return null;
     const a = q.a;
     if (isEnSentence(a)) {
@@ -126,7 +134,7 @@
       const add = [];
       const tryAdd = (name, gen, cnt, need, kind) => { const key = "x|" + s + "|" + g0 + "|" + u.n + "|" + name + "|" + base.length; if (HM.precalcKey ? HM.precalcKey(key, () => probe(gen, need, kind === "tf" ? 2 : Math.min(need, 6))) : probe(gen, need, kind === "tf" ? 2 : Math.min(need, 6))) { add.push({ n: name, src: gen, cnt, auto: kind }); added[kind]++; } };
       tryAdd("〇×でたしかめ", wrapGen(srcs, toTF), 10, 10, "tf");
-      if (s !== "math") tryAdd("ことばカード", wrapGen(srcs, toTiles), 8, 8, "tiles");
+      if (s !== "math") { const uc = new Set(); HM.setRng(HM.mulberry(99)); for (let k = 0; k < 120; k++) { const q = pick(srcs)(0.5, k % 10); if (q && q.t === "txt" && isJaTerm(q.a)) [...q.a].forEach((c) => uc.add(c)); } HM.setRng(Math.random); const ucs = [...uc]; tryAdd("ことばカード", wrapGen(srcs, (q) => toTiles(q, ucs)), 8, 8, "tiles"); }
       else tryAdd("答えをえらぼう", wrapGen(srcs, numToCh), 8, 10, "ch");
       const groups = base.flatMap(groupsOf).filter((t) => t.kind === "groups"), pairs = base.flatMap(groupsOf).filter((t) => t.kind === "pairs");
       if (groups.length) { tryAdd("なかま分け", sortGen(groups), 6, 6, "sort"); tryAdd("ぜんぶえらぼう", multiGen(groups), 8, 8, "multi"); }

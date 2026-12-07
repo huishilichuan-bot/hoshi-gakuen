@@ -274,6 +274,69 @@
     show(q, w, el) { w.done = true; if (w.draw) w.draw(); const m = el.querySelector("#kj-msg"); if (m && w.res) m.textContent = w.res.ok ? "とてもじょうず！ 書き順も合っているよ" : w.res.why === "count" ? "画数をたしかめよう。「✍️ 書き順」でもう一度見られるよ" : "赤い画を見直そう。●が書きはじめの場所だよ"; const d = el.querySelector('[data-kj="demo"]'); if (d) { d.disabled = false; } },
   };
 
+  // ===== 日本語で答えを打つ（記述・穴うめ） =====
+  // iPhone：変換中の Enter では送らない。入力欄がキーボードにかくれないよう、入力中は欄を画面の中央へ
+  F.txt = {
+    init: () => ({ v: "" }),
+    html: (q) => '<div class="tx">' + (q.fill ? '<p class="tx-lead">［　　］に入ることばを書こう</p>' : "") + '<input class="tx-in" id="tx-in" type="text" lang="ja" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" maxlength="40" placeholder="ここに答えを書こう"><div class="tx-meta"><span>ひらがなでもOK</span><button type="button" class="tx-idk" data-tx="idk">わからない</button></div></div>',
+    mount(q, w, el, api) {
+      const inp = el.querySelector("#tx-in");
+      const keep = () => { try { inp.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { inp.scrollIntoView(); } };
+      inp.addEventListener("input", () => { w.v = inp.value; api.ready(w.v.trim().length > 0); });
+      inp.addEventListener("compositionend", () => { w.v = inp.value; api.ready(w.v.trim().length > 0); });
+      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") e.stopPropagation(); // 答えたあとの Enter で、すぐ次の問題へ進まないように
+        if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); const b = document.getElementById("work-ok"); if (b && !b.disabled) { inp.blur(); b.click(); } } });
+      inp.addEventListener("focus", () => setTimeout(keep, 320));
+      const vv = root.visualViewport, onVV = () => { if (document.activeElement === inp) keep(); };
+      if (vv) vv.addEventListener("resize", onVV);
+      el.querySelector('[data-tx="idk"]').addEventListener("click", () => { if (w.done) return; w.idk = true; w.v = ""; inp.blur(); api.answer({ ok: false, text: "（わからない）" }); });
+      w.cleanup = () => { if (vv) vv.removeEventListener("resize", onVV); };
+    },
+    result(q, w) { const r = root.HM.JT.judge(w.v, q); w.r = r; return { ok: !!r.ok, text: (w.v || "").trim() || "（空らん）" }; },
+    show(q, w, el) {
+      const inp = el.querySelector("#tx-in"); if (!inp) return; inp.readOnly = true; inp.blur();
+      const r = w.r || {}; inp.classList.add(r.ok ? "right" : "wrong");
+      const y = root.HM.JT.yomiOf(q), alts = (q.acc || []).filter((x) => x !== q.a).slice(0, 3);
+      let h = '<div class="tx-model">';
+      if (!r.ok && r.close) h += '<span class="tx-close">おしい！ 1文字ちがうよ</span>';
+      h += "<span>正しい答え</span><b>" + esc(q.a) + "</b>" + (y ? "<small>（" + esc(y) + "）</small>" : "") + (alts.length ? '<small class="tx-alt">「' + alts.map(esc).join("」「") + "」でも正解</small>" : "") + "</div>";
+      const m = el.querySelector(".tx-meta"); if (m) m.remove();
+      el.querySelector(".tx").insertAdjacentHTML("beforeend", h);
+    },
+  };
+
+  // ===== 年表ならべ（古い順にタップ） =====
+  F.chrono = {
+    init: (q) => ({ order: mixed(q.items.length), pick: [] }),
+    html: () => '<div class="cr" id="cr"></div>',
+    render(q, w, el) {
+      const done = w.done, n = q.items.length;
+      let h = '<div class="cr-line"><div class="cr-end">古い</div>';
+      for (let k = 0; k < n; k++) {
+        const i = w.pick[k], has = i != null, it = has ? q.items[i] : null;
+        const mark = done ? (has && i === k ? " right" : " wrong") : "";
+        h += '<div class="cr-slot' + (has ? " on" : "") + mark + '"><span class="cr-dot"></span>' + (has ? '<button type="button" class="cr-card on" data-cp="' + k + '"' + (done ? " disabled" : "") + ">" + esc(it[0]) + (done ? '<i class="cr-yr">' + esc(it[2]) + "</i>" : "") + "</button>" : '<span class="cr-ph">' + (k + 1) + "番目</span>") + "</div>";
+      }
+      h += '<div class="cr-end">新しい</div></div>';
+      if (done && !w.ok) h += '<div class="cr-ans"><b>正しい順</b>' + q.items.map((it) => "<span>" + esc(it[2]) + "　" + esc(it[0]) + "</span>").join("") + "</div>";
+      if (!done) h += '<div class="cr-pool">' + w.order.map((i) => (w.pick.includes(i) ? '<span class="cr-card ghost">' + esc(q.items[i][0]) + "</span>" : '<button type="button" class="cr-card" data-cw="' + i + '">' + esc(q.items[i][0]) + "</button>")).join("") + '</div><p class="small muted center">古いものから順にタップ（上のカードをタップでもどす）</p>';
+      el.querySelector("#cr").innerHTML = h;
+    },
+    mount(q, w, el, api) {
+      const re = () => { F.chrono.render(q, w, el); api.ready(w.pick.length === q.items.length); };
+      re();
+      el.querySelector("#cr").addEventListener("click", (e) => {
+        if (w.done) return; let t;
+        if ((t = e.target.closest("[data-cw]"))) { w.pick.push(+t.dataset.cw); api.sound("tap"); }
+        else if ((t = e.target.closest("[data-cp]"))) w.pick.splice(+t.dataset.cp, 1);
+        else return;
+        re();
+      });
+    },
+    result(q, w) { const ok = w.pick.length === q.items.length && w.pick.every((i, k) => i === k); w.ok = ok; return { ok, text: w.pick.map((i) => q.items[i][0]).join(" → ") }; },
+    show(q, w, el) { w.done = true; F.chrono.render(q, w, el); },
+  };
+
   // ===== 共通の入口（app.js から） =====
   root.HMQ = {
     fmt: F, K, pathPts,

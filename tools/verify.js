@@ -77,7 +77,7 @@ function check(q, where) {
   const fail = (m) => problems.push(where + " :: " + m + " :: " + String(q.q).replace(/<[^>]+>/g, " ").slice(0, 90) + " => " + q.a);
   if (!q.ex || String(q.ex).length < 4) fail("解説なし");
   if (q.a == null || /undefined|NaN|null|Infinity/.test(String(q.a) + q.q + q.ex + (q.o || []).join("|"))) return fail("値が不正");
-  const A = /^(tf|tiles|sort|multi|kanji|match|pair|ord|tap)$/.test(q.t) ? null : parseAns(q.a);
+  const A = /^(tf|tiles|sort|multi|kanji|match|pair|ord|tap|txt|chrono)$/.test(q.t) ? null : parseAns(q.a);
   // まちがいさがし：1つだけ答えがちがい、それが正解になっているか
   if (q.oddOf) { const bad = q.oddOf.filter((x) => x.shown !== x.a); if (bad.length !== 1) return fail("まちがいさがしで、ちがう答えが" + bad.length + "こ"); if (!String(q.a).includes(" ➜ " + bad[0].shown)) return fail("まちがいさがしの正解がずれている");
     for (const x of q.oddOf) if (x.chk != null) { let v; try { v = evalBoth(String(x.chk)); } catch (e) { continue; } const B = parseAns(x.a); if (B && !valEq({ v: v.ex, fl: v.fl, pi: !!x.pi }, B)) return fail("まちがいさがしの元の答えが検算とちがう"); } stats.odd = (stats.odd || 0) + 1; }
@@ -88,6 +88,28 @@ function check(q, where) {
   if (q.qx) { let v; try { v = evalBoth(norm(q.q)); } catch (e) { return fail("式が読めない " + norm(q.q)); } const qv = { v: v.ex, fl: v.fl, pi: false }; if (!valEq(qv, A)) return fail("問題文の式の値と答えがちがう(" + (v.ex ? qstr(v.ex) : v.fl) + ")"); stats.qx = (stats.qx || 0) + 1; }
   // 2) 検算式（chk）を独立に計算して照合
   if (q.chk != null && A) { let v; try { v = evalBoth(String(q.chk)); } catch (e) { return fail("検算式が読めない " + q.chk); } const cv = { v: v.ex, fl: v.fl, pi: !!q.pi }; if (!valEq(cv, A)) return fail("検算式の値(" + (v.ex ? qstr(v.ex) : v.fl) + ")と答えがちがう"); stats.chk = (stats.chk || 0) + 1; }
+  // 日本語で打つ問題：答え・別解に漢字があれば読みが辞書にある／読みと語のかなが合う／正解の形で正解になる／問題文に答えが出ていない／選択肢を持たない
+  if (q.t === "txt") {
+    if (q.o || q.opts) return fail("記述なのに選択肢がある");
+    const JT = HM.JT, forms = [q.a].concat(q.acc || []);
+    for (const w of forms) {
+      if (!String(w).trim()) return fail("答え・別解が空");
+      if (JT.KANJI.test(w)) { const ys = (HM.YOMI[w] || []).concat(w === q.a && q.yomi ? [q.yomi] : []); if (!ys.length) return fail("読みが辞書にない「" + w + "」"); for (const y of ys) if (!JT.segment(w, y)) return fail("読みと語のかなが合わない「" + w + "」「" + y + "」"); }
+      if (!JT.judge(w, q).ok) return fail("正解の形が正解にならない「" + w + "」");
+    }
+    const plain = JT.norm(String(q.q).replace(/<[^>]+>/g, ""));
+    if (JT.norm(q.a).length >= 2 && plain.includes(JT.norm(q.a))) return fail("問題文に答えが出ている");
+    if (q.fill && !/［[　 ]*］/.test(q.q)) return fail("穴うめに［　］がない");
+    if (/次の|つぎの|どれ[？?]|どちら|選び|えらび/.test(plain) && !q.okOptWord) return fail("記述なのに選択肢を前提にした問題文");
+    stats.txt = (stats.txt || 0) + 1;
+  }
+  if (q.t === "chrono") {
+    if (!q.items || q.items.length < 3) return fail("年表のできごとが少ない");
+    for (let k = 1; k < q.items.length; k++) if (!(q.items[k][1] > q.items[k - 1][1])) return fail("年表の年が同じか逆");
+    if (new Set(q.items.map((x) => x[0])).size !== q.items.length) return fail("年表のできごとが重複");
+    if (q.a !== q.items.map((x) => x[0]).join(" → ")) return fail("年表の正解がずれている");
+    stats.chrono = (stats.chrono || 0) + 1;
+  }
   if (q.t === "num") { if (!A) return fail("数字の答えが読めない"); if (q.chk == null) W("num_without_chk", where); if (q.frac && !/\//.test(q.a) && q.a.includes(".")) fail("分数問題なのに小数"); }
   if (q.t === "ch") {
     const opts = [q.a].concat(q.o);
@@ -304,3 +326,5 @@ fs.writeFileSync(path.join(__dirname, "verify-report.json"), JSON.stringify(out,
 { const grp = {}; problems.forEach((p) => { const [w, m] = p.split(" :: "); const k = w + " :: " + m.replace(/[(:].*/, ""); if (!grp[k]) grp[k] = [0, p]; grp[k][0]++; }); Object.entries(grp).slice(0, 80).forEach(([k, [n, ex]]) => console.log("NG x" + n, ex)); }
 console.log(JSON.stringify({ seeds: SEEDS, checked: total, unique: uniq, stats, lang: LANG, problems: problems.length, warns: Object.fromEntries(Object.entries(warns).map(([k, v]) => [k, v.n])) }));
 process.exitCode = problems.length ? 1 : 0;
+// v1.17 書いて答える問題の判定テスト（CI のワークフローを変えずに、ここから動かす）
+try { process.stdout.write(require("child_process").execFileSync(process.execPath, [path.join(__dirname, "test_txt.js")], { encoding: "utf8" })); } catch (e) { process.stdout.write(String(e.stdout || e.message)); process.exitCode = 1; }
