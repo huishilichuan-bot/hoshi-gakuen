@@ -1,32 +1,32 @@
 {
- "seeds": 20,
- "generatedChecked": 584314,
- "uniqueQuestions": 300235,
+ "seeds": 40,
+ "generatedChecked": 1159180,
+ "uniqueQuestions": 487406,
  "stats": {
-  "txt": 76745,
-  "tf": 83337,
-  "tiles": 27360,
-  "tap": 5682,
-  "chk": 221350,
-  "odd": 23829,
-  "sort": 6269,
-  "multi": 10874,
-  "qx": 32453,
-  "ord": 2397,
-  "pairchk": 807,
-  "nl": 2078,
-  "ordx": 256,
-  "expr": 10094,
-  "sys": 3168,
-  "eqn": 1790,
-  "chrono": 945,
-  "kanji": 21317,
-  "en4_tl": 16280,
-  "en4_mc": 21889,
-  "en4_sp": 16380,
+  "txt": 148803,
+  "tf": 167026,
+  "tiles": 56320,
+  "tap": 11953,
+  "chk": 445188,
+  "odd": 44517,
+  "sort": 12991,
+  "multi": 22288,
+  "qx": 65639,
+  "ord": 4725,
+  "pairchk": 1658,
+  "nl": 4160,
+  "ordx": 566,
+  "expr": 20139,
+  "sys": 6292,
+  "eqn": 3760,
+  "chrono": 1836,
+  "kanji": 38374,
+  "en4_tl": 32560,
+  "en4_mc": 43775,
+  "en4_sp": 32760,
   "en4_passage_g5": 40,
-  "en4_ty": 10971,
-  "en4_passage_g6": 39,
+  "en4_ty": 21945,
+  "en4_passage_g6": 40,
   "en4_passage_g7": 78,
   "en4_passage_g8": 177,
   "en4_passage_g9": 462
@@ -107,25 +107,25 @@
   },
   "art:7": {
    "units": 6,
-   "steps": 31,
-   "filled": 31,
-   "gen": 31,
-   "bank": 0,
-   "bankQ": 0
+   "steps": 40,
+   "filled": 40,
+   "gen": 21,
+   "bank": 19,
+   "bankQ": 208
   },
   "art:8": {
    "units": 6,
-   "steps": 34,
-   "filled": 34,
-   "gen": 34,
+   "steps": 38,
+   "filled": 38,
+   "gen": 38,
    "bank": 0,
    "bankQ": 0
   },
   "art:9": {
    "units": 6,
-   "steps": 36,
-   "filled": 36,
-   "gen": 36,
+   "steps": 40,
+   "filled": 40,
+   "gen": 40,
    "bank": 0,
    "bankQ": 0
   },
@@ -484,7 +484,7 @@
  },
  "warns": {
   "short_set": {
-   "n": 930,
+   "n": 2049,
    "sample": [
     "tech 7 / 材料の特徴 / 木材の面（図） 4/6",
     "tech 7 / 材料の特徴 / 木材の面（図） 4/6",
@@ -497,7 +497,7 @@
    ]
   },
   "num_without_chk": {
-   "n": 917,
+   "n": 1826,
    "sample": [
     "home 7 / 栄養素の働き / 6つの基礎食品群",
     "home 7 / 栄養素の働き / 6つの基礎食品群",
@@ -510,7 +510,7 @@
    ]
   },
   "bank_ex_not_contain_answer": {
-   "n": 1055,
+   "n": 1960,
    "sample": [
     "math 3 / 三角形と角 / 角 :: 角の大きさは何で決まる？ => 辺の開きぐあい",
     "math 3 / 三角形と角 / 角 :: 角の大きさは何で決まる？ => 辺の開きぐあい",
