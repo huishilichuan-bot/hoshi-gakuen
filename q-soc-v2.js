@@ -21,6 +21,7 @@
     const unitOf = (g, n) => { const u = (SS[g] || []).find((x) => x.n === n); if (!u) throw new Error(JN + " " + g + " に単元がない: " + n); return u; };
     return function put(g, n, steps, keep = []) {
       const u = unitOf(g, n), old = u.steps;
+      if (!u.oldBase) u.oldBase = old.filter((x) => !x.review && !x.pass && !x.gen15); // 〇×を前と同じ問題から作る教科のため（HM.KEEP_TF）
       const st = [];
       for (const s of steps) {
         if (typeof s === "string") { const o = old.find((x) => x.n === s); if (!o) throw new Error(JN + " " + g + " " + n + " にステップがない: " + s); st.push(o); continue; }
