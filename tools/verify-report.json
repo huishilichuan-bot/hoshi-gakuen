@@ -1,16 +1,16 @@
 {
  "seeds": 40,
- "generatedChecked": 1186820,
- "uniqueQuestions": 488082,
+ "generatedChecked": 1178076,
+ "uniqueQuestions": 486857,
  "stats": {
-  "txt": 136400,
-  "tf": 169854,
-  "tiles": 46080,
-  "tap": 10379,
-  "chk": 445001,
-  "odd": 46470,
-  "sort": 10243,
-  "multi": 18977,
+  "txt": 137839,
+  "tf": 168514,
+  "tiles": 48000,
+  "tap": 10646,
+  "chk": 445004,
+  "odd": 45518,
+  "sort": 10964,
+  "multi": 19807,
   "qx": 65639,
   "ord": 4725,
   "pairchk": 1658,
@@ -67,11 +67,11 @@
   },
   "home:8": {
    "units": 6,
-   "steps": 41,
-   "filled": 41,
-   "gen": 41,
-   "bank": 0,
-   "bankQ": 0
+   "steps": 50,
+   "filled": 50,
+   "gen": 23,
+   "bank": 27,
+   "bankQ": 336
   },
   "home:9": {
    "units": 6,
@@ -484,7 +484,7 @@
  },
  "warns": {
   "short_set": {
-   "n": 1489,
+   "n": 1529,
    "sample": [
     "tech 7 / 材料の特徴 / 木材の面（図） 4/6",
     "tech 7 / 材料の特徴 / 木材の面（図） 4/6",
@@ -497,7 +497,7 @@
    ]
   },
   "num_without_chk": {
-   "n": 162,
+   "n": 518,
    "sample": [
     "home 7 / 栄養素の働き / 6つの基礎食品群",
     "home 7 / 栄養素の働き / 6つの基礎食品群",
