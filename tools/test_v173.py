@@ -3,7 +3,7 @@
 import subprocess, sys, time, os
 from playwright.sync_api import sync_playwright
 NOAUTH = "window.__HM_NO_GK = true; Object.defineProperty(window, 'HM_FIREBASE', { configurable: true, get() { return { enabled: false }; }, set() {} }); try{localStorage.setItem('hoshigakuen:consent',JSON.stringify({v:'2026-11-21',t:1}))}catch(e){}"
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(ROOT, "screenshots", os.environ.get("HG_OUT", "v173")); os.makedirs(OUT, exist_ok=True)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(ROOT, "screenshots", os.environ.get("HG_OUT", "v173" if os.environ.get("HG_SET", "34") == "34" else "v17-sci" + os.environ.get("HG_SET"))); os.makedirs(OUT, exist_ok=True)
 PORT = 8826; BASE = os.environ.get("HG_BASE") or f"http://localhost:{PORT}/index.html"
 srv = None if os.environ.get("HG_BASE") else subprocess.Popen([sys.executable, "-m", "http.server", str(PORT)], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(0.8)
@@ -29,10 +29,15 @@ def type_ans(pg, q, use_kanji=True):
     pg.wait_for_selector(".fb", timeout=4000); pg.wait_for_timeout(400)
     return pg.evaluate("!!document.querySelector('.tx-in.right')")
 
-STEPS = [("sci", 4, "月と星", "星と星座", "star"), ("sci", 4, "水のゆくえとすがた", "水を熱する・冷やす（図）", "water"),
+SETS = {
+ "34": [("sci", 4, "月と星", "星と星座", "star"), ("sci", 4, "水のゆくえとすがた", "水を熱する・冷やす（図）", "water"),
   ("sci", 3, "物の重さ", "てんびん（図）", "balance"), ("sci", 4, "水のゆくえとすがた", "固体・液体・気体と温度", "state"),
   ("sci", 3, "電気とじしゃく", "分けてみよう（電気・じしゃく）", "group"), ("sci", 3, "こん虫の育ち方とつくり", "こん虫の体（図）", "insect"),
-  ("sci", 4, "月と星", "月の形の名前（図）", "moon"), ("sci", 4, "電流のはたらき", "かん電池のつなぎ方（図）", "cell")]
+  ("sci", 4, "月と星", "月の形の名前（図）", "moon"), ("sci", 4, "電流のはたらき", "かん電池のつなぎ方（図）", "cell")],
+ "5": [("sci", 5, "メダカと人のたんじょう", "けんび鏡（図）", "microscope"), ("sci", 5, "流れる水のはたらき", "川の曲がっているところ（図）", "river"),
+  ("sci", 5, "花から実へ", "花のつくり（図）", "flower"), ("sci", 5, "植物の発芽と成長", "発芽の条件", "germ"), ("sci", 5, "天気の変化", "雲と天気", "cloud")],
+}
+SET = os.environ.get("HG_SET", "34"); STEPS = SETS[SET]
 def answer(pg, q):
     t = q["t"]
     if t == "txt": return type_ans(pg, q, use_kanji=True)

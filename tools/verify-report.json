@@ -1,24 +1,24 @@
 {
  "seeds": 40,
- "generatedChecked": 1203496,
- "uniqueQuestions": 491698,
+ "generatedChecked": 1202664,
+ "uniqueQuestions": 490414,
  "stats": {
-  "tf": 192499,
-  "tiles": 29440,
-  "odd": 56127,
-  "chk": 437256,
+  "tf": 188108,
+  "tiles": 30720,
+  "odd": 54687,
+  "chk": 438494,
   "qx": 65639,
   "ord": 4725,
   "pairchk": 1658,
   "nl": 4160,
-  "multi": 15052,
+  "multi": 16505,
   "ordx": 566,
-  "sort": 7169,
+  "sort": 7839,
   "expr": 20139,
-  "tap": 7607,
+  "tap": 7839,
   "sys": 6292,
   "eqn": 3760,
-  "txt": 71708,
+  "txt": 81307,
   "chrono": 1836,
   "kanji": 38374,
   "en4_tl": 32560,
@@ -261,9 +261,9 @@
    "units": 8,
    "steps": 68,
    "filled": 68,
-   "gen": 52,
-   "bank": 16,
-   "bankQ": 133
+   "gen": 50,
+   "bank": 18,
+   "bankQ": 181
   },
   "sci:6": {
    "units": 9,
@@ -484,7 +484,7 @@
  },
  "warns": {
   "bank_ex_not_contain_answer": {
-   "n": 2202,
+   "n": 2168,
    "sample": [
     "math 3 / 三角形と角 / 角 :: 角の大きさは何で決まる？ => 辺の開きぐあい",
     "math 3 / 三角形と角 / 角 :: 角の大きさは何で決まる？ => 辺の開きぐあい",
@@ -497,7 +497,7 @@
    ]
   },
   "short_set": {
-   "n": 1092,
+   "n": 1132,
    "sample": [
     "math 3 / 三角形と角 / 三角形のせいしつ（ぜんぶえらぶ） 2/6",
     "math 3 / 三角形と角 / 三角形のせいしつ（ぜんぶえらぶ） 2/6",
