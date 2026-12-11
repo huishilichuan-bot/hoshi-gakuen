@@ -79,7 +79,7 @@ function check(q, where) {
   if (q.a == null || /undefined|NaN|null|Infinity/.test(String(q.a) + q.q + q.ex + (q.o || []).join("|"))) return fail("値が不正");
   const A = /^(tf|tiles|sort|multi|kanji|match|pair|ord|tap|txt|chrono)$/.test(q.t) ? null : parseAns(q.a);
   // まちがいさがし：1つだけ答えがちがい、それが正解になっているか
-  if (q.oddOf) { const bad = q.oddOf.filter((x) => x.shown !== x.a); if (bad.length !== 1) return fail("まちがいさがしで、ちがう答えが" + bad.length + "こ"); if (!String(q.a).includes(" ➜ " + bad[0].shown)) return fail("まちがいさがしの正解がずれている");
+  if (q.oddOf) { const bad = q.oddOf.filter((x) => x.shown !== x.a); if (bad.length !== 1) return fail("まちがいさがしで、ちがう答えが" + bad.length + "こ"); if (q.mathOdd ? String(q.a) !== bad[0].a : !String(q.a).includes(" ➜ " + bad[0].shown)) return fail("まちがいさがしの正解がずれている");
     for (const x of q.oddOf) if (x.chk != null) { let v; try { v = evalBoth(String(x.chk)); } catch (e) { continue; } const B = parseAns(x.a); if (B && !valEq({ v: v.ex, fl: v.fl, pi: !!x.pi }, B)) return fail("まちがいさがしの元の答えが検算とちがう"); } stats.odd = (stats.odd || 0) + 1; }
   // 答えの大きさでならべかえ：順番と検算
   if (q.ordOf) { for (let k = 1; k < q.ordOf.length; k++) { const p = q.ordOf[k - 1].a, c = q.ordOf[k].a; if (!(/小さい/.test(q.q) ? p < c : p > c)) return fail("ならべかえの順番がちがう"); }
@@ -102,6 +102,21 @@ function check(q, where) {
     if (q.fill && !/［[　 ]*］/.test(q.q)) return fail("穴うめに［　］がない");
     if (/次の|つぎの|どれ[？?]|どちら|選び|えらび/.test(plain) && !q.okOptWord) return fail("記述なのに選択肢を前提にした問題文");
     stats.txt = (stats.txt || 0) + 1;
+  }
+  // 式を書いて答える（数学キーボード）：正解の形が正解になる／前の選択肢（まちがい）は正解にならない／問題文に答えが出ていない／検算式・方程式と照合
+  if (q.t === "mx") {
+    if (q.o || q.opts) return fail("式の記述なのに選択肢がある");
+    const MX = HM.MX; if (!MX.judge(q.a, q).ok) return fail("正解の形が正解にならない（式）");
+    for (const w of q.wr || []) if (MX.judge(w, q).ok) return fail("前のまちがい選択肢が正解になる（式） " + w);
+    for (const w of q.acc || []) if (!MX.judge(w, q).ok) return fail("別解が正解にならない（式） " + w);
+    const na = MX.norm(q.a, q.unit), plain = MX.norm(String(q.q).replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]+>/g, ""));
+    if (na.length >= 2 && /[a-zπ√]/.test(na) && plain.includes(na) && !q.mathOdd) return fail("問題文に答えが出ている（式）");
+    { const f = MX.formOf(q, na); let core = f === "eq" ? na.split("=")[1] : f === "list" ? na.replace(/^\((.*)\)$/, "$1").split(/[,:]/)[0] : f === "sol" ? na.replace(/[a-z]=/g, "").split(",")[0].replace(/±/, "+") : na; if (!/^(exact|prime|time|mixed)$/.test(f) && !MX.parse(core)) return fail("答えの式が読めない " + core); }
+    { const ks = new Set(MX.keysOf(q).map((k) => MX.norm(k).replace(/\^2/g, "²").replace(/\^3/g, "³"))); const f0 = MX.formOf(q, na); const need = f0 === "time" ? [] : [...na.replace(/\^2/g, "²").replace(/\^3/g, "³").replace(/[0-9]/g, "")]; const miss = need.filter((c) => !ks.has(c)); if (miss.length) return fail("キーボードで答えが打てない " + miss.join("")); }
+    if (/どれ[？?]|次の|選び|えらび/.test(plain)) return fail("記述なのに選択肢を前提にした問題文");
+    if (q.expr) { const pts = [[1.7, -0.6], [-2.3, 3.1], [0.45, 1.9], [3.2, -2.7]]; const ef = polyFn(q.expr), af = polyFn(String(q.a).replace(/円$/, "")); for (const [x, y] of pts) { const e = ef({ x, y }), a = af({ x, y }); if (Math.abs(e - a) > 1e-7 * Math.max(1, Math.abs(e))) return fail("多項式の答えが検算式とちがう"); } stats.expr = (stats.expr || 0) + 1; }
+    if (q.eqn) { const [a, b, c] = q.eqn; for (const r of q.roots) if (Math.abs(a * r * r + b * r + c) > 1e-7) return fail("解が方程式を満たさない"); const pr = parseRoots(q.a); if (pr && !sameSet(pr, q.roots)) return fail("答えの文字の解がちがう"); stats.eqn = (stats.eqn || 0) + 1; }
+    stats.mx = (stats.mx || 0) + 1;
   }
   if (q.t === "chrono") {
     if (!q.items || q.items.length < 3) return fail("年表のできごとが少ない");
@@ -328,3 +343,4 @@ console.log(JSON.stringify({ seeds: SEEDS, checked: total, unique: uniq, stats, 
 process.exitCode = problems.length ? 1 : 0;
 // v1.17 書いて答える問題の判定テスト（CI のワークフローを変えずに、ここから動かす）
 try { process.stdout.write(require("child_process").execFileSync(process.execPath, [path.join(__dirname, "test_txt.js")], { encoding: "utf8" })); } catch (e) { process.stdout.write(String(e.stdout || e.message)); process.exitCode = 1; }
+try { process.stdout.write(require("child_process").execFileSync(process.execPath, [path.join(__dirname, "test_mx.js")], { encoding: "utf8" })); } catch (e) { process.stdout.write(String(e.stdout || e.message)); process.exitCode = 1; }

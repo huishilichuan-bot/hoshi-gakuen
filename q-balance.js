@@ -30,20 +30,23 @@
   }
   function wrongOf(q) {
     if (q.t === "ch") { if (LABEL_ANS.test(q.a) || !q.o || !q.o.length) return null; return pick(q.o); }
+    if (q.t === "mx") { const ws = (q.wr || []).filter((w) => w !== q.a); return ws.length ? pick(ws) : null; }
     if (q.t === "num") { const a = String(q.a); if (/^-?\d+$/.test(a)) { const v = +a, c = [v + 1, v - 1, v + 10, v - 10, v + 2].filter((x) => x !== v && (v < 0 || x >= 0)); return String(pick(c)); } if (/^-?\d+\.\d+$/.test(a)) { const k = a.split(".")[1].length, v = Math.round(+a * 10 ** k); return U.dec(pick([v + 1, v - 1, v * 10].filter((x) => x !== v && x >= 0)), k); } }
     return null;
   }
-  const shortQ = (q) => { const s = strip(q.q).trim(); return s.length >= 3 && s.length <= 34 && !/<svg/.test(q.q || "") && !q.svg && !q.pass && !q.listen && !OPT_DEP.test(s) && (q.t === "ch" || q.t === "num"); };
+  const shortQ = (q) => { const s = strip(q.q).trim(); return s.length >= 3 && s.length <= 34 && !/<svg/.test(q.q || "") && !q.svg && !q.pass && !q.listen && !OPT_DEP.test(s) && (q.t === "ch" || q.t === "num" || q.t === "mx"); };
   // まちがいさがし：4つの「問題 ➜ 答え」のうち、1つだけ答えがちがう
-  function oddGen(srcs) {
+  function oddGen(srcs, isMath) {
     return (d, i) => {
       const got = [], seenQ = new Set();
-      for (let k = 0; k < 40 && got.length < 4; k++) { const s = pick(srcs), q = s(d, i); if (!q || !shortQ(q) || seenQ.has(strip(q.q))) continue; const w = wrongOf(q); if (w == null) continue; seenQ.add(strip(q.q)); got.push({ q, w }); }
+      for (let k = 0; k < 40 && got.length < 4; k++) { const s = pick(srcs), q = s(d, i); if (!q || !shortQ(q) || seenQ.has(strip(q.q)) || (HM.MATH_ODD_TXT && isMath && q.t === "ch")) continue; const w = wrongOf(q); if (w == null) continue; seenQ.add(strip(q.q)); got.push({ q, w }); }
       if (got.length < 4) return null;
       const bad = Math.floor(U.rng() * 4), unit = (x) => x.q.unit || "";
       const lines = got.map((x, j) => strip(x.q.q).trim().replace(/[。]$/, "") + " ➜ " + (j === bad ? x.w : x.q.a) + unit(x));
       if (new Set(lines).size < 4) return null;
       const B = got[bad];
+      // v1.19 算数・数学：えらぶ形ではなく、まちがっている式の「正しい答え」を書く
+      if (HM.MATH_ODD_TXT && isMath) { const ty = B.q.t === "mx" ? "mx" : "num"; return Object.assign({ t: ty, mathOdd: 1, q: "4つのうち、答えが1つだけまちがっています。<br>" + lines.map((l, j) => "（" + "アイウエ"[j] + "）" + l.replace(/[&<>]/g, "")).join("<br>") + "<br>まちがっているものの、正しい答えを書こう。", a: String(B.q.a), ex: "まちがっているのは（" + "アイウエ"[bad] + "）「" + strip(B.q.q).trim() + "」。正しい答えは「" + B.q.a + unit(B) + "」。" + (B.q.ex ? " " + B.q.ex : ""), oddOf: got.map((x, j) => ({ a: String(x.q.a), shown: j === bad ? String(x.w) : String(x.q.a), chk: x.q.chk, pi: x.q.pi })) }, B.q.unit ? { unit: B.q.unit } : {}, B.q.frac ? { frac: 1 } : {}, B.q.form ? { form: B.q.form } : {}, ty === "mx" ? { wr: [String(B.w)] } : {}); }
       return { t: "ch", q: "まちがっているのはどれ？（1つだけ答えがちがいます）", a: lines[bad], o: lines.filter((_, j) => j !== bad), opts: shuf(lines.slice()), oddOf: got.map((x, j) => ({ a: String(x.q.a), shown: j === bad ? String(x.w) : String(x.q.a), chk: x.q.chk, pi: x.q.pi })), ex: "「" + strip(B.q.q).trim() + "」の正しい答えは「" + B.q.a + unit(B) + "」。" + (B.q.ex ? " " + B.q.ex : "") };
     };
   }
@@ -73,14 +76,14 @@
   }
   // まぜた演習
   function mixGen(srcs, isMath) {
-    const odd = oddGen(srcs), ord = isMath ? ordGen(srcs) : null;
+    const odd = oddGen(srcs, isMath), ord = isMath ? ordGen(srcs) : null;
     return (d, i) => {
       for (let t = 0; t < 30; t++) {
         const r = U.rng();
         let q;
         if (r < 0.12) q = odd(d, i);
         else if (ord && r < 0.2) q = ord(d, i);
-        else { const b = pick(srcs)(d, i); if (!b) continue; const r2 = U.rng(); q = r2 < 0.2 ? toTF(b) || b : isMath && r2 < 0.42 ? toCh(b) || b : b; }
+        else { const b = pick(srcs)(d, i); if (!b) continue; const r2 = U.rng(); q = r2 < 0.2 ? toTF(b) || b : b; }
         if (q) return q;
       }
       return null;

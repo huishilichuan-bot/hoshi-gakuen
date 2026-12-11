@@ -1,24 +1,25 @@
 {
  "seeds": 40,
- "generatedChecked": 1139365,
- "uniqueQuestions": 488561,
+ "generatedChecked": 1143485,
+ "uniqueQuestions": 488592,
  "stats": {
-  "txt": 177472,
-  "tf": 164425,
+  "txt": 197552,
+  "tf": 166977,
   "tiles": 64000,
-  "tap": 13191,
-  "chk": 446057,
-  "odd": 42573,
-  "sort": 16909,
-  "multi": 24774,
-  "qx": 65639,
-  "ord": 4725,
-  "pairchk": 1658,
-  "nl": 4160,
-  "ordx": 566,
-  "expr": 20139,
-  "sys": 6292,
-  "eqn": 3760,
+  "tap": 16066,
+  "chk": 434937,
+  "odd": 43706,
+  "sort": 17072,
+  "multi": 25121,
+  "qx": 67462,
+  "ord": 5394,
+  "pairchk": 2046,
+  "nl": 4800,
+  "mx": 67282,
+  "ordx": 764,
+  "expr": 21376,
+  "sys": 6288,
+  "eqn": 4399,
   "chrono": 1836,
   "kanji": 40654,
   "en4_tl": 32560,
@@ -155,73 +156,73 @@
   },
   "math:1": {
    "units": 12,
-   "steps": 147,
-   "filled": 147,
-   "gen": 147,
+   "steps": 145,
+   "filled": 145,
+   "gen": 145,
    "bank": 0,
    "bankQ": 0
   },
   "math:2": {
    "units": 12,
-   "steps": 150,
-   "filled": 150,
-   "gen": 150,
-   "bank": 0,
-   "bankQ": 0
-  },
-  "math:3": {
-   "units": 15,
    "steps": 148,
    "filled": 148,
    "gen": 148,
    "bank": 0,
    "bankQ": 0
   },
+  "math:3": {
+   "units": 15,
+   "steps": 144,
+   "filled": 144,
+   "gen": 144,
+   "bank": 0,
+   "bankQ": 0
+  },
   "math:4": {
    "units": 15,
-   "steps": 156,
-   "filled": 156,
-   "gen": 156,
+   "steps": 153,
+   "filled": 153,
+   "gen": 153,
    "bank": 0,
    "bankQ": 0
   },
   "math:5": {
    "units": 18,
-   "steps": 162,
-   "filled": 162,
-   "gen": 162,
-   "bank": 0,
-   "bankQ": 0
-  },
-  "math:6": {
-   "units": 12,
    "steps": 157,
    "filled": 157,
    "gen": 157,
    "bank": 0,
    "bankQ": 0
   },
+  "math:6": {
+   "units": 12,
+   "steps": 154,
+   "filled": 154,
+   "gen": 154,
+   "bank": 0,
+   "bankQ": 0
+  },
   "math:7": {
    "units": 7,
-   "steps": 135,
-   "filled": 135,
-   "gen": 135,
+   "steps": 133,
+   "filled": 133,
+   "gen": 133,
    "bank": 0,
    "bankQ": 0
   },
   "math:8": {
    "units": 7,
-   "steps": 129,
-   "filled": 129,
-   "gen": 129,
+   "steps": 127,
+   "filled": 127,
+   "gen": 127,
    "bank": 0,
    "bankQ": 0
   },
   "math:9": {
    "units": 9,
-   "steps": 138,
-   "filled": 138,
-   "gen": 138,
+   "steps": 136,
+   "filled": 136,
+   "gen": 136,
    "bank": 0,
    "bankQ": 0
   },
@@ -497,7 +498,7 @@
    ]
   },
   "num_without_chk": {
-   "n": 1826,
+   "n": 43065,
    "sample": [
     "home 7 / 栄養素の働き / 6つの基礎食品群",
     "home 7 / 栄養素の働き / 6つの基礎食品群",
@@ -510,7 +511,7 @@
    ]
   },
   "bank_ex_not_contain_answer": {
-   "n": 1818,
+   "n": 1924,
    "sample": [
     "math 3 / 三角形と角 / 角 :: 角の大きさは何で決まる？ => 辺の開きぐあい",
     "math 3 / 三角形と角 / 角 :: 角の大きさは何で決まる？ => 辺の開きぐあい",

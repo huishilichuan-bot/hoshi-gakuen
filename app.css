@@ -1961,3 +1961,25 @@ html:not(.theme-dark) .au-sky i { color: #f0b400; }
 .jpm .hit-ok path, .jpm .hit-ok circle { fill: #51cf66 !important; }
 .jpm .hit-ng path, .jpm .hit-ng circle { fill: #ff8787 !important; }
 .tapfig svg.jpm { max-height: 56vh; }
+/* v1.20 算数・数学：式を書いて答える（数学キーボード） */
+.mx { margin: 6px 0 10px; }
+.mx-box { min-height: 62px; font-size: 26px; flex-wrap: wrap; word-break: break-all; font-family: "Times New Roman", "Hiragino Mincho ProN", serif; letter-spacing: .5px; }
+.mx-box .mx-val { font-style: normal; }
+.mx-box .caret { width: 2px; height: 30px; background: #8b7cf6; animation: mxBlink 1s steps(2) infinite; }
+@keyframes mxBlink { 50% { opacity: 0; } }
+.mx-pad { display: grid; grid-template-columns: 3fr 2fr; gap: 8px; margin-top: 10px; }
+.mx-num { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.mx-sym { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; align-content: start; }
+.mx-pad .key { min-height: 48px; font-size: 21px; padding: 0; }
+.mx-pad .mx-s { background: #f1edff; color: #4b34c9; border-bottom-color: #cfc4ff; font-family: "Times New Roman", "Hiragino Mincho ProN", serif; font-size: 22px; }
+.mx-pad .mx-del, .mx-pad .mx-clr { font-size: 15px; background: #fff4e6; color: #a35a00; border-bottom-color: #f5d3a8; }
+html.theme-dark body:not([data-tab="gacha"]) .mx-pad .mx-s { background: #2b2752; color: #d9d2ff; }
+html.theme-dark body:not([data-tab="gacha"]) .mx-pad .mx-del, html.theme-dark body:not([data-tab="gacha"]) .mx-pad .mx-clr { background: #3a2a14; color: #ffd8a8; }
+.mxp { display: flex; align-items: center; gap: 6px; }
+.mxp input { flex: 1; }
+.mxp-unit { font-weight: 800; font-size: 16px; }
+.mxp-ins { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+.mxp-k { border: 0; border-bottom: 3px solid #cfc4ff; background: #f1edff; color: #4b34c9; border-radius: 10px; min-width: 40px; min-height: 36px; font-size: 18px; font-weight: 800; }
+.nbfig { width: 100%; max-width: 420px; display: block; margin: 0 auto; }
+.nbfig .hit-ok rect { fill: #b2f2bb !important; stroke: #2b8a3e !important; }
+.nbfig .hit-ng rect { fill: #ffc9c9 !important; stroke: #e03131 !important; }

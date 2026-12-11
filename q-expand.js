@@ -36,6 +36,7 @@
     let cand, wrong;
     if (q.t === "ch") { if (LABEL_ANS.test(q.a) || !q.o || !q.o.length) return null; wrong = pick(q.o); }
     else if (q.t === "num") { wrong = wrongNum(q.a); if (wrong == null) return null; }
+    else if (q.t === "mx") { const ws = (q.wr || []).filter((w) => w !== q.a); if (!ws.length) return null; wrong = pick(ws); } // v1.20 式を書く問題も、前と同じまちがいの答えで〇×にする
     else return null;
     const ok = U.rng() < 0.5; cand = ok ? q.a : wrong;
     const unit = q.unit ? q.unit : "";
@@ -136,7 +137,7 @@
       const tfSrcs = HM.KEEP_TF && HM.KEEP_TF[s] && u.oldBase && u.oldBase.length ? u.oldBase.map(sampler).filter(Boolean) : srcs; // 書く形にした教科でも、〇×は前と同じ（けいじさんの回答待ち）
       tryAdd("〇×でたしかめ", wrapGen(tfSrcs, toTF), 10, 10, "tf");
       if (s !== "math") { const uc = new Set(); HM.setRng(HM.mulberry(99)); for (let k = 0; k < 120; k++) { const q = pick(srcs)(0.5, k % 10); if (q && q.t === "txt" && isJaTerm(q.a)) [...q.a].forEach((c) => uc.add(c)); } HM.setRng(Math.random); const ucs = [...uc]; tryAdd("ことばカード", wrapGen(srcs, (q) => toTiles(q, ucs)), 8, 8, "tiles"); }
-      else tryAdd("答えをえらぼう", wrapGen(srcs, numToCh), 8, 10, "ch");
+      else { /* v1.19 算数・数学：数の答えを4択にする「答えをえらぼう」はやめて、自分で答えを入れる形のままにする */ }
       const groups = base.flatMap(groupsOf).filter((t) => t.kind === "groups"), pairs = base.flatMap(groupsOf).filter((t) => t.kind === "pairs");
       if (groups.length) { tryAdd("なかま分け", sortGen(groups), 6, 6, "sort"); tryAdd("ぜんぶえらぼう", multiGen(groups), 8, 8, "multi"); }
       if (pairs.length) tryAdd("線でつなごう", matchGen(pairs), 5, 5, "match");
