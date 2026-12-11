@@ -133,7 +133,7 @@
       const srcs = base.map(sampler).filter(Boolean);
       const add = [];
       const tryAdd = (name, gen, cnt, need, kind) => { const key = "x|" + s + "|" + g0 + "|" + u.n + "|" + name + "|" + base.length; if (HM.precalcKey ? HM.precalcKey(key, () => probe(gen, need, kind === "tf" ? 2 : Math.min(need, 6))) : probe(gen, need, kind === "tf" ? 2 : Math.min(need, 6))) { add.push({ n: name, src: gen, cnt, auto: kind }); added[kind]++; } };
-      const tfSrcs = HM.KEEP_TF && HM.KEEP_TF[s] && u.oldBase ? u.oldBase.map(sampler).filter(Boolean) : srcs; // 書く形にした教科でも、〇×は前と同じ（けいじさんの回答待ち）
+      const tfSrcs = HM.KEEP_TF && HM.KEEP_TF[s] && u.oldBase && u.oldBase.length ? u.oldBase.map(sampler).filter(Boolean) : srcs; // 書く形にした教科でも、〇×は前と同じ（けいじさんの回答待ち）
       tryAdd("〇×でたしかめ", wrapGen(tfSrcs, toTF), 10, 10, "tf");
       if (s !== "math") { const uc = new Set(); HM.setRng(HM.mulberry(99)); for (let k = 0; k < 120; k++) { const q = pick(srcs)(0.5, k % 10); if (q && q.t === "txt" && isJaTerm(q.a)) [...q.a].forEach((c) => uc.add(c)); } HM.setRng(Math.random); const ucs = [...uc]; tryAdd("ことばカード", wrapGen(srcs, (q) => toTiles(q, ucs)), 8, 8, "tiles"); }
       else tryAdd("答えをえらぼう", wrapGen(srcs, numToCh), 8, 10, "ch");

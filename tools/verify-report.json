@@ -1,16 +1,16 @@
 {
  "seeds": 40,
- "generatedChecked": 1133505,
- "uniqueQuestions": 486478,
+ "generatedChecked": 1139365,
+ "uniqueQuestions": 488561,
  "stats": {
-  "txt": 157711,
-  "tf": 164711,
-  "tiles": 64320,
-  "tap": 13187,
-  "chk": 445936,
-  "odd": 42698,
-  "sort": 15692,
-  "multi": 25342,
+  "txt": 177472,
+  "tf": 164425,
+  "tiles": 64000,
+  "tap": 13191,
+  "chk": 446057,
+  "odd": 42573,
+  "sort": 16909,
+  "multi": 24774,
   "qx": 65639,
   "ord": 4725,
   "pairchk": 1658,
@@ -20,7 +20,7 @@
   "sys": 6292,
   "eqn": 3760,
   "chrono": 1836,
-  "kanji": 38374,
+  "kanji": 40654,
   "en4_tl": 32560,
   "en4_mc": 43775,
   "en4_sp": 32760,
@@ -363,67 +363,67 @@
   },
   "ja:2": {
    "units": 8,
-   "steps": 60,
-   "filled": 60,
-   "gen": 15,
-   "bank": 45,
-   "bankQ": 365
+   "steps": 59,
+   "filled": 59,
+   "gen": 18,
+   "bank": 41,
+   "bankQ": 325
   },
   "ja:3": {
    "units": 10,
-   "steps": 71,
-   "filled": 71,
-   "gen": 18,
-   "bank": 53,
-   "bankQ": 415
+   "steps": 70,
+   "filled": 70,
+   "gen": 19,
+   "bank": 51,
+   "bankQ": 405
   },
   "ja:4": {
    "units": 11,
-   "steps": 85,
-   "filled": 85,
-   "gen": 22,
-   "bank": 63,
-   "bankQ": 453
+   "steps": 83,
+   "filled": 83,
+   "gen": 24,
+   "bank": 59,
+   "bankQ": 409
   },
   "ja:5": {
    "units": 9,
-   "steps": 80,
-   "filled": 80,
-   "gen": 24,
-   "bank": 56,
-   "bankQ": 439
+   "steps": 79,
+   "filled": 79,
+   "gen": 28,
+   "bank": 51,
+   "bankQ": 391
   },
   "ja:6": {
    "units": 9,
-   "steps": 83,
-   "filled": 83,
-   "gen": 27,
-   "bank": 56,
-   "bankQ": 437
+   "steps": 81,
+   "filled": 81,
+   "gen": 30,
+   "bank": 51,
+   "bankQ": 387
   },
   "ja:7": {
    "units": 17,
-   "steps": 133,
-   "filled": 133,
+   "steps": 131,
+   "filled": 131,
    "gen": 29,
-   "bank": 104,
-   "bankQ": 766
+   "bank": 102,
+   "bankQ": 750
   },
   "ja:8": {
    "units": 15,
-   "steps": 129,
-   "filled": 129,
-   "gen": 30,
-   "bank": 99,
-   "bankQ": 777
+   "steps": 127,
+   "filled": 127,
+   "gen": 32,
+   "bank": 95,
+   "bankQ": 745
   },
   "ja:9": {
    "units": 16,
-   "steps": 142,
-   "filled": 142,
-   "gen": 35,
-   "bank": 107,
-   "bankQ": 760
+   "steps": 140,
+   "filled": 140,
+   "gen": 36,
+   "bank": 104,
+   "bankQ": 740
   },
   "en:3": {
    "units": 10,
@@ -484,7 +484,7 @@
  },
  "warns": {
   "short_set": {
-   "n": 2603,
+   "n": 2683,
    "sample": [
     "tech 7 / 材料の特徴 / 木材の面（図） 4/6",
     "tech 7 / 材料の特徴 / 木材の面（図） 4/6",
@@ -510,7 +510,7 @@
    ]
   },
   "bank_ex_not_contain_answer": {
-   "n": 1960,
+   "n": 1818,
    "sample": [
     "math 3 / 三角形と角 / 角 :: 角の大きさは何で決まる？ => 辺の開きぐあい",
     "math 3 / 三角形と角 / 角 :: 角の大きさは何で決まる？ => 辺の開きぐあい",

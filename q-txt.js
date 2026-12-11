@@ -66,6 +66,12 @@
   function lev(a, b) { const m = a.length, n = b.length; if (Math.abs(m - n) > 1) return 9; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
   // 判定：{ ok, empty, close（1文字ちがい・まちがいとして数える）}
   function judge(input, q) {
+    // カタカナで書く問題（q.kata）：カタカナで書いたときだけ正解（ひらがなは不正解）
+    if (q && q.kata) {
+      const t = String(input == null ? "" : input).normalize("NFKC").replace(/[\s\u3000]/g, "");
+      if (!t) return { ok: false, empty: true };
+      return { ok: [q.a].concat(q.acc || []).map((w) => String(w).normalize("NFKC")).includes(t) };
+    }
     const t = norm(input); if (!t) return { ok: false, empty: true };
     const acc = acceptSet(q);
     if (acc.has(t)) return { ok: true };

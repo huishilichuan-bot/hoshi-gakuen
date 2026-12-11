@@ -98,7 +98,7 @@ function check(q, where) {
       if (!JT.judge(w, q).ok) return fail("正解の形が正解にならない「" + w + "」");
     }
     const plain = JT.norm(String(q.q).replace(/<[^>]+>/g, ""));
-    if (JT.norm(q.a).length >= 2 && plain.includes(JT.norm(q.a))) return fail("問題文に答えが出ている");
+    if (JT.norm(q.a).length >= 2 && plain.includes(JT.norm(q.a)) && !(q.kata && !String(q.q).replace(/<[^>]+>/g, "").normalize("NFKC").includes(String(q.a).normalize("NFKC")))) return fail("問題文に答えが出ている");
     if (q.fill && !/［[　 ]*］/.test(q.q)) return fail("穴うめに［　］がない");
     if (/次の|つぎの|どれ[？?]|どちら|選び|えらび/.test(plain) && !q.okOptWord) return fail("記述なのに選択肢を前提にした問題文");
     stats.txt = (stats.txt || 0) + 1;
