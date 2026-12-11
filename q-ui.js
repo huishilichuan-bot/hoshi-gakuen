@@ -278,7 +278,7 @@
   // iPhone：変換中の Enter では送らない。入力欄がキーボードにかくれないよう、入力中は欄を画面の中央へ
   F.txt = {
     init: () => ({ v: "" }),
-    html: (q) => '<div class="tx">' + (q.fill ? '<p class="tx-lead">［　　］に入ることばを書こう</p>' : "") + '<input class="tx-in" id="tx-in" type="text" lang="ja" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" maxlength="40" placeholder="ここに答えを書こう"><div class="tx-meta"><span>' + (q.kata ? "カタカナで書こう" : "ひらがなでもOK") + '</span><button type="button" class="tx-idk" data-tx="idk">わからない</button></div></div>',
+    html: (q) => '<div class="tx">' + (q.fill ? '<p class="tx-lead">［　　］に入ることばを書こう</p>' : "") + '<input class="tx-in" id="tx-in" type="text" lang="ja" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" maxlength="40" placeholder="ここに答えを書こう"><div class="tx-meta"><span>' + (q.kata ? "カタカナで書こう" : esc(q.txh || "ひらがなでもOK")) + '</span><button type="button" class="tx-idk" data-tx="idk">わからない</button></div></div>',
     mount(q, w, el, api) {
       const inp = el.querySelector("#tx-in");
       const keep = () => { try { inp.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { inp.scrollIntoView(); } };

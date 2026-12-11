@@ -8,7 +8,7 @@
     const fs = Math.max(9, Math.min(11, 76 / w)), sx = Math.min(1, 76 / (w * fs));
     return ' style="font-size:' + fs.toFixed(1) + 'px' + (sx < 0.99 ? ';--sx:' + sx.toFixed(3) : '') + '"';
   }
-  const VERSION = "1.20.0";
+  const VERSION = "1.21.0";
   // 記録はプロフィールごとに分けて保存：ゲスト＝"hoshigakuen"、アカウント＝"hoshigakuen:u:<uid>"（ログアウトで消す）
   const GUEST_KEY = "hoshigakuen";
   let KEY = GUEST_KEY;
@@ -2183,7 +2183,7 @@
     let pool = [];
     u.steps.forEach((st) => { try { const set = HM.makeSet(st); pool.push(...set.slice(-2)); } catch (e) {} });
     if (pool.length < 6) u.steps.forEach((st) => { try { pool.push(...HM.makeSet(st).slice(0, 3)); } catch (e) {} });
-    const seen = new Set(); pool = HM.U.shuf(pool).filter((q) => { const k = q.q + "|" + q.a; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 10);
+    const seen = new Set(); pool = HM.U.shuf(pool).filter((q) => { const k = HM.qkey(q); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 10);
     if (!pool.length) return;
     pool.forEach((q) => { if (q.t === "ch") q.opts = HM.U.shuf([q.a].concat(q.o)); });
     const need = HM.passNeed(pool.length);

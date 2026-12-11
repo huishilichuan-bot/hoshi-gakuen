@@ -2,6 +2,8 @@
 (function (root) {
   "use strict";
   const HM = (root.HM = root.HM || {});
+  // 同じ問題かどうかのかぎ（英語の〇×・線つなぎは、問題文と答えが同じでも中身がちがう → k2 でくべつ）
+  HM.qkey = (q) => q.q + "|" + q.a + (q.k2 ? "|" + q.k2 : "");
   let rng = Math.random;
   HM.setRng = (f) => { rng = f; };
   HM.getRng = () => rng;
@@ -134,9 +136,9 @@
         const p1 = out.length ? String(out[out.length - 1].a) : null, p2 = out.length > 1 ? String(out[out.length - 2].a) : null;
         const adjOk = (c) => (c.t === "tf" ? !(String(c.a) === p1 && p1 === p2) : String(c.a) !== p1);
         let fallback = null;
-        for (let t = 0; t < 80; t++) { const c = step.src(d, i); if (!c) continue; if (seen.has(c.q + "|" + c.a)) continue; if (adjOk(c)) { q = c; break; } if (!fallback) fallback = c; }
+        for (let t = 0; t < 80; t++) { const c = step.src(d, i); if (!c) continue; if (seen.has(HM.qkey(c))) continue; if (adjOk(c)) { q = c; break; } if (!fallback) fallback = c; }
         if (!q) q = fallback;
-        if (q) { seen.add(q.q + "|" + q.a); out.push(q); }
+        if (q) { seen.add(HM.qkey(q)); out.push(q); }
       }
     } else if (Array.isArray(step.src)) {
       const all = step.src.map((x) => (typeof x === "string" ? parseBankLine(x) : x));

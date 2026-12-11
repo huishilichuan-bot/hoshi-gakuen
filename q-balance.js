@@ -22,7 +22,7 @@
   function cached(key, fn) { HM.PRECALC_USED[key] = true; if (PC.r && key in PC.r) return PC.r[key]; const v = fn(); (HM.PRECALC_NEW = HM.PRECALC_NEW || {})[key] = v; return v; }
   HM.precalcKey = cached;
   function stepSize(st, key) { if (typeof st.src === "function" && st._sz == null && key) st._sz = cached("sz|" + key, () => stepSize0(st)); return stepSize0(st); }
-  function stepSize0(st) { if (typeof st.src === "function") { if (st._sz == null) { const n = st.cnt || 10, seen = new Set(); HM.setRng(HM.mulberry(4242)); try { for (let k = 0; k < n * 3 && seen.size < n; k++) { const q = st.src(0.5, k % n); if (q) seen.add(q.q + "|" + q.a); } } catch (e) {} HM.setRng(Math.random); st._sz = seen.size; } return st._sz; } if (Array.isArray(st.src)) return Math.min(st.cnt || 6, st.src.length); return 0; }
+  function stepSize0(st) { if (typeof st.src === "function") { if (st._sz == null) { const n = st.cnt || 10, seen = new Set(); HM.setRng(HM.mulberry(4242)); try { for (let k = 0; k < n * 3 && seen.size < n; k++) { const q = st.src(0.5, k % n); if (q) seen.add(HM.qkey(q)); } } catch (e) {} HM.setRng(Math.random); st._sz = seen.size; } return st._sz; } if (Array.isArray(st.src)) return Math.min(st.cnt || 6, st.src.length); return 0; }
   function sampler(st) {
     if (Array.isArray(st.src)) { const all = st.src.map((x) => (typeof x === "string" ? HM.parseBankLine(x) : x)); return () => Object.assign({}, pick(all)); }
     if (typeof st.src === "function") return (d, i) => { try { return st.src(d, i); } catch (e) { return null; } };
@@ -91,7 +91,7 @@
   }
   function probe(gen, n) {
     const seen = new Set(), as = new Set(); HM.setRng(HM.mulberry(777));
-    for (let k = 0; k < n * 8 && (seen.size < n || as.size < 6); k++) { const q = gen(Math.min(1, k / n), k % 10); if (q) { seen.add(q.q + "|" + q.a); as.add(q.a); } }
+    for (let k = 0; k < n * 8 && (seen.size < n || as.size < 6); k++) { const q = gen(Math.min(1, k / n), k % 10); if (q) { seen.add(HM.qkey(q)); as.add(q.a); } }
     HM.setRng(Math.random); return seen.size >= n && as.size >= 6;
   }
   const NAMES = ["まとめドリル", "ミックス演習", "力だめし", "チャレンジ", "レベルアップ", "スピードチェック", "おさらい", "実力アップ", "総合れんしゅう", "仕上げ"];

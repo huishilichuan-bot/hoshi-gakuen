@@ -164,6 +164,43 @@
     if (opt.au) q.au = S.en; else q.jp = S.ja;
     return q;
   }
+  // ===== v1.21 えらぶ問題を、書く・つなぐ・〇× に =====
+  // 日本語で書いて答えられる短い答え（数・日付・ねだん・時こく・カタカナ・短い名詞）
+  const TY_NUM = /^(約)?\d+(月(\d+日)?|円|時(\d+分|半)?|つ目?|番目|年(間|後|前)?|日間?|人|歳|さい|回|度|分|週間|か月|ドル|冊|匹|枚|個|台|時間|ページ|頭|羽|泊|駅|本目?|%)$/;
+  const OPTQ = /どれ|選|えらび|次のうち|合わない|正しくない|ちがう|まちがって|ものは/;
+  E4.typable = (a, q) => {
+    a = String(a); if (q && (OPTQ.test(q) || String(q).includes(a))) return false;
+    if (a.length > 8 || /[、。！？!?（）()・〜~\s]/.test(a)) return false;
+    if (TY_NUM.test(a)) return true;
+    if (/^[ぁ-んァ-ヶー]+$/.test(a)) return a.length >= 2;
+    if (!/^[一-龥ぁ-んァ-ヶー]{1,5}$/.test(a) || !/[一-龥]/.test(a)) return false;
+    if (/[のなをにでとがへやもは]/.test(a.slice(1)) || /(い|る|た|て|ら|く|う|す|む|ぶ|ぐ|つ|ぬ)$/.test(a)) return false;
+    return !/[ぁ-ん][一-龥]/.test(a.replace(/^お/, ""));
+  };
+  const FAM = { 父: ["お父さん"], お父さん: ["父"], 母: ["お母さん"], お母さん: ["母"], 兄: ["お兄さん"], お兄さん: ["兄"], 姉: ["お姉さん"], お姉さん: ["姉"], 祖父: ["おじいさん"], 祖母: ["おばあさん"], 右: ["右側"], 左: ["左側"], 右側: ["右"], 左側: ["左"] };
+  const CNT_Y = { 円: "えん", 人: "にん", 時: "じ", 歳: "さい", 回: "かい", 冊: "さつ", 枚: "まい", 個: "こ" };
+  E4.accOf = (a) => {
+    a = String(a); const out = [a], add = (x) => { if (x && !out.includes(x)) out.push(x); };
+    (FAM[a] || []).forEach(add);
+    if (/^.+さん$/.test(a) && !FAM[a]) add(a.replace(/さん$/, ""));
+    const b = a.replace(/^約/, ""); add(b);
+    const dm = /^(\d+)月(\d+)日$/.exec(b); if (dm) add(dm[1] + "/" + dm[2]);
+    const m = /^(\d+)(円|人|時|歳|回|冊|枚|個|匹|頭|羽|ドル)$/.exec(b);
+    if (m) { add(m[1]); if (CNT_Y[m[2]]) add(m[1] + CNT_Y[m[2]]); }
+    return out;
+  };
+  // えらぶ問題（a と まちがい o）→ 書く（短い答え）／〇×（文の答え）
+  function tfOf(q0) {
+    const yes = pick([true, false]), st = yes ? q0.a : pick(q0.o);
+    const q = Object.assign({}, q0, { t: "etf", st, a: yes ? "〇" : "×", ans: q0.a, k2: (q0.text || q0.au || q0.did || q0.rid || "") + "|" + st, ex: (yes ? "合っている。" : "ちがう。正しい答えは「" + q0.a + "」。") + (q0.ex || "") });
+    delete q.o; return q;
+  }
+  function reform(q0) {
+    if (E4.typable(q0.a, q0.q)) { const q = Object.assign({}, q0, { t: "etx", acc: E4.accOf(q0.a) }); if (/\d/.test(q0.a)) q.txh = "数字で書こう（日本語で答える）"; else q.txh = "日本語で書こう（ひらがなでもOK）"; delete q.o; return q; }
+    return tfOf(q0);
+  }
+  E4.reform = reform; E4.tfOf = tfOf;
+  const MT_OK = (x) => String(x.a).length <= 20 && !OPTQ.test(x.q) && !/[。]$/.test(x.a);
   const B = {};
   // 🎧 聞いてカードでならべる
   B.lt = (S, u, c) => tiles(S, u, { skill: "L", q: "🔊 を聞いて、聞こえた英語をカードでならべよう", extra: c.g <= 4 ? 1 + (c.lv > 0.5 ? 1 : 0) : 2 + (c.lv > 0.5 ? 1 : 0), lv: c.lv, au: true });
@@ -173,6 +210,8 @@
   B.lm = (S, u, c) => {
     const o = []; for (let t = 0; t < 30 && o.length < 3; t++) { const x = u.gen(c.lv); if (x && x.ja !== S.ja && x.en !== S.en && !o.includes(x.ja) && (!S.kind || x.kind === S.kind)) o.push(x.ja); }
     if (o.length < 2) return null;
+    // v1.21：えらぶのは「はじめよう」だけ。なれよう・チャレンジは、意味が合っているか〇×で
+    if (c.k >= 1) return tfOf({ skill: "L", q: "🔊 を聞こう。英語の意味は、下の日本語で合っている？", au: S.en, a: S.ja, o, ex: note(S, u) });
     return { t: "mc", skill: "L", q: "🔊 を聞いて、合う意味をえらぼう", au: S.en, a: S.ja, opts: shuf([S.ja].concat(o)), ex: note(S, u) };
   };
   // 🎧 会話を聞いて答える：会話はすべて手書き（dlg/g5〜g9.txt → q-en4-dlg.js）。文をつなぎ合わせて会話を作ることはしない
@@ -181,7 +220,7 @@
     if (!list.length) return null;
     const d = pick(list), x = pick(d.qs);
     const lines = d.lines.map((l) => [l[0], l[1], (E4.VOICE_SEX && E4.VOICE_SEX[l[0]]) || "f"]);
-    return { t: "mc", skill: "L", q: "🔊 会話を聞こう。" + x[0], dlg: lines, a: x[1], opts: shuf([x[1]].concat(x[2])), did: c.g + "-" + all.indexOf(d), ex: "会話：" + d.lines.map((l) => l[0] + "「" + l[1] + "」").join(" ") + " ／ 答え：" + x[1] };
+    return reform({ skill: "L", q: "🔊 会話を聞こう。" + x[0], dlg: lines, a: x[1], o: x[2], did: c.g + "-" + all.indexOf(d), ex: "会話：" + d.lines.map((l) => l[0] + "「" + l[1] + "」").join(" ") + " ／ 答え：" + x[1] });
   };
   // 🗣 声に出して言う
   B.sp = (S, u, c) => { const n = E4.tokens(S.en).length; if (n < 1 || n > 14) return null; return { t: "sp", skill: "S", q: "🎤 英語で言ってみよう", a: S.en, ja: S.ja, key: S.key || E4.keysOf(S.en).slice(0, 4), ex: note(S, u) + " 🔊 でお手本を聞いてから、マイクで話そう。" }; };
@@ -203,22 +242,25 @@
     return { t: "ty", skill: "W", fill: true, q: "「" + S.ja + "」<br><b class=\"en-fill\">" + U.esc(shown) + "</b><br>（ ）に入る英語を1語書こう", jp: S.ja, a: w, acc: [w].concat(SYN[w.toLowerCase()] || []), full: S.en, shown, words: 1, hint1: w.charAt(0), ex: "（ ）には「" + w + "」。" + note(S, u) };
   };
   // 📖 英語を読んで絵をえらぶ／絵に合う英語をえらぶ／意味をえらぶ
+  // 📖 英文と絵を線でつなぐ（3組）
   B.rp = (S, u, c) => {
     if (!S.pic) return B.rm(S, u, c);
-    const o = []; for (let t = 0; t < 40 && o.length < 3; t++) { const x = u.gen(c.lv); if (x && x.pic && x.pic !== S.pic && x.kind === S.kind && !o.includes(x.pic)) o.push(x.pic); }
-    if (o.length < 2) return B.rm(S, u, c);
-    return { t: "mc", skill: "R", pics: 1, q: "英語を読んで、合う絵をえらぼう", text: S.en, a: S.pic, opts: shuf([S.pic].concat(o)), ex: note(S, u) };
+    const L = [S]; for (let t = 0; t < 60 && L.length < 3; t++) { const x = u.gen(c.lv); if (x && x.pic && x.kind === S.kind && L.every((y) => y.pic !== x.pic && E4.ck(y.en) !== E4.ck(x.en))) L.push(x); }
+    if (L.length < 3) return B.rm(S, u, c);
+    return { t: "emt", skill: "R", pics: 1, q: "英語を読んで、合う絵と線でつなごう", pairs: L.map((x) => [x.en, x.pic]), a: L.map((x) => x.pic).join(" "), k2: L.map((x) => x.en).join("|"), ex: L.map((x) => x.en + " ＝ " + x.pic + "（" + x.ja + "）").join(" ／ ") };
   };
+  // 📖 絵を見て、カードで英語をならべる
   B.rr = (S, u, c) => {
     if (!S.pic) return B.rm(S, u, c);
-    const o = []; for (let t = 0; t < 40 && o.length < 3; t++) { const x = u.gen(c.lv); if (x && x.pic && x.pic !== S.pic && x.kind === S.kind && !o.includes(x.en) && x.en !== S.en) o.push(x.en); }
-    if (o.length < 2) return B.rm(S, u, c);
-    return { t: "mc", skill: "R", q: "絵に合う英語をえらぼう", pic: S.pic, a: S.en, opts: shuf([S.en].concat(o)), ex: note(S, u) };
+    const q = tiles(S, u, { skill: "R", q: "絵に合う英語を、カードでならべよう", extra: 1, lv: c.lv });
+    if (!q) return B.rm(S, u, c);
+    delete q.jp; q.pic = S.pic; return q;
   };
+  // 📖 英語を読んで、意味が合っているか〇×
   B.rm = (S, u, c) => {
     const o = []; for (let t = 0; t < 30 && o.length < 3; t++) { const x = u.gen(c.lv); if (x && x.ja !== S.ja && x.en !== S.en && !o.includes(x.ja) && (!S.kind || x.kind === S.kind)) o.push(x.ja); }
     if (o.length < 2) return null;
-    return { t: "mc", skill: "R", q: "英語を読んで、合う意味をえらぼう", text: S.en, a: S.ja, opts: shuf([S.ja].concat(o)), ex: note(S, u) };
+    return tfOf({ skill: "R", q: "英語を読もう。意味は、下の日本語で合っている？", text: S.en, a: S.ja, o, ex: note(S, u) });
   };
   E4.B = B;
 
@@ -270,11 +312,19 @@
           const f = fmt(g, skill, slot, k), c = { g, lv, k, slot, ui };
           if (f === "rx") {
             if (!ctx.rd) { const set0 = u.read ? readPooled(g, ui, k, lv, u) : null; ctx.rd = { set: set0, order: set0 ? shuf(set0.qs) : [], used: [] }; }
-            if (ctx.rd.set && !ctx.rd.order.some((x) => !ctx.rd.used.includes(x.q))) { const set1 = readPooled(g, ui, k, lv, u); if (set1 && set1.text !== ctx.rd.set.text) ctx.rd = { set: set1, order: shuf(set1.qs), used: ctx.rd.used }; }
+            if (ctx.rd.set && !ctx.rd.order.some((x) => !ctx.rd.used.includes(x.q))) for (let t = 0; t < 12; t++) { const set1 = readPooled(g, ui, k, t < 6 ? lv : HM.getRng()(), u); if (set1 && set1.text !== ctx.rd.set.text) { ctx.rd = { set: set1, order: shuf(set1.qs), used: ctx.rd.used }; break; } }
             const set = ctx.rd.set; if (!set) return null;
-            const left = ctx.rd.order.filter((x) => !ctx.rd.used.includes(x.q)); if (!left.length) return null;
+            const left = ctx.rd.order.filter((x) => !ctx.rd.used.includes(x.q));
+            // 文章の設問を使いきったときは、単元の英文を読んで意味をたしかめる問題に
+            if (!left.length) { for (let t = 0; t < 6; t++) { const S = u.gen(lv); const q = S && B.rm(S, u, c); if (q) return q; } return null; }
+            const passage = { title: set.title, text: set.text, au: set.au ? 1 : 0, words: set.text.split(/\s+/).length };
+            // v1.21：ステップの最初の読解は、質問と答えを線でつなぐ（3組）
+            if (slot === 0) {
+              const mt = []; for (const y of left) if (MT_OK(y) && mt.every((z) => z.a !== y.a && z.q !== y.q)) mt.push(y);
+              if (mt.length >= 3) { const L = mt.slice(0, 3); L.forEach((y) => ctx.rd.used.push(y.q)); return { t: "emt", skill: "R", q: "文章を読んで、質問と答えを線でつなごう", passage, pairs: L.map((y) => [y.q, y.a]), a: L.map((y) => y.a).join(" ／ "), k2: set.id + "|" + L.map((y) => y.q).join("|"), ex: L.map((y) => y.q + " → " + y.a).join(" ／ "), rid: set.id }; }
+            }
             const x = left[0]; ctx.rd.used.push(x.q);
-            return { t: "mc", skill: "R", q: x.q, passage: { title: set.title, text: set.text, au: set.au ? 1 : 0, words: set.text.split(/\s+/).length }, a: x.a, opts: shuf([x.a].concat(x.o)), ex: x.ex, rid: set.id };
+            return reform({ skill: "R", q: x.q, passage, a: x.a, o: x.o, ex: x.ex, rid: set.id });
           }
           // 声に出す文（聞く・話す）は、録音のある文（E4.POOL）からえらぶ
           if (i === 0 || !ctx.used) ctx.used = new Set();

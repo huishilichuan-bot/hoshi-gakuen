@@ -1983,3 +1983,20 @@ html.theme-dark body:not([data-tab="gacha"]) .mx-pad .mx-del, html.theme-dark bo
 .nbfig { width: 100%; max-width: 420px; display: block; margin: 0 auto; }
 .nbfig .hit-ok rect { fill: #b2f2bb !important; stroke: #2b8a3e !important; }
 .nbfig .hit-ng rect { fill: #ffc9c9 !important; stroke: #e03131 !important; }
+/* v1.21 英語：〇×の答え・線でつなぐ */
+.e4-st { margin: 14px 0 0; padding: 12px 14px; border-radius: 16px; background: #fff7e6; border: 2px solid #ffd27a; display: grid; gap: 4px; }
+.e4-st span { font-size: 12px; font-weight: 800; color: #b07400; }
+.e4-st b { font-size: 19px; color: #1b1d3a; line-height: 1.45; }
+.e4-st small { color: #2f8f5b; font-weight: 800; font-size: 14px; }
+.e4-mt { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; margin: 14px 0 6px; }
+.e4-mt-c { display: grid; gap: 10px; align-content: start; }
+.e4-mt-i { display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 8px 10px; border-radius: 14px; border: 3px solid #e3defa; background: #fff; font-weight: 800; font-size: 15px; color: #1b1d3a; text-align: left; box-shadow: 0 4px 12px rgba(60,50,140,.10); transition: transform .12s; }
+.e4-mt-i i { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 15px; color: #5b4ce0; background: #f3f0ff; }
+.e4-mt-i.R i:empty { background: #f2f2f6; }
+.e4-mt-i.sel { transform: scale(1.03); border-color: #5b4ce0; box-shadow: 0 0 0 4px rgba(91,76,224,.25); }
+.e4-mt-i.on { border-color: #8b7ff0; background: #f7f5ff; }
+.e4-mt-i.right { border-color: #2fb36a !important; background: #e6fcf5 !important; }
+.e4-mt-i.wrong { border-color: #e5383b !important; background: #fff0f0 !important; }
+.e4-mt.pics .e4-mt-i.R span { font-size: 34px; line-height: 1; }
+.e4-mt-ans { grid-column: 1 / -1; margin-top: 4px; padding: 12px 14px; border-radius: 16px; background: #f3f0ff; display: grid; gap: 4px; font-size: 14px; }
+.e4-mt-ans b { color: #6c63b5; font-size: 12px; }

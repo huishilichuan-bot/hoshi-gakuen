@@ -283,7 +283,7 @@ function en4Check(q, where, g) {
     if (q.a !== q.pieces.join(" ")) fail("カードの並びと答えがちがう");
     if (!(q.acc || []).includes(q.a)) fail("正解が受けつけリストにない");
     for (const x of q.extra || []) if (q.pieces.some((p) => p.toLowerCase() === x.toLowerCase())) fail("まぎらわしいカードが正解のカードと同じ " + x);
-    if (!q.au && !q.jp) fail("音声も日本語もない");
+    if (!q.au && !q.jp && !q.pic) fail("音声も日本語も絵もない");
     if (q.au && q.au !== q.en) fail("音声と答えの文がちがう");
     lintEn(q.en, where, fail);
   } else if (q.t === "ty") {
@@ -317,6 +317,41 @@ function en4Check(q, where, g) {
       if (q.dlg.some((l) => /[^\x20-\x7E]/.test(l[1]))) fail("読み上げる英文に英語以外の文字");
     }
     if (/^[A-Z]/.test(q.a)) lintEn(q.a, where, fail);
+  } else if (q.t === "etx" || q.t === "etf" || q.t === "emt") {
+    // v1.21：書いて答える・〇×・線でつなぐ。問題（長文・会話・音声・英文）は mc と同じチェック
+    const ans = q.t === "etf" ? q.ans : q.a;
+    if (q.passage) { const n = q.passage.words, need = PASS_MIN[g] || 20; if (n < need) fail("文章が短い " + n + "語（" + need + "語以上）"); stats["en4_passage_g" + g] = Math.max(stats["en4_passage_g" + g] || 0, n); }
+    if (q.text) lintEn(q.text, where, fail);
+    if (q.au) lintEn(q.au, where, fail);
+    if (q.dlg) {
+      q.dlg.forEach((l) => lintEn(l[1], where, fail));
+      const m = /^(\d)-(\d+)$/.exec(q.did || ""), d = m && HM.EN4.DLG[m[1]] && HM.EN4.DLG[m[1]][+m[2]];
+      if (!d) fail("会話が手書きの一覧にない");
+      else {
+        if (JSON.stringify(d.lines) !== JSON.stringify(q.dlg.map((l) => [l[0], l[1]]))) fail("会話が手書きの一覧とちがう");
+        const x = d.qs.find((z) => "🔊 会話を聞こう。" + z[0] === q.q);
+        if (!x || x[1] !== ans) fail("会話の設問・答えが一覧とちがう");
+        else if (q.t === "etf" && q.a === "×" && !x[2].includes(q.st)) fail("〇×の答えが一覧のまちがいにない");
+        if (m[1] !== String(g)) fail("会話の学年ちがい");
+      }
+    }
+    if (!q.passage && !q.dlg && !q.au && !q.text && q.t !== "emt") fail("英語の問題がない");
+    if (q.t === "etx") {
+      if (!HM.JT.judge(q.a, q).ok) fail("正解そのものが正解と判定されない");
+      for (const x of q.acc || []) if (!HM.JT.judge(x, q).ok) fail("べつの答えが正解にならない " + x);
+      if (HM.JT.judge("ぜんぜんちがう", q).ok) fail("でたらめな答えが正解になる");
+      if (String(q.q).includes(q.a)) fail("答えが問題文にある");
+      if (!HM.EN4.typable(q.a, q.q)) fail("書いて答えるには長い答え");
+      if (/[一-龥]/.test(q.a) && !/\d/.test(q.a) && !HM.YOMI[q.a]) fail("読みが辞書にない " + q.a);
+    } else if (q.t === "etf") {
+      if (q.a !== "〇" && q.a !== "×") fail("〇×の答えがない");
+      if ((q.a === "〇") !== (q.st === q.ans)) fail("〇×と答えが合わない");
+      if (!q.st) fail("たしかめる答えがない");
+    } else {
+      const P = q.pairs || []; if (P.length < 3) fail("つなぐ組がたりない");
+      if (new Set(P.map((p) => p[0])).size !== P.length || new Set(P.map((p) => p[1])).size !== P.length) fail("つなぐ組が重複");
+      P.forEach((p) => { if (/^[A-Z]/.test(p[0])) lintEn(p[0], where, fail); });
+    }
   } else fail("英語4技能の形式が不明 " + q.t);
 }
 const cover = {};

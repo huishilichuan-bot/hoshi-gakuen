@@ -80,7 +80,7 @@
   // ステップが十分に問題を作れるか（ちがう問題の数）をしらべる
   function probe(gen, n, needA) {
     const seen = new Set(), as = new Set(); HM.setRng(HM.mulberry(12345));
-    for (let k = 0; k < n * 8 && (seen.size < n || as.size < needA); k++) { const q = gen(Math.min(1, k / n), k % 10); if (q) { seen.add(q.q + "|" + q.a); as.add(q.a); } }
+    for (let k = 0; k < n * 8 && (seen.size < n || as.size < needA); k++) { const q = gen(Math.min(1, k / n), k % 10); if (q) { seen.add(HM.qkey(q)); as.add(q.a); } }
     HM.setRng(Math.random); return seen.size >= n && as.size >= needA;
   }
   // ---- 表から ----

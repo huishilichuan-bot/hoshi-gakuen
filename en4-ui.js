@@ -43,7 +43,7 @@
   // ===== tl：カードをならべて英文を作る（タップでも、ドラッグでも） =====
   F.tl = {
     init: (q) => { const all = q.pieces.concat(q.extra || []); return { all, order: shuf(all.map((_, i) => i)), pick: [] }; },
-    html: (q) => (q.au ? audioBar(true, q.au) : "") + '<div class="e4-tl" id="e4tl"></div>',
+    html: (q) => (q.au ? audioBar(true, q.au) : "") + (q.pic ? '<div class="e4-pic">' + esc(q.pic) + "</div>" : "") + '<div class="e4-tl" id="e4tl"></div>',
     render(q, w, el) {
       const box = el.querySelector("#e4tl");
       const line = '<div class="e4-line" data-zone="line">' + (w.pick.length ? w.pick.map((i, k) => '<button type="button" class="e4-tile on" data-tp="' + k + '">' + esc(w.all[i]) + "</button>").join("") : '<span class="e4-ph">カードをタップ、またはここへドラッグ</span>') + "</div>";
@@ -88,7 +88,7 @@
       const ok = F.tl.result(q, w).ok;
       el.querySelectorAll(".e4-line [data-tp]").forEach((b, k) => b.classList.add(ok || (w.all[w.pick[k]] || "").toLowerCase() === (q.pieces[k] || "").toLowerCase() ? "right" : "wrong"));
       el.querySelectorAll(".e4-tile").forEach((b) => (b.disabled = true));
-      const box = el.querySelector("#e4tl"); box.insertAdjacentHTML("beforeend", '<div class="e4-model"><span>' + (q.au ? "聞こえた英語" : "英語") + '</span><b>' + esc(q.en || q.a) + "</b>" + (q.au && q.ja ? "<small>" + esc(q.ja) + "</small>" : "") + "</div>");
+      const box = el.querySelector("#e4tl"); box.insertAdjacentHTML("beforeend", '<div class="e4-model"><span>' + (q.au ? "聞こえた英語" : "英語") + '</span><b>' + esc(q.en || q.a) + "</b>" + ((q.au || q.pic) && q.ja ? "<small>" + esc(q.ja) + "</small>" : "") + "</div>");
       stopTTS();
     },
   };
@@ -183,6 +183,76 @@
       if (w.alt) { F.tl.show(w.alt.tq, w.alt.tw, el.querySelector("#e4alt")); const b = el.querySelector("#e4altok"); if (b) b.remove(); }
       if (w.cleanup) w.cleanup();
     },
+  };
+
+
+  // ===== v1.21 共通：長文・会話・音声・英文・絵 =====
+  function stemHtml(q) {
+    let h = "";
+    if (q.passage) {
+      const P = q.passage, paras = String(P.text).split(/\n\n/);
+      h += '<div class="e4-pass"><div class="e4-pass-h"><b>' + esc(P.title) + '</b><span>' + P.words + " 語</span></div>" + (P.au ? audioBar(false) : "") + '<div class="e4-pass-t' + (P.words > 250 ? " long" : "") + '">' + paras.map((x) => "<p>" + esc(x).replace(/^([A-Z][a-zA-Z.]*): /, "<b>$1:</b> ") + "</p>").join("") + "</div></div>";
+    } else if (q.dlg) {
+      h += '<div class="e4-dlg">' + audioBar(true) + '<div class="e4-dlg-l" id="e4dlg">' + q.dlg.map((l, i) => '<button type="button" class="e4-bub ' + (i % 2 ? "r" : "l") + '" data-line="' + i + '" lang="en"><b>' + esc(l[0]) + "</b><span>" + esc(l[1]) + "</span></button>").join("") + "</div></div>";
+    } else if (q.au) h += audioBar(true) + '<div class="e4-trans" id="e4tr"' + (canSay() ? " hidden" : "") + ' lang="en">' + esc(q.au) + "</div>";
+    else if (q.text) h += '<div class="e4-read" lang="en">' + esc(q.text) + "</div>";
+    if (q.pic) h += '<div class="e4-pic">' + esc(q.pic) + "</div>";
+    return h;
+  }
+  function stemMount(q, el) {
+    if (q.passage && q.passage.au) wireAudio(el, () => q.passage.text.replace(/\n\n/g, " "));
+    else if (q.dlg) wireAudio(el, () => q.dlg.map((l) => [l[0], l[1], l[2] || "f"]));
+    else if (q.au) wireAudio(el, () => q.au);
+  }
+  function stemShow(el) { const t = el.querySelector("#e4tr"); if (t) t.hidden = false; stopTTS(); }
+  E4.stemHtml = stemHtml;
+
+  // ===== etx：英語を聞いて・読んで、日本語で書いて答える（数・日付・短いことば） =====
+  F.etx = {
+    init: () => ({ v: "" }),
+    html: (q) => stemHtml(q) + F.txt.html(q),
+    mount(q, w, el, api) { stemMount(q, el); F.txt.mount(q, w, el, api); const c0 = w.cleanup; w.cleanup = () => { c0 && c0(); stopTTS(); }; },
+    result: (q, w) => F.txt.result(q, w),
+    show(q, w, el) { F.txt.show(q, w, el); stemShow(el); },
+  };
+  // ===== etf：答え（または意味）が合っているか 〇× =====
+  F.etf = {
+    noSubmit: true,
+    init: () => ({}),
+    html: (q) => stemHtml(q) + '<div class="e4-st"><span>' + (q.passage || q.dlg ? "この答えで合っている？" : "この意味で合っている？") + "</span><b>" + esc(q.st) + "</b></div>" + F.tf.html(q),
+    mount(q, w, el, api) { stemMount(q, el); F.tf.mount(q, w, el, api); w.cleanup = stopTTS; },
+    result: (q, w) => ({ ok: w.given === q.a, text: w.given || "" }),
+    show(q, w, el) { F.tf.show(q, w, el); stemShow(el); if (q.a === "×") el.querySelector(".e4-st").insertAdjacentHTML("beforeend", '<small>正しい答え：' + esc(q.ans) + "</small>"); },
+  };
+  // ===== emt：線でつなぐ（左をタップ → 右をタップ。もう一度タップで外す） =====
+  const MK = ["①", "②", "③", "④"];
+  F.emt = {
+    init: (q) => { let r = shuf(q.pairs.map((_, i) => i)); for (let k = 0; k < 6 && r.every((v, i) => v === i); k++) r = shuf(r); return { r, link: {}, sel: null }; },
+    html: (q) => stemHtml(q) + '<div class="e4-mt' + (q.pics ? " pics" : "") + '" id="e4mt"></div><p class="small muted center">左をタップ → 右をタップでつなごう</p>',
+    render(q, w, el) {
+      const back = {}; Object.keys(w.link).forEach((i) => (back[w.link[i]] = +i));
+      const done = w.done;
+      const L = q.pairs.map((p, i) => '<button type="button" class="e4-mt-i L' + (w.sel === i ? " sel" : "") + (w.link[i] != null ? " on" : "") + (done ? (w.link[i] === i ? " right" : " wrong") : "") + '" data-ml="' + i + '"' + (done ? " disabled" : "") + '><i>' + MK[i] + "</i><span" + (/^[A-Za-z]/.test(p[0]) ? ' lang="en"' : "") + ">" + esc(p[0]) + "</span></button>").join("");
+      const R = w.r.map((j) => '<button type="button" class="e4-mt-i R' + (back[j] != null ? " on" : "") + '" data-mr="' + j + '"' + (done ? " disabled" : "") + '><i>' + (back[j] != null ? MK[back[j]] : "") + "</i><span>" + esc(q.pairs[j][1]) + "</span></button>").join("");
+      el.querySelector("#e4mt").innerHTML = '<div class="e4-mt-c">' + L + '</div><div class="e4-mt-c">' + R + "</div>" + (done && !w.ok ? '<div class="e4-mt-ans"><b>正しい組み合わせ</b>' + q.pairs.map((p, i) => "<span>" + MK[i] + " " + esc(p[0]) + " → " + esc(p[1]) + "</span>").join("") + "</div>" : "");
+    },
+    mount(q, w, el, api) {
+      stemMount(q, el);
+      const re = () => { F.emt.render(q, w, el); api.ready(Object.keys(w.link).length === q.pairs.length); };
+      re();
+      el.querySelector("#e4mt").addEventListener("click", (e) => {
+        if (w.done) return; let t;
+        if ((t = e.target.closest("[data-ml]"))) { const i = +t.dataset.ml; if (w.link[i] != null && w.sel !== i) { delete w.link[i]; w.sel = i; } else w.sel = w.sel === i ? null : i; api.sound("tap"); re(); }
+        else if ((t = e.target.closest("[data-mr]"))) {
+          const j = +t.dataset.mr; Object.keys(w.link).forEach((i) => { if (w.link[i] === j) delete w.link[i]; });
+          let i = w.sel; if (i == null) i = q.pairs.findIndex((_, k) => w.link[k] == null); if (i < 0) return;
+          w.link[i] = j; w.sel = null; api.sound("tap"); re();
+        }
+      });
+      w.cleanup = stopTTS;
+    },
+    result(q, w) { const ok = q.pairs.every((_, i) => w.link[i] === i); w.ok = ok; return { ok, text: q.pairs.map((p, i) => MK[i] + (w.link[i] != null ? q.pairs[w.link[i]][1] : "？")).join(" ") }; },
+    show(q, w, el) { w.ok = q.pairs.every((_, i) => w.link[i] === i); F.emt.render(q, w, el); stemShow(el); },
   };
 
   // ===== mc：えらぶ（聞いて意味・会話・英文を読んで絵や意味・長文読解） =====
